@@ -1,18 +1,27 @@
 import { Injectable, signal, computed, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, tap } from 'rxjs';
+import { Observable, switchMap, tap, throwError, shareReplay, catchError, map } from 'rxjs';
+import JSEncrypt from 'jsencrypt';
 import { environment } from '../../environments/environment';
 import { AuthResponse, JwtPayload } from '../models';
 
 const TOKEN_KEY = 'gojapan_token';
+
+interface PublicKeyResponse {
+  publicKey?: string;
+  PublicKey?: string;
+}
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = environment.apiUrl;
   private readonly tokenSignal = signal<string | null>(this.readToken());
+  private readonly rsaReadySignal = signal(false);
+  private publicKeyCache$: Observable<string> | null = null;
 
   readonly token = this.tokenSignal.asReadonly();
+  readonly rsaReady = this.rsaReadySignal.asReadonly();
   readonly isLoggedIn = computed(() => !!this.tokenSignal());
   readonly payload = computed(() => this.decodeToken(this.tokenSignal()));
   readonly userId = computed(() => this.payload()?.UserId ?? null);
@@ -21,18 +30,27 @@ export class AuthService {
   readonly isAdmin = computed(() => this.role() === 'Admin');
   readonly isStudent = computed(() => this.role() === 'Student');
 
+  /** Gọi khi vào trang Login/Register để tải Public Key sớm (hiển thị trong Network tab). */
+  preloadPublicKey(): Observable<string> {
+    return this.getPublicKeyCached();
+  }
+
+  getPublicKey(): Observable<{ publicKey: string }> {
+    return this.http.get<PublicKeyResponse>(`${this.baseUrl}/auth/public-key`).pipe(
+      map(res => ({ publicKey: this.extractPublicKey(res) }))
+    );
+  }
+
   register(username: string, password: string): Observable<{ message: string }> {
-    return this.http.post<{ message: string }>(`${this.baseUrl}/auth/register`, {
-      username,
-      password
-    });
+    return this.getPublicKeyCached().pipe(
+      switchMap(publicKey => this.postRegister(username, password, publicKey))
+    );
   }
 
   login(username: string, password: string): Observable<AuthResponse> {
-    return this.http.post<AuthResponse>(`${this.baseUrl}/auth/login`, {
-      username,
-      password
-    }).pipe(tap(res => this.setToken(res.token)));
+    return this.getPublicKeyCached().pipe(
+      switchMap(publicKey => this.postLogin(username, password, publicKey))
+    );
   }
 
   setToken(token: string): void {
@@ -43,6 +61,58 @@ export class AuthService {
   clearToken(): void {
     localStorage.removeItem(TOKEN_KEY);
     this.tokenSignal.set(null);
+  }
+
+  private getPublicKeyCached(): Observable<string> {
+    if (!this.publicKeyCache$) {
+      this.publicKeyCache$ = this.http.get<PublicKeyResponse>(`${this.baseUrl}/auth/public-key`).pipe(
+        map(res => this.extractPublicKey(res)),
+        tap(() => this.rsaReadySignal.set(true)),
+        catchError(err => {
+          this.rsaReadySignal.set(false);
+          this.publicKeyCache$ = null;
+          return throwError(() => err);
+        }),
+        shareReplay(1)
+      );
+    }
+    return this.publicKeyCache$;
+  }
+
+  private extractPublicKey(res: PublicKeyResponse): string {
+    const key = res.publicKey ?? res.PublicKey;
+    if (!key) {
+      throw new Error('Backend không trả về Public Key.');
+    }
+    return key;
+  }
+
+  private postRegister(username: string, password: string, publicKey: string): Observable<{ message: string }> {
+    const encryptedPassword = this.encryptPassword(password, publicKey);
+    if (!encryptedPassword) {
+      return throwError(() => new Error('Mã hóa mật khẩu RSA thất bại.'));
+    }
+    return this.http.post<{ message: string }>(`${this.baseUrl}/auth/register`, {
+      username,
+      password: encryptedPassword
+    });
+  }
+
+  private postLogin(username: string, password: string, publicKey: string): Observable<AuthResponse> {
+    const encryptedPassword = this.encryptPassword(password, publicKey);
+    if (!encryptedPassword) {
+      return throwError(() => new Error('Mã hóa mật khẩu RSA thất bại.'));
+    }
+    return this.http.post<AuthResponse>(`${this.baseUrl}/auth/login`, {
+      username,
+      password: encryptedPassword
+    }).pipe(tap(res => this.setToken(res.token)));
+  }
+
+  private encryptPassword(password: string, publicKeyPem: string): string | false {
+    const encrypt = new JSEncrypt();
+    encrypt.setPublicKey(publicKeyPem.trim());
+    return encrypt.encrypt(password);
   }
 
   private readToken(): string | null {

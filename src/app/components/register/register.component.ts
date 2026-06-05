@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
@@ -14,6 +14,15 @@ import { ToastService } from '../../services/toast.service';
         <div class="mb-6 text-center">
           <h1 class="text-2xl font-bold text-slate-900">Đăng ký tài khoản</h1>
           <p class="mt-2 text-sm text-slate-500">Bắt đầu hành trình học tiếng Nhật</p>
+          @if (auth.rsaReady()) {
+            <p class="mt-2 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
+              🔒 RSA Public Key đã sẵn sàng
+            </p>
+          } @else if (rsaLoading) {
+            <p class="mt-2 text-xs text-slate-400">Đang tải khóa mã hóa RSA...</p>
+          } @else if (rsaError) {
+            <p class="mt-2 text-xs text-red-500">{{ rsaError }}</p>
+          }
         </div>
 
         <form [formGroup]="form" (ngSubmit)="submit()" class="space-y-4">
@@ -54,13 +63,26 @@ import { ToastService } from '../../services/toast.service';
     </div>
   `
 })
-export class RegisterComponent {
+export class RegisterComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
-  private readonly auth = inject(AuthService);
+  readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
 
   loading = false;
+  rsaLoading = false;
+  rsaError = '';
+
+  ngOnInit(): void {
+    this.rsaLoading = true;
+    this.auth.preloadPublicKey().subscribe({
+      next: () => (this.rsaLoading = false),
+      error: () => {
+        this.rsaLoading = false;
+        this.rsaError = 'Không tải được Public Key. Hãy khởi động lại Backend.';
+      }
+    });
+  }
 
   form = this.fb.nonNullable.group(
     {
@@ -91,7 +113,8 @@ export class RegisterComponent {
         this.router.navigate(['/login']);
       },
       error: (err) => {
-        this.toast.error(err.error?.message ?? 'Đăng ký thất bại.');
+        const msg = err.error?.message ?? err.message ?? 'Đăng ký thất bại.';
+        this.toast.error(msg);
         this.loading = false;
       },
       complete: () => (this.loading = false)
