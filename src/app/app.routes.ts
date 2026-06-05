@@ -1,0 +1,34 @@
+import { Routes } from '@angular/router';
+import { authGuard, roleGuard } from './guards/auth.guard';
+
+export const routes: Routes = [
+  { path: '', redirectTo: 'courses', pathMatch: 'full' },
+  {
+    path: 'login',
+    loadComponent: () => import('./components/login/login.component').then(m => m.LoginComponent)
+  },
+  {
+    path: 'register',
+    loadComponent: () => import('./components/register/register.component').then(m => m.RegisterComponent)
+  },
+  {
+    path: 'courses',
+    loadComponent: () => import('./components/course-list/course-list.component').then(m => m.CourseListComponent)
+  },
+  {
+    path: 'dashboard',
+    canActivate: [authGuard, roleGuard(['Student'])],
+    loadComponent: () => import('./components/dashboard/dashboard.component').then(m => m.DashboardComponent)
+  },
+  {
+    path: 'learning-space/:courseId',
+    canActivate: [authGuard],
+    loadComponent: () => import('./components/learning-space/learning-space.component').then(m => m.LearningSpaceComponent)
+  },
+  {
+    path: 'admin/create-course',
+    canActivate: [authGuard, roleGuard(['Admin'])],
+    loadComponent: () => import('./components/admin/create-course/create-course.component').then(m => m.CreateCourseComponent)
+  },
+  { path: '**', redirectTo: 'courses' }
+];

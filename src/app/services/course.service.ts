@@ -1,0 +1,38 @@
+import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { environment } from '../../environments/environment';
+import {
+  Course,
+  CourseDetail,
+  CreateCourseRequest,
+  Lesson
+} from '../models';
+
+@Injectable({ providedIn: 'root' })
+export class CourseService {
+  private readonly http = inject(HttpClient);
+  private readonly baseUrl = environment.apiUrl;
+
+  getCourses(): Observable<Course[]> {
+    return this.http.get<Course[]>(`${this.baseUrl}/courses`);
+  }
+
+  createCourse(request: CreateCourseRequest): Observable<CourseDetail> {
+    return this.http.post<CourseDetail>(`${this.baseUrl}/courses`, request);
+  }
+
+  enroll(courseId: string): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.baseUrl}/courses/enroll`, {
+      courseId
+    });
+  }
+
+  getMyCourses(userId: string): Observable<CourseDetail[]> {
+    return this.http.get<CourseDetail[]>(`${this.baseUrl}/users/my-courses/${userId}`);
+  }
+
+  getLessons(courseId: string): Observable<Lesson[]> {
+    return this.http.get<Lesson[]>(`${this.baseUrl}/courses/${courseId}/lessons`);
+  }
+}
