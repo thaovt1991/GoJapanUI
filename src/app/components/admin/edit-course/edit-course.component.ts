@@ -29,6 +29,7 @@ export class EditCourseComponent implements OnInit {
     lecturer: ['', Validators.required],
     duration: ['', Validators.required],
     price: [0, [Validators.required, Validators.min(0)]],
+    isHidden: [false],
     lessons: this.fb.array([] as ReturnType<typeof this.createLessonGroup>[])
   });
 
@@ -54,7 +55,8 @@ export class EditCourseComponent implements OnInit {
           description: course.description,
           lecturer: course.lecturer,
           duration: course.duration,
-          price: course.price
+          price: course.price,
+          isHidden: course.isHidden
         });
 
         this.lessons.clear();
@@ -105,6 +107,7 @@ export class EditCourseComponent implements OnInit {
       lecturer: raw.lecturer,
       duration: raw.duration,
       price: raw.price,
+      isHidden: raw.isHidden,
       lessons: raw.lessons.map(l => ({
         lessonId: l.lessonId || undefined,
         title: l.title,

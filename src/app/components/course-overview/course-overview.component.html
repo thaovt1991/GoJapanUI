@@ -1,0 +1,68 @@
+<div class="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
+  <div class="mb-6">
+    <a routerLink="/courses" class="text-sm text-primary-600 hover:underline">← Quay lại danh sách khóa học</a>
+  </div>
+
+  @if (forbidden()) {
+    <div class="card py-16 text-center">
+      <div class="text-5xl">🔒</div>
+      <h2 class="mt-4 text-xl font-bold text-red-600">Bạn chưa đăng ký khóa học này</h2>
+      <a routerLink="/courses" class="btn-primary mt-6 inline-flex">Xem khóa học</a>
+    </div>
+  } @else if (loading()) {
+    <div class="flex justify-center py-20">
+      <div class="h-10 w-10 animate-spin rounded-full border-4 border-primary-200 border-t-primary-600"></div>
+    </div>
+  } @else {
+    @if (course(); as c) {
+    <article class="card">
+      <p class="text-xs font-semibold uppercase tracking-wide text-primary-600">{{ c.courseId }}</p>
+      <h1 class="mt-1 text-3xl font-bold text-slate-900">{{ c.title }}</h1>
+      <p class="mt-4 text-slate-600 leading-relaxed">{{ c.description }}</p>
+
+      <div class="mt-6 grid gap-3 text-sm text-slate-600 sm:grid-cols-2">
+        <p>👨‍🏫 {{ c.lecturer }}</p>
+        <p>⏱️ {{ c.duration }}</p>
+        <p>📖 {{ c.lessons.length }} bài học</p>
+        <p class="font-semibold text-primary-600">{{ c.price | currency:'VND':'symbol':'1.0-0' }}</p>
+      </div>
+
+      <!-- Thanh tiến độ trực quan -->
+      @if (progress(); as prog) {
+        <div class="mt-8 rounded-xl bg-slate-50 p-5">
+          <div class="mb-2 flex items-center justify-between">
+            <span class="text-sm font-semibold text-slate-700">Tiến độ học tập</span>
+            <span class="text-lg font-bold text-primary-600">{{ prog.progressPercentage }}%</span>
+          </div>
+          <div class="h-3 w-full overflow-hidden rounded-full bg-slate-200">
+            <div
+              class="h-full rounded-full bg-primary-600 transition-all duration-500"
+              [style.width.%]="prog.progressPercentage">
+            </div>
+          </div>
+          <p class="mt-2 text-xs text-slate-500">
+            {{ prog.completedLessonIds.length }}/{{ prog.totalLessons }} bài đã hoàn thành
+            @if (prog.currentLessonTitle) {
+              · Đang học: <strong>{{ prog.currentLessonTitle }}</strong>
+            }
+          </p>
+        </div>
+      }
+
+      <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+        <button type="button" class="btn-primary flex-1" (click)="enterLearning()">
+          {{ studyButtonLabel() }}
+        </button>
+        @if (auth.isStudent()) {
+          <a
+            [routerLink]="['/learning-space', c.courseId]"
+            [queryParams]="{ tab: 'files' }"
+            class="btn-secondary flex-1 text-center">
+            📁 Tài liệu chia sẻ
+          </a>
+        }
+      </div>
+    </article>
+    }
+  }
+</div>

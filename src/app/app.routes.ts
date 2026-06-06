@@ -16,6 +16,11 @@ export const routes: Routes = [
     loadComponent: () => import('./components/course-list/course-list.component').then(m => m.CourseListComponent)
   },
   {
+    path: 'course-overview/:courseId',
+    canActivate: [authGuard],
+    loadComponent: () => import('./components/course-overview/course-overview.component').then(m => m.CourseOverviewComponent)
+  },
+  {
     path: 'dashboard',
     canActivate: [authGuard, roleGuard(['Student'])],
     loadComponent: () => import('./components/dashboard/dashboard.component').then(m => m.DashboardComponent)

@@ -88,6 +88,7 @@ export interface Course {
   lecturer: string;
   duration: string;
   price: number;
+  isHidden: boolean;
   lessons: LessonSummary[];
 }
 
@@ -117,6 +118,7 @@ export interface UpdateCourseRequest {
   lecturer: string;
   duration: string;
   price: number;
+  isHidden: boolean;
   lessons: UpdateLessonRequest[];
 }
 
@@ -178,6 +180,7 @@ export interface StudentDetail {
   lastLoginAt?: string;
   createdAt: string;
   enrolledCourses: EnrolledCourseSummary[];
+  courseProgresses: StudentCourseProgress[];
 }
 
 export interface PagedResult<T> {
@@ -247,4 +250,39 @@ export interface StudentCourseFile {
   contentType: string;
   fileSizeBytes: number;
   uploadedAt: string;
+}
+
+// ── Course Progress Tracker ──
+
+export interface LearningProgress {
+  id: string;
+  userId: string;
+  courseId: string;
+  currentLessonId: string;
+  currentLessonTitle?: string;
+  completedLessonIds: string[];
+  progressPercentage: number;
+  totalLessons: number;
+  updatedAt: string;
+}
+
+export interface UpdateCurrentLessonRequest {
+  courseId: string;
+  lessonId: string;
+}
+
+export interface CompleteLessonRequest {
+  courseId: string;
+  lessonId: string;
+}
+
+export interface StudentCourseProgress {
+  courseId: string;
+  courseTitle: string;
+  currentLessonId?: string;
+  currentLessonTitle?: string;
+  progressPercentage: number;
+  totalLessons: number;
+  completedLessons: number;
+  updatedAt?: string;
 }

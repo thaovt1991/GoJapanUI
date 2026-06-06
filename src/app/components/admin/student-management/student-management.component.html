@@ -206,6 +206,42 @@
                 </ul>
               }
             </div>
+
+            <!-- Phân khu Tiến độ học tập -->
+            <div>
+              <h3 class="mb-3 text-sm font-semibold text-slate-700">Tiến độ học tập</h3>
+              @if (!s.courseProgresses || s.courseProgresses.length === 0) {
+                <p class="text-sm text-slate-400">Học viên chưa có dữ liệu tiến độ.</p>
+              } @else {
+                <div class="grid gap-3 sm:grid-cols-2">
+                  @for (prog of s.courseProgresses; track prog.courseId) {
+                    <div class="rounded-lg border border-slate-200 p-4">
+                      <p class="font-semibold text-slate-900">{{ prog.courseTitle }}</p>
+                      <p class="mt-1 text-xs text-slate-500">{{ prog.courseId }}</p>
+                      <p class="mt-2 text-sm text-slate-600">
+                        Đang học:
+                        <span class="font-medium text-slate-800">{{ prog.currentLessonTitle || '—' }}</span>
+                      </p>
+                      <div class="mt-3">
+                        <div class="mb-1 flex justify-between text-xs font-medium">
+                          <span>{{ prog.completedLessons }}/{{ prog.totalLessons }} bài</span>
+                          <span class="text-primary-600">{{ prog.progressPercentage }}%</span>
+                        </div>
+                        <div class="h-2 w-full overflow-hidden rounded-full bg-slate-200">
+                          <div
+                            class="h-full rounded-full bg-primary-600 transition-all"
+                            [style.width.%]="prog.progressPercentage">
+                          </div>
+                        </div>
+                      </div>
+                      @if (prog.updatedAt) {
+                        <p class="mt-2 text-xs text-slate-400">Cập nhật: {{ prog.updatedAt | date:'dd/MM/yyyy HH:mm' }}</p>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+            </div>
           </div>
           }
         }

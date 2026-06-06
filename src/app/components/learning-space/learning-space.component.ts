@@ -2,12 +2,14 @@ import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
+import { forkJoin } from 'rxjs';
 import { CourseService } from '../../services/course.service';
 import { CourseFileService } from '../../services/course-file.service';
+import { ProgressService } from '../../services/progress.service';
 import { UserService } from '../../services/user.service';
 import { AuthService } from '../../services/auth.service';
 import { ToastService } from '../../services/toast.service';
-import { Lesson, StudentCourseFile } from '../../models';
+import { LearningProgress, Lesson, StudentCourseFile } from '../../models';
 
 type LearningTab = 'lessons' | 'files';
 
@@ -22,16 +24,19 @@ export class LearningSpaceComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly courseService = inject(CourseService);
   private readonly courseFileService = inject(CourseFileService);
+  private readonly progressService = inject(ProgressService);
   private readonly userService = inject(UserService);
   readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
   private readonly sanitizer = inject(DomSanitizer);
 
   lessons = signal<Lesson[]>([]);
+  progress = signal<LearningProgress | null>(null);
   sharedFiles = signal<StudentCourseFile[]>([]);
   selectedIndex = signal(0);
   loading = signal(true);
   filesLoading = signal(false);
+  completing = signal(false);
   forbidden = signal(false);
   activeTab = signal<LearningTab>('lessons');
 
@@ -50,11 +55,33 @@ export class LearningSpaceComponent implements OnInit, OnDestroy {
     const tab = this.route.snapshot.queryParamMap.get('tab');
     if (tab === 'files') this.activeTab.set('files');
 
+    const queryLessonId = this.route.snapshot.queryParamMap.get('lessonId');
+
     this.trackCurrentCourse(this.courseId);
 
-    this.courseService.getLessons(this.courseId).subscribe({
+    // ── Tải song song danh sách bài học và tiến độ học tập ──
+    const requests: { lessons: ReturnType<CourseService['getLessons']>; progress?: ReturnType<ProgressService['getProgress']> } = {
+      lessons: this.courseService.getLessons(this.courseId)
+    };
+
+    if (this.auth.isStudent()) {
+      requests.progress = this.progressService.getProgress(this.courseId);
+    }
+
+    forkJoin(requests).subscribe({
       next: (data) => {
-        this.lessons.set(data.sort((a, b) => a.order - b.order));
+        const sorted = data.lessons.sort((a, b) => a.order - b.order);
+        this.lessons.set(sorted);
+
+        if (data.progress) {
+          this.progress.set(data.progress);
+          // Ưu tiên lessonId từ query param, sau đó CurrentLessonId từ API
+          const targetLessonId = queryLessonId || data.progress.currentLessonId;
+          this.activateLessonById(targetLessonId, sorted);
+        } else if (queryLessonId) {
+          this.activateLessonById(queryLessonId, sorted);
+        }
+
         this.loading.set(false);
         if (this.auth.isStudent()) this.loadSharedFiles();
       },
@@ -67,6 +94,13 @@ export class LearningSpaceComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.revokeBlobUrl();
+  }
+
+  /** Tự động chọn bài học theo LessonId (bookmark). */
+  private activateLessonById(lessonId: string | null | undefined, lessons: Lesson[]): void {
+    if (!lessonId) return;
+    const index = lessons.findIndex(l => l.lessonId === lessonId);
+    if (index >= 0) this.selectedIndex.set(index);
   }
 
   switchTab(tab: LearningTab): void {
@@ -94,9 +128,58 @@ export class LearningSpaceComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** Chọn bài học khác → cập nhật CurrentLessonId trên server. */
   selectLesson(index: number): void {
     this.selectedIndex.set(index);
     this.trackCurrentCourse(this.courseId);
+
+    const lesson = this.lessons()[index];
+    if (!lesson || !this.auth.isStudent()) return;
+
+    this.progressService.updateCurrentLesson({
+      courseId: this.courseId,
+      lessonId: lesson.lessonId
+    }).subscribe({
+      next: (prog) => this.progress.set(prog),
+      error: () => this.toast.error('Không thể lưu vị trí học.')
+    });
+  }
+
+  /** Kiểm tra bài học đã hoàn thành (có trong CompletedLessonIds). */
+  isLessonCompleted(lessonId: string): boolean {
+    return this.progress()?.completedLessonIds.includes(lessonId) ?? false;
+  }
+
+  /** Kiểm tra bài học đang học dở (CurrentLessonId). */
+  isCurrentLesson(lessonId: string): boolean {
+    return this.progress()?.currentLessonId === lessonId;
+  }
+
+  /** Bấm "Đã hoàn thành bài học này" → gọi API và cập nhật UI. */
+  completeCurrentLesson(): void {
+    const lesson = this.selectedLesson();
+    if (!lesson || this.completing()) return;
+
+    if (this.isLessonCompleted(lesson.lessonId)) {
+      this.toast.success('Bài học này đã được đánh dấu hoàn thành.');
+      return;
+    }
+
+    this.completing.set(true);
+    this.progressService.completeLesson({
+      courseId: this.courseId,
+      lessonId: lesson.lessonId
+    }).subscribe({
+      next: (prog) => {
+        this.progress.set(prog);
+        this.completing.set(false);
+        this.toast.success('Đã hoàn thành bài học!');
+      },
+      error: (err) => {
+        this.toast.error(err.error?.message ?? 'Không thể cập nhật tiến độ.');
+        this.completing.set(false);
+      }
+    });
   }
 
   private trackCurrentCourse(courseId: string): void {

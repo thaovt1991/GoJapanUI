@@ -1,11 +1,13 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CurrencyPipe, DatePipe } from '@angular/common';
+import { forkJoin } from 'rxjs';
 import { CourseService } from '../../services/course.service';
+import { ProgressService } from '../../services/progress.service';
 import { UserService } from '../../services/user.service';
 import { AuthService } from '../../services/auth.service';
 import { ToastService } from '../../services/toast.service';
-import { CourseDetail, UserProfile } from '../../models';
+import { CourseDetail, LearningProgress, UserProfile } from '../../models';
 
 @Component({
   selector: 'app-dashboard',
@@ -16,13 +18,25 @@ import { CourseDetail, UserProfile } from '../../models';
 })
 export class DashboardComponent implements OnInit {
   private readonly courseService = inject(CourseService);
+  private readonly progressService = inject(ProgressService);
   private readonly userService = inject(UserService);
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
 
   profile = signal<UserProfile | null>(null);
   courses = signal<CourseDetail[]>([]);
+  /** Map courseId → tiến độ học tập */
+  progressMap = signal<Map<string, LearningProgress>>(new Map());
   loading = signal(true);
+
+  getProgress(courseId: string): LearningProgress | undefined {
+    return this.progressMap().get(courseId);
+  }
+
+  studyLabel(courseId: string): string {
+    const prog = this.getProgress(courseId);
+    return (prog?.progressPercentage ?? 0) > 0 ? 'Tiếp tục học' : 'Bắt đầu học';
+  }
 
   ngOnInit(): void {
     const userId = this.auth.userId();
@@ -34,9 +48,27 @@ export class DashboardComponent implements OnInit {
     });
 
     this.courseService.getMyCourses(userId).subscribe({
-      next: data => {
+      next: (data) => {
         this.courses.set(data);
-        this.loading.set(false);
+        if (data.length === 0) {
+          this.loading.set(false);
+          return;
+        }
+
+        // ── Tải tiến độ cho từng khóa học đã đăng ký ──
+        forkJoin(
+          data.map(c => this.progressService.getProgress(c.courseId))
+        ).subscribe({
+          next: (progresses) => {
+            const map = new Map<string, LearningProgress>();
+            progresses.forEach(p => map.set(p.courseId, p));
+            this.progressMap.set(map);
+            this.loading.set(false);
+          },
+          error: () => {
+            this.loading.set(false);
+          }
+        });
       },
       error: () => {
         this.toast.error('Không thể tải khóa học của bạn.');

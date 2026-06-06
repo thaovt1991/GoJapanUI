@@ -31,6 +31,11 @@ export class CourseService {
     return this.http.put<CourseDetail>(`${this.baseUrl}/courses/${courseId}`, request);
   }
 
+  /** Admin ẩn/hiện khóa học khỏi danh sách công khai. */
+  setCourseVisibility(courseId: string, isHidden: boolean): Observable<CourseDetail> {
+    return this.http.patch<CourseDetail>(`${this.baseUrl}/courses/${courseId}/visibility`, { isHidden });
+  }
+
   enroll(courseId: string): Observable<{ message: string }> {
     return this.http.post<{ message: string }>(`${this.baseUrl}/courses/enroll`, {
       courseId
