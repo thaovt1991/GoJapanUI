@@ -95,9 +95,14 @@
               <p>📖 {{ course.lessons.length }} bài học</p>
               <p class="font-semibold text-primary-600">{{ course.price | currency:'VND':'symbol':'1.0-0' }}</p>
             </div>
-            <a [routerLink]="['/learning-space', course.courseId]" class="btn-primary mt-6 w-full text-center">
-              Tiếp tục học
-            </a>
+            <div class="mt-6 space-y-2">
+              <a [routerLink]="['/learning-space', course.courseId]" class="btn-primary w-full text-center">
+                Tiếp tục học
+              </a>
+              <a [routerLink]="['/learning-space', course.courseId]" [queryParams]="{ tab: 'files' }" class="btn-secondary w-full text-center">
+                📁 Tài liệu chia sẻ
+              </a>
+            </div>
           </article>
         }
       </div>

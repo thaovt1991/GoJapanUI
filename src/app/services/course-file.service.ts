@@ -1,0 +1,81 @@
+import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { environment } from '../../environments/environment';
+import { CourseFileItem, SharedFileInfo, StudentCourseFile } from '../models';
+
+@Injectable({ providedIn: 'root' })
+export class CourseFileService {
+  private readonly http = inject(HttpClient);
+  private readonly baseUrl = environment.apiUrl;
+
+  /** Danh sách file trong folder khóa học trên Cloudinary. */
+  getFiles(courseId: string): Observable<CourseFileItem[]> {
+    return this.http.get<CourseFileItem[]>(`${this.baseUrl}/admin/courses/${courseId}/files`);
+  }
+
+  /** Chi tiết một file. */
+  getFile(courseId: string, fileId: string): Observable<CourseFileItem> {
+    return this.http.get<CourseFileItem>(`${this.baseUrl}/admin/courses/${courseId}/files/${fileId}`);
+  }
+
+  /** Upload file vào folder courses/{courseId}. */
+  uploadFile(courseId: string, file: File): Observable<CourseFileItem> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.http.post<CourseFileItem>(`${this.baseUrl}/admin/courses/${courseId}/files`, formData);
+  }
+
+  /** Bật/tắt chia sẻ file — trả về shareUrl khi bật. */
+  toggleShare(courseId: string, fileId: string, enable: boolean): Observable<CourseFileItem> {
+    return this.http.patch<CourseFileItem>(
+      `${this.baseUrl}/admin/courses/${courseId}/files/${fileId}/share`,
+      { enable }
+    );
+  }
+
+  /** Xóa file trên Cloudinary và DB. */
+  deleteFile(courseId: string, fileId: string): Observable<{ message: string }> {
+    return this.http.delete<{ message: string }>(
+      `${this.baseUrl}/admin/courses/${courseId}/files/${fileId}`
+    );
+  }
+
+  /** Lấy thông tin file chia sẻ công khai (không cần đăng nhập). */
+  getSharedFile(shareToken: string): Observable<SharedFileInfo> {
+    return this.http.get<SharedFileInfo>(`${this.baseUrl}/files/share/${shareToken}`);
+  }
+
+  /** Tải file dạng blob qua backend proxy (có JWT) — dùng cho xem trực tiếp Admin. */
+  viewFileBlob(courseId: string, fileId: string): Observable<Blob> {
+    return this.http.get(
+      `${this.baseUrl}/admin/courses/${courseId}/files/${fileId}/view`,
+      { responseType: 'blob' }
+    );
+  }
+
+  /** URL xem file chia sẻ công khai (không cần JWT). */
+  getSharedViewUrl(shareToken: string): string {
+    return `${this.baseUrl}/files/share/${shareToken}/view`;
+  }
+
+  // ── Học viên: chỉ file được share trong khóa đã đăng ký ──
+
+  getStudentSharedFiles(courseId: string): Observable<StudentCourseFile[]> {
+    return this.http.get<StudentCourseFile[]>(`${this.baseUrl}/courses/${courseId}/shared-files`);
+  }
+
+  viewStudentSharedFileBlob(courseId: string, fileId: string): Observable<Blob> {
+    return this.http.get(
+      `${this.baseUrl}/courses/${courseId}/shared-files/${fileId}/view`,
+      { responseType: 'blob' }
+    );
+  }
+
+  downloadStudentSharedFile(courseId: string, fileId: string): Observable<Blob> {
+    return this.http.get(
+      `${this.baseUrl}/courses/${courseId}/shared-files/${fileId}/download`,
+      { responseType: 'blob' }
+    );
+  }
+}

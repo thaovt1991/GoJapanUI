@@ -45,5 +45,19 @@ export const routes: Routes = [
     canActivate: [authGuard, roleGuard(['Admin'])],
     loadComponent: () => import('./components/admin/student-management/student-management.component').then(m => m.StudentManagementComponent)
   },
+  {
+    path: 'admin/course-files',
+    canActivate: [authGuard, roleGuard(['Admin'])],
+    loadComponent: () => import('./components/admin/course-files/course-files.component').then(m => m.CourseFilesComponent)
+  },
+  {
+    path: 'admin/course-files/:courseId',
+    canActivate: [authGuard, roleGuard(['Admin'])],
+    loadComponent: () => import('./components/admin/course-files/course-files.component').then(m => m.CourseFilesComponent)
+  },
+  {
+    path: 'share/file/:token',
+    loadComponent: () => import('./components/shared-file-view/shared-file-view.component').then(m => m.SharedFileViewComponent)
+  },
   { path: '**', redirectTo: 'courses' }
 ];

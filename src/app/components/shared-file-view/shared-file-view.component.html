@@ -1,0 +1,35 @@
+<div class="mx-auto flex min-h-[60vh] max-w-4xl items-center justify-center px-4 py-12">
+  @if (loading()) {
+    <div class="h-10 w-10 animate-spin rounded-full border-4 border-primary-200 border-t-primary-600"></div>
+  } @else if (error()) {
+    <div class="card text-center py-12 w-full">
+      <p class="text-4xl mb-3">🔒</p>
+      <p class="text-lg text-slate-700">{{ error() }}</p>
+    </div>
+  } @else {
+    @if (file(); as f) {
+      <div class="card w-full">
+        <div class="mb-4">
+          <p class="text-xs font-semibold uppercase tracking-wide text-primary-600">{{ f.courseId }}</p>
+          <h1 class="text-xl font-bold text-slate-900 mt-1">{{ f.fileName }}</h1>
+          <p class="text-sm text-slate-500 mt-1">{{ formatSize(f.fileSizeBytes) }} · {{ f.resourceType }}</p>
+        </div>
+
+        @if (viewUrl(); as url) {
+          @if (isImage(f)) {
+            <img [src]="url" [alt]="f.fileName" class="w-full rounded-lg" />
+          } @else if (isVideo(f)) {
+            <video [src]="url" controls class="w-full rounded-lg"></video>
+          } @else if (isPdf(f)) {
+            <iframe [src]="url" class="h-[70vh] w-full rounded-lg border border-slate-200" [title]="f.fileName"></iframe>
+          } @else {
+            <div class="flex flex-col items-center gap-4 py-10">
+              <span class="text-5xl">📄</span>
+              <a [href]="url" target="_blank" rel="noopener" class="btn-primary">Tải / Mở file</a>
+            </div>
+          }
+        }
+      </div>
+    }
+  }
+</div>

@@ -210,3 +210,41 @@ export interface ToggleStudentStatusRequest {
 export interface AssignCourseRequest {
   courseId: string;
 }
+
+// ── Course File Management (Cloudinary) ──
+
+export interface CourseFileItem {
+  id: string;
+  courseId: string;
+  fileName: string;
+  fileUrl: string;
+  viewUrl: string;
+  resourceType: 'image' | 'video' | 'raw' | string;
+  contentType: string;
+  fileSizeBytes: number;
+  isShared: boolean;
+  shareToken?: string;
+  shareUrl?: string;
+  uploadedAt: string;
+  uploadedBy: string;
+}
+
+export interface SharedFileInfo {
+  fileName: string;
+  fileUrl: string;
+  viewUrl: string;
+  resourceType: string;
+  contentType: string;
+  fileSizeBytes: number;
+  courseId: string;
+}
+
+export interface StudentCourseFile {
+  id: string;
+  courseId: string;
+  fileName: string;
+  resourceType: string;
+  contentType: string;
+  fileSizeBytes: number;
+  uploadedAt: string;
+}
