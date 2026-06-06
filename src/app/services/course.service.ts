@@ -6,7 +6,8 @@ import {
   Course,
   CourseDetail,
   CreateCourseRequest,
-  Lesson
+  Lesson,
+  UpdateCourseRequest
 } from '../models';
 
 @Injectable({ providedIn: 'root' })
@@ -20,6 +21,14 @@ export class CourseService {
 
   createCourse(request: CreateCourseRequest): Observable<CourseDetail> {
     return this.http.post<CourseDetail>(`${this.baseUrl}/courses`, request);
+  }
+
+  getCourseDetail(courseId: string): Observable<CourseDetail> {
+    return this.http.get<CourseDetail>(`${this.baseUrl}/courses/${courseId}`);
+  }
+
+  updateCourse(courseId: string, request: UpdateCourseRequest): Observable<CourseDetail> {
+    return this.http.put<CourseDetail>(`${this.baseUrl}/courses/${courseId}`, request);
   }
 
   enroll(courseId: string): Observable<{ message: string }> {

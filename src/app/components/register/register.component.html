@@ -1,0 +1,175 @@
+<div class="flex min-h-[calc(100vh-73px)] items-center justify-center px-4 py-12">
+  <div class="card w-full max-w-md">
+
+    <!-- ═══════════════ BƯỚC 1: FORM ĐĂNG KÝ ═══════════════ -->
+    @if (step === 'register') {
+      <div class="mb-6 text-center">
+        <h1 class="text-2xl font-bold text-slate-900">Đăng ký tài khoản</h1>
+        <p class="mt-2 text-sm text-slate-500">Bắt đầu hành trình học tiếng Nhật</p>
+        @if (auth.rsaReady()) {
+          <p class="mt-2 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
+            🔒 Vui lòng hoàn tất đăng kí để đăng nhập
+          </p>
+        } @else if (rsaLoading) {
+          <p class="mt-2 text-xs text-slate-400">Đang tải khóa mã hóa RSA...</p>
+        } @else if (rsaError) {
+          <p class="mt-2 text-xs text-red-500">{{ rsaError }}</p>
+        }
+      </div>
+
+      <form [formGroup]="form" (ngSubmit)="submit()" class="space-y-4">
+        <!-- Họ và tên -->
+        <div>
+          <label class="mb-1 block text-sm font-medium text-slate-700">Họ và tên</label>
+          <input type="text" formControlName="fullName" class="input-field" placeholder="Nguyễn Văn A" />
+          @if (form.controls.fullName.touched && form.controls.fullName.invalid) {
+            <p class="mt-1 text-xs text-red-500">Họ và tên bắt buộc</p>
+          }
+        </div>
+
+        <!-- Ngày sinh -->
+        <div>
+          <label class="mb-1 block text-sm font-medium text-slate-700">Ngày sinh</label>
+          <input type="date" formControlName="dateOfBirth" class="input-field" />
+          @if (form.controls.dateOfBirth.touched && form.controls.dateOfBirth.invalid) {
+            <p class="mt-1 text-xs text-red-500">Ngày sinh bắt buộc</p>
+          }
+        </div>
+
+        <!-- Giới tính -->
+        <div>
+          <label class="mb-1 block text-sm font-medium text-slate-700">Giới tính</label>
+          <select formControlName="gender" class="input-field">
+            <option value="">-- Chọn giới tính --</option>
+            <option value="Nam">Nam</option>
+            <option value="Nữ">Nữ</option>
+            <option value="Khác">Khác</option>
+          </select>
+          @if (form.controls.gender.touched && form.controls.gender.invalid) {
+            <p class="mt-1 text-xs text-red-500">Giới tính bắt buộc</p>
+          }
+        </div>
+
+        <!-- Phương thức nhận OTP -->
+        <div>
+          <label class="mb-2 block text-sm font-medium text-slate-700">Nhận mã OTP qua</label>
+          <div class="flex gap-4">
+            <label class="flex cursor-pointer items-center gap-2 text-sm">
+              <input type="radio" formControlName="verificationMethod" value="Email" class="accent-primary-600" />
+              📧 Email
+            </label>
+            <label class="flex cursor-pointer items-center gap-2 text-sm">
+              <input type="radio" formControlName="verificationMethod" value="Phone" class="accent-primary-600" />
+              📱 Số điện thoại
+            </label>
+          </div>
+        </div>
+
+        <!-- Email (hiện khi chọn Email) -->
+        @if (isEmailVerification) {
+          <div>
+            <label class="mb-1 block text-sm font-medium text-slate-700">Email</label>
+            <input type="email" formControlName="email" class="input-field" placeholder="email@example.com" />
+            @if (form.controls.email.touched && form.controls.email.hasError('required')) {
+              <p class="mt-1 text-xs text-red-500">Email bắt buộc</p>
+            }
+            @if (form.controls.email.touched && form.controls.email.hasError('email')) {
+              <p class="mt-1 text-xs text-red-500">Định dạng Email không hợp lệ</p>
+            }
+          </div>
+        }
+
+        <!-- Số điện thoại (hiện khi chọn Phone) -->
+        @if (!isEmailVerification) {
+          <div>
+            <label class="mb-1 block text-sm font-medium text-slate-700">Số điện thoại</label>
+            <input type="tel" formControlName="phoneNumber" class="input-field" placeholder="0912345678" />
+            @if (form.controls.phoneNumber.touched && form.controls.phoneNumber.hasError('required')) {
+              <p class="mt-1 text-xs text-red-500">Số điện thoại bắt buộc</p>
+            }
+            @if (form.controls.phoneNumber.touched && form.controls.phoneNumber.hasError('invalidPhone')) {
+              <p class="mt-1 text-xs text-red-500">Số điện thoại không hợp lệ (VD: 0912345678)</p>
+            }
+          </div>
+        }
+
+        <!-- Username -->
+        <div>
+          <label class="mb-1 block text-sm font-medium text-slate-700">Username</label>
+          <input type="text" formControlName="username" class="input-field" placeholder="Chọn username" />
+          @if (form.controls.username.touched && form.controls.username.invalid) {
+            <p class="mt-1 text-xs text-red-500">Username bắt buộc (tối thiểu 3 ký tự)</p>
+          }
+        </div>
+
+        <!-- Mật khẩu -->
+        <div>
+          <label class="mb-1 block text-sm font-medium text-slate-700">Mật khẩu</label>
+          <input type="password" formControlName="password" class="input-field" placeholder="Tạo mật khẩu" />
+          @if (form.controls.password.touched && form.controls.password.invalid) {
+            <p class="mt-1 text-xs text-red-500">Mật khẩu bắt buộc (tối thiểu 6 ký tự)</p>
+          }
+        </div>
+
+        <!-- Xác nhận mật khẩu -->
+        <div>
+          <label class="mb-1 block text-sm font-medium text-slate-700">Xác nhận mật khẩu</label>
+          <input type="password" formControlName="confirmPassword" class="input-field" placeholder="Nhập lại mật khẩu" />
+          @if (form.controls.confirmPassword.touched && form.hasError('mismatch')) {
+            <p class="mt-1 text-xs text-red-500">Mật khẩu xác nhận không khớp</p>
+          }
+        </div>
+
+        <button type="submit" class="btn-primary w-full" [disabled]="form.invalid || loading">
+          {{ loading ? 'Đang đăng ký...' : 'Đăng ký' }}
+        </button>
+      </form>
+
+      <p class="mt-6 text-center text-sm text-slate-500">
+        Đã có tài khoản?
+        <a routerLink="/login" class="font-semibold text-primary-600 hover:underline">Đăng nhập</a>
+      </p>
+    }
+
+    <!-- ═══════════════ BƯỚC 2: NHẬP MÃ OTP ═══════════════ -->
+    @if (step === 'otp') {
+      <div class="mb-6 text-center">
+        <div class="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-primary-50 text-2xl">🔐</div>
+        <h1 class="text-2xl font-bold text-slate-900">Xác thực OTP</h1>
+        <p class="mt-2 text-sm text-slate-500">
+          Mã OTP 6 chữ số đã được gửi.<br />
+          Kiểm tra Console Backend để xem mã (môi trường dev).
+        </p>
+        <p class="mt-1 text-xs text-slate-400">Tài khoản: <strong>{{ registeredUsername }}</strong></p>
+      </div>
+
+      <form [formGroup]="otpForm" (ngSubmit)="submitOtp()" class="space-y-4">
+        <div>
+          <label class="mb-1 block text-sm font-medium text-slate-700">Mã OTP (6 chữ số)</label>
+          <input
+            type="text"
+            formControlName="otpCode"
+            class="input-field text-center text-2xl tracking-[0.5em]"
+            placeholder="000000"
+            maxlength="6"
+            inputmode="numeric" />
+          @if (otpForm.controls.otpCode.touched && otpForm.controls.otpCode.hasError('required')) {
+            <p class="mt-1 text-xs text-red-500">Vui lòng nhập mã OTP</p>
+          }
+          @if (otpForm.controls.otpCode.touched && otpForm.controls.otpCode.hasError('pattern')) {
+            <p class="mt-1 text-xs text-red-500">Mã OTP phải gồm đúng 6 chữ số</p>
+          }
+        </div>
+
+        <button type="submit" class="btn-primary w-full" [disabled]="otpForm.invalid || otpLoading">
+          {{ otpLoading ? 'Đang xác thực...' : 'Xác nhận OTP' }}
+        </button>
+
+        <button type="button" class="btn-secondary w-full" (click)="backToRegister()">
+          Quay lại đăng ký
+        </button>
+      </form>
+    }
+
+  </div>
+</div>

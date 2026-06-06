@@ -1,0 +1,293 @@
+<div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+  <!-- Header -->
+  <div class="mb-8">
+    <h1 class="text-3xl font-bold text-slate-900">Quản lý Học viên</h1>
+    <p class="mt-2 text-slate-500">Dashboard quản trị toàn diện — xem, chỉnh sửa, khóa/mở khóa và gán khóa học</p>
+  </div>
+
+  <!-- Bộ lọc & Tìm kiếm -->
+  <div class="card mb-6">
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="lg:col-span-2">
+        <label class="mb-1 block text-sm font-medium text-slate-700">Tìm kiếm</label>
+        <input
+          type="text"
+          class="input-field"
+          placeholder="Tên, Email, SĐT, Username..."
+          [(ngModel)]="searchTerm"
+          (keyup.enter)="applyFilters()"
+        />
+      </div>
+      <div>
+        <label class="mb-1 block text-sm font-medium text-slate-700">Kích hoạt (OTP)</label>
+        <select class="input-field" [(ngModel)]="filterVerified" (change)="applyFilters()">
+          <option value="">Tất cả</option>
+          <option value="true">Đã kích hoạt</option>
+          <option value="false">Chưa kích hoạt</option>
+        </select>
+      </div>
+      <div>
+        <label class="mb-1 block text-sm font-medium text-slate-700">Trạng thái online</label>
+        <select class="input-field" [(ngModel)]="filterOnline" (change)="applyFilters()">
+          <option value="">Tất cả</option>
+          <option value="true">Đang online</option>
+          <option value="false">Offline</option>
+        </select>
+      </div>
+    </div>
+    <div class="mt-4 flex justify-end">
+      <button type="button" class="btn-primary !py-2 !px-4" (click)="applyFilters()">Áp dụng bộ lọc</button>
+    </div>
+  </div>
+
+  <!-- Bảng danh sách -->
+  <div class="card overflow-hidden !p-0">
+    @if (loading()) {
+      <div class="flex items-center justify-center py-16">
+        <div class="h-8 w-8 animate-spin rounded-full border-4 border-primary-200 border-t-primary-600"></div>
+        <span class="ml-3 text-slate-500">Đang tải danh sách...</span>
+      </div>
+    } @else if (students().length === 0) {
+      <div class="py-16 text-center text-slate-500">Không tìm thấy học viên nào.</div>
+    } @else {
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="border-b border-slate-200 bg-slate-50">
+            <tr>
+              <th class="px-4 py-3 font-semibold text-slate-700">Họ tên</th>
+              <th class="px-4 py-3 font-semibold text-slate-700">Username</th>
+              <th class="px-4 py-3 font-semibold text-slate-700">Ngày sinh</th>
+              <th class="px-4 py-3 font-semibold text-slate-700">Kích hoạt</th>
+              <th class="px-4 py-3 font-semibold text-slate-700">Online</th>
+              <th class="px-4 py-3 font-semibold text-slate-700">Khóa học</th>
+              <th class="px-4 py-3 font-semibold text-slate-700">Khóa TK</th>
+              <th class="px-4 py-3 font-semibold text-slate-700 text-right">Hành động</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            @for (student of students(); track student.id) {
+              <tr class="hover:bg-slate-50 transition-colors">
+                <td class="px-4 py-3 font-medium text-slate-900">{{ student.fullName }}</td>
+                <td class="px-4 py-3 text-slate-600">{{ student.username }}</td>
+                <td class="px-4 py-3 text-slate-600">{{ student.dateOfBirth | date:'dd/MM/yyyy' }}</td>
+                <td class="px-4 py-3">
+                  @if (student.isVerified) {
+                    <span class="badge badge-success">Đã kích hoạt</span>
+                  } @else {
+                    <span class="badge badge-warning">Chưa kích hoạt</span>
+                  }
+                </td>
+                <td class="px-4 py-3">
+                  <span class="inline-flex items-center gap-1.5">
+                    <span class="h-2 w-2 rounded-full" [class]="student.isOnline ? 'bg-emerald-500' : 'bg-slate-400'"></span>
+                    {{ student.isOnline ? 'Online' : 'Offline' }}
+                  </span>
+                </td>
+                <td class="px-4 py-3">
+                  <span class="rounded-full bg-primary-50 px-2.5 py-0.5 text-xs font-semibold text-primary-700">
+                    {{ student.enrolledCourseCount }}
+                  </span>
+                </td>
+                <td class="px-4 py-3">
+                  @if (student.isLocked) {
+                    <span class="badge badge-danger">Đã khóa</span>
+                  } @else {
+                    <span class="badge badge-neutral">Hoạt động</span>
+                  }
+                </td>
+                <td class="px-4 py-3">
+                  <div class="flex items-center justify-end gap-1">
+                    <!-- Xem chi tiết -->
+                    <button type="button" class="action-btn" title="Xem chi tiết" (click)="openDetailModal(student.id)">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                    </button>
+                    <!-- Sửa thông tin -->
+                    <button type="button" class="action-btn" title="Sửa thông tin" (click)="openEditModal(student.id)">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                    </button>
+                    <!-- Khóa / Mở khóa -->
+                    @if (student.isLocked) {
+                      <button type="button" class="action-btn text-emerald-600" title="Mở khóa tài khoản" (click)="toggleStatus(student.id, 'unlock')">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"/></svg>
+                      </button>
+                    } @else {
+                      <button type="button" class="action-btn text-red-500" title="Khóa tài khoản" (click)="toggleStatus(student.id, 'lock')">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                      </button>
+                    }
+                    <!-- Kích hoạt thủ công -->
+                    @if (!student.isVerified) {
+                      <button type="button" class="action-btn text-amber-600" title="Kích hoạt thủ công" (click)="toggleStatus(student.id, 'verify')">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                      </button>
+                    }
+                    <!-- Tặng khóa học -->
+                    <button type="button" class="action-btn text-primary-600" title="Tặng khóa học" (click)="openAssignModal(student.id)">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      <div class="flex items-center justify-between border-t border-slate-200 px-4 py-3">
+        <p class="text-sm text-slate-500">
+          Tổng <strong>{{ totalCount() }}</strong> học viên — Trang {{ pageNumber() }}/{{ totalPages }}
+        </p>
+        <div class="flex gap-2">
+          <button type="button" class="btn-secondary !py-1.5 !px-3 text-sm" [disabled]="pageNumber() <= 1" (click)="goToPage(pageNumber() - 1)">
+            ← Trước
+          </button>
+          <button type="button" class="btn-secondary !py-1.5 !px-3 text-sm" [disabled]="pageNumber() >= totalPages" (click)="goToPage(pageNumber() + 1)">
+            Sau →
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+</div>
+
+<!-- ═══════════════ MODAL OVERLAY ═══════════════ -->
+@if (activeModal()) {
+  <div class="modal-overlay" (click)="closeModal()">
+    <div class="modal-panel" (click)="$event.stopPropagation()">
+
+      <!-- Modal: Xem chi tiết -->
+      @if (activeModal() === 'detail') {
+        <div class="modal-header">
+          <h2 class="text-xl font-bold text-slate-900">Chi tiết Học viên</h2>
+          <button type="button" class="modal-close" (click)="closeModal()">&times;</button>
+        </div>
+        @if (modalLoading()) {
+          <div class="flex justify-center py-12">
+            <div class="h-8 w-8 animate-spin rounded-full border-4 border-primary-200 border-t-primary-600"></div>
+          </div>
+        } @else {
+          @if (selectedStudent(); as s) {
+          <div class="modal-body space-y-4">
+            <div class="grid gap-3 sm:grid-cols-2">
+              <div><span class="text-xs text-slate-500">Họ tên</span><p class="font-medium">{{ s.fullName }}</p></div>
+              <div><span class="text-xs text-slate-500">Username</span><p class="font-medium">{{ s.username }}</p></div>
+              <div><span class="text-xs text-slate-500">Ngày sinh</span><p>{{ s.dateOfBirth | date:'dd/MM/yyyy' }}</p></div>
+              <div><span class="text-xs text-slate-500">Giới tính</span><p>{{ s.gender }}</p></div>
+              <div><span class="text-xs text-slate-500">Email</span><p>{{ s.email || '—' }}</p></div>
+              <div><span class="text-xs text-slate-500">SĐT</span><p>{{ s.phoneNumber || '—' }}</p></div>
+              <div><span class="text-xs text-slate-500">Lần đăng nhập</span><p>{{ s.loginCount }}</p></div>
+              <div><span class="text-xs text-slate-500">Đăng nhập gần nhất</span><p>{{ s.lastLoginAt ? (s.lastLoginAt | date:'dd/MM/yyyy HH:mm') : '—' }}</p></div>
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+              @if (s.isVerified) { <span class="badge badge-success">Đã kích hoạt</span> }
+              @else { <span class="badge badge-warning">Chưa kích hoạt</span> }
+              @if (s.isLocked) { <span class="badge badge-danger">Đã khóa</span> }
+              @if (s.isOnline) { <span class="badge badge-success">Online</span> }
+              @else { <span class="badge badge-neutral">Offline</span> }
+            </div>
+
+            <div>
+              <h3 class="mb-2 text-sm font-semibold text-slate-700">Khóa học đã đăng ký ({{ s.enrolledCourses.length }})</h3>
+              @if (s.enrolledCourses.length === 0) {
+                <p class="text-sm text-slate-400">Chưa đăng ký khóa học nào.</p>
+              } @else {
+                <ul class="divide-y divide-slate-100 rounded-lg border border-slate-200">
+                  @for (course of s.enrolledCourses; track course.courseId) {
+                    <li class="flex items-center justify-between px-3 py-2 text-sm">
+                      <div>
+                        <p class="font-medium text-slate-800">{{ course.title }}</p>
+                        <p class="text-xs text-slate-500">{{ course.courseId }} · {{ course.lecturer }} · {{ course.duration }}</p>
+                      </div>
+                      <span class="text-sm font-semibold text-primary-600">{{ course.price | currency:'VND':'symbol':'1.0-0' }}</span>
+                    </li>
+                  }
+                </ul>
+              }
+            </div>
+          </div>
+          }
+        }
+      }
+
+      <!-- Modal: Sửa thông tin -->
+      @if (activeModal() === 'edit') {
+        <div class="modal-header">
+          <h2 class="text-xl font-bold text-slate-900">Sửa thông tin Học viên</h2>
+          <button type="button" class="modal-close" (click)="closeModal()">&times;</button>
+        </div>
+        @if (modalLoading()) {
+          <div class="flex justify-center py-12">
+            <div class="h-8 w-8 animate-spin rounded-full border-4 border-primary-200 border-t-primary-600"></div>
+          </div>
+        } @else {
+          <form [formGroup]="editForm" (ngSubmit)="saveEdit()" class="modal-body space-y-4">
+            <div>
+              <label class="mb-1 block text-sm font-medium">Họ và tên</label>
+              <input formControlName="fullName" class="input-field" />
+            </div>
+            <div class="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label class="mb-1 block text-sm font-medium">Ngày sinh</label>
+                <input type="date" formControlName="dateOfBirth" class="input-field" />
+              </div>
+              <div>
+                <label class="mb-1 block text-sm font-medium">Giới tính</label>
+                <select formControlName="gender" class="input-field">
+                  <option value="">-- Chọn --</option>
+                  <option value="Nam">Nam</option>
+                  <option value="Nữ">Nữ</option>
+                  <option value="Khác">Khác</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label class="mb-1 block text-sm font-medium">Email</label>
+                <input type="email" formControlName="email" class="input-field" />
+              </div>
+              <div>
+                <label class="mb-1 block text-sm font-medium">Số điện thoại</label>
+                <input formControlName="phoneNumber" class="input-field" />
+              </div>
+            </div>
+            <div class="flex justify-end gap-3 pt-2">
+              <button type="button" class="btn-secondary" (click)="closeModal()">Hủy</button>
+              <button type="submit" class="btn-primary" [disabled]="editForm.invalid || saveLoading()">
+                {{ saveLoading() ? 'Đang lưu...' : 'Lưu thay đổi' }}
+              </button>
+            </div>
+          </form>
+        }
+      }
+
+      <!-- Modal: Gán khóa học -->
+      @if (activeModal() === 'assign') {
+        <div class="modal-header">
+          <h2 class="text-xl font-bold text-slate-900">Tặng khóa học</h2>
+          <button type="button" class="modal-close" (click)="closeModal()">&times;</button>
+        </div>
+        <div class="modal-body space-y-4">
+          <p class="text-sm text-slate-500">Chọn khóa học để gán cho học viên. Khóa học đã có sẽ không bị trùng lặp.</p>
+          <div>
+            <label class="mb-1 block text-sm font-medium">Khóa học</label>
+            <select class="input-field" [(ngModel)]="selectedCourseId">
+              <option value="">-- Chọn khóa học --</option>
+              @for (course of allCourses(); track course.courseId) {
+                <option [value]="course.courseId">{{ course.courseId }} — {{ course.title }} ({{ course.price | currency:'VND':'symbol':'1.0-0' }})</option>
+              }
+            </select>
+          </div>
+          <div class="flex justify-end gap-3 pt-2">
+            <button type="button" class="btn-secondary" (click)="closeModal()">Hủy</button>
+            <button type="button" class="btn-primary" [disabled]="!selectedCourseId || assignLoading()" (click)="assignCourse()">
+              {{ assignLoading() ? 'Đang gán...' : 'Gán khóa học' }}
+            </button>
+          </div>
+        </div>
+      }
+
+    </div>
+  </div>
+}

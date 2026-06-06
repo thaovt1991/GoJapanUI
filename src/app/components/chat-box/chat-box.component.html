@@ -1,0 +1,49 @@
+@if (auth.isLoggedIn() && auth.isStudent()) {
+  <div class="fixed bottom-4 right-4 z-50">
+    @if (!isOpen()) {
+      <button
+        type="button"
+        class="chat-fab flex h-14 w-14 items-center justify-center rounded-full bg-primary-600 text-2xl text-white shadow-lg transition hover:bg-primary-700"
+        (click)="openChat()">
+        💬
+      </button>
+    } @else {
+      <div class="chat-panel flex h-[28rem] w-80 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:w-96">
+        <div class="flex items-center justify-between bg-primary-600 px-4 py-3 text-white">
+          <div>
+            <p class="font-semibold">Hỗ trợ trực tuyến</p>
+            <p class="text-xs text-primary-100">Chat với Admin &amp; Bot</p>
+          </div>
+          <button type="button" class="text-xl leading-none hover:opacity-80" (click)="closeChat()">✕</button>
+        </div>
+
+        <div class="flex-1 space-y-3 overflow-y-auto bg-slate-50 p-3">
+          @if (loading()) {
+            <p class="text-center text-sm text-slate-400">Đang tải lịch sử...</p>
+          }
+          @for (msg of messages(); track msg.id) {
+            <div [class]="bubbleClass(msg)">
+              <p class="mb-0.5 text-xs font-semibold opacity-70">{{ senderLabel(msg) }}</p>
+              <p class="text-sm">{{ msg.content }}</p>
+              <p class="mt-1 text-right text-[10px] opacity-60">{{ msg.timestamp | date:'HH:mm dd/MM' }}</p>
+            </div>
+          }
+        </div>
+
+        <div class="border-t border-slate-200 p-3">
+          <form (ngSubmit)="send()" class="flex gap-2">
+            <input
+              [(ngModel)]="draft"
+              name="draft"
+              class="input-field flex-1 !py-2"
+              placeholder="Nhập tin nhắn..."
+              [disabled]="!connected()" />
+            <button type="submit" class="btn-primary !px-3 !py-2" [disabled]="!draft.trim() || !connected()">
+              Gửi
+            </button>
+          </form>
+        </div>
+      </div>
+    }
+  </div>
+}

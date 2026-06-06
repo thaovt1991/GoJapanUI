@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, switchMap, tap, throwError, shareReplay, catchError, map } from 'rxjs';
 import JSEncrypt from 'jsencrypt';
 import { environment } from '../../environments/environment';
-import { AuthResponse, JwtPayload } from '../models';
+import { AuthResponse, JwtPayload, RegisterPayload, RegisterResponse, VerifyOtpPayload } from '../models';
 
 const TOKEN_KEY = 'gojapan_token';
 
@@ -41,10 +41,15 @@ export class AuthService {
     );
   }
 
-  register(username: string, password: string): Observable<{ message: string }> {
+  register(payload: RegisterPayload): Observable<RegisterResponse> {
     return this.getPublicKeyCached().pipe(
-      switchMap(publicKey => this.postRegister(username, password, publicKey))
+      switchMap(publicKey => this.postRegister(payload, publicKey))
     );
+  }
+
+  /** Gọi API xác thực OTP sau khi đăng ký thành công. */
+  verifyOtp(payload: VerifyOtpPayload): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.baseUrl}/auth/verify-otp`, payload);
   }
 
   login(username: string, password: string): Observable<AuthResponse> {
@@ -87,14 +92,20 @@ export class AuthService {
     return key;
   }
 
-  private postRegister(username: string, password: string, publicKey: string): Observable<{ message: string }> {
-    const encryptedPassword = this.encryptPassword(password, publicKey);
+  private postRegister(payload: RegisterPayload, publicKey: string): Observable<RegisterResponse> {
+    const encryptedPassword = this.encryptPassword(payload.password, publicKey);
     if (!encryptedPassword) {
       return throwError(() => new Error('Mã hóa mật khẩu RSA thất bại.'));
     }
-    return this.http.post<{ message: string }>(`${this.baseUrl}/auth/register`, {
-      username,
-      password: encryptedPassword
+    return this.http.post<RegisterResponse>(`${this.baseUrl}/auth/register`, {
+      username: payload.username,
+      password: encryptedPassword,
+      fullName: payload.fullName,
+      dateOfBirth: payload.dateOfBirth,
+      gender: payload.gender,
+      verificationMethod: payload.verificationMethod,
+      email: payload.verificationMethod === 'Email' ? payload.email : null,
+      phoneNumber: payload.verificationMethod === 'Phone' ? payload.phoneNumber : null
     });
   }
 

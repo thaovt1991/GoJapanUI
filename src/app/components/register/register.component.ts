@@ -1,79 +1,42 @@
-import { Component, inject, OnInit } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Component, inject, OnDestroy, OnInit } from '@angular/core';
+import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 import { ToastService } from '../../services/toast.service';
+
+/** Bước hiển thị trên UI: 'register' = form đăng ký, 'otp' = nhập mã OTP */
+type RegisterStep = 'register' | 'otp';
 
 @Component({
   selector: 'app-register',
   standalone: true,
   imports: [ReactiveFormsModule, RouterLink],
-  template: `
-    <div class="flex min-h-[calc(100vh-73px)] items-center justify-center px-4 py-12">
-      <div class="card w-full max-w-md">
-        <div class="mb-6 text-center">
-          <h1 class="text-2xl font-bold text-slate-900">Đăng ký tài khoản</h1>
-          <p class="mt-2 text-sm text-slate-500">Bắt đầu hành trình học tiếng Nhật</p>
-          @if (auth.rsaReady()) {
-            <p class="mt-2 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
-              🔒 RSA Public Key đã sẵn sàng
-            </p>
-          } @else if (rsaLoading) {
-            <p class="mt-2 text-xs text-slate-400">Đang tải khóa mã hóa RSA...</p>
-          } @else if (rsaError) {
-            <p class="mt-2 text-xs text-red-500">{{ rsaError }}</p>
-          }
-        </div>
-
-        <form [formGroup]="form" (ngSubmit)="submit()" class="space-y-4">
-          <div>
-            <label class="mb-1 block text-sm font-medium text-slate-700">Username</label>
-            <input type="text" formControlName="username" class="input-field" placeholder="Chọn username" />
-            @if (form.controls.username.touched && form.controls.username.invalid) {
-              <p class="mt-1 text-xs text-red-500">Username bắt buộc (tối thiểu 3 ký tự)</p>
-            }
-          </div>
-
-          <div>
-            <label class="mb-1 block text-sm font-medium text-slate-700">Mật khẩu</label>
-            <input type="password" formControlName="password" class="input-field" placeholder="Tạo mật khẩu" />
-            @if (form.controls.password.touched && form.controls.password.invalid) {
-              <p class="mt-1 text-xs text-red-500">Mật khẩu bắt buộc (tối thiểu 6 ký tự)</p>
-            }
-          </div>
-
-          <div>
-            <label class="mb-1 block text-sm font-medium text-slate-700">Xác nhận mật khẩu</label>
-            <input type="password" formControlName="confirmPassword" class="input-field" placeholder="Nhập lại mật khẩu" />
-            @if (form.controls.confirmPassword.touched && form.hasError('mismatch')) {
-              <p class="mt-1 text-xs text-red-500">Mật khẩu xác nhận không khớp</p>
-            }
-          </div>
-
-          <button type="submit" class="btn-primary w-full" [disabled]="form.invalid || loading">
-            {{ loading ? 'Đang đăng ký...' : 'Đăng ký' }}
-          </button>
-        </form>
-
-        <p class="mt-6 text-center text-sm text-slate-500">
-          Đã có tài khoản?
-          <a routerLink="/login" class="font-semibold text-primary-600 hover:underline">Đăng nhập</a>
-        </p>
-      </div>
-    </div>
-  `
+  templateUrl: './register.component.html',
+  styleUrls: ['./register.component.css']
 })
-export class RegisterComponent implements OnInit {
+export class RegisterComponent implements OnInit, OnDestroy {
   private readonly fb = inject(FormBuilder);
   readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
 
+  /** Bước hiện tại của luồng đăng ký */
+  step: RegisterStep = 'register';
+
+  /** Username đã đăng ký — dùng khi gọi verify-otp */
+  registeredUsername = '';
+
   loading = false;
+  otpLoading = false;
   rsaLoading = false;
   rsaError = '';
 
+  /** Subscription cho valueChanges — cần unsubscribe khi destroy */
+  private verificationSub?: Subscription;
+
   ngOnInit(): void {
+    // Tải RSA Public Key sớm để mã hóa mật khẩu trước khi gửi
     this.rsaLoading = true;
     this.auth.preloadPublicKey().subscribe({
       next: () => (this.rsaLoading = false),
@@ -82,10 +45,29 @@ export class RegisterComponent implements OnInit {
         this.rsaError = 'Không tải được Public Key. Hãy khởi động lại Backend.';
       }
     });
+
+    // ── VALIDATE ĐỘNG: thay đổi validator khi user chọn Email / Phone ──
+    this.verificationSub = this.form.controls.verificationMethod.valueChanges.subscribe(method => {
+      this.applyVerificationValidators(method);
+    });
+
+    // Áp dụng validator ban đầu (mặc định Email)
+    this.applyVerificationValidators(this.form.controls.verificationMethod.value);
   }
 
+  ngOnDestroy(): void {
+    this.verificationSub?.unsubscribe();
+  }
+
+  /** Form đăng ký chính */
   form = this.fb.nonNullable.group(
     {
+      fullName: ['', Validators.required],
+      dateOfBirth: ['', Validators.required],
+      gender: ['', Validators.required],
+      verificationMethod: ['Email' as 'Email' | 'Phone', Validators.required],
+      email: [''],
+      phoneNumber: [''],
       username: ['', [Validators.required, Validators.minLength(3)]],
       password: ['', [Validators.required, Validators.minLength(6)]],
       confirmPassword: ['', Validators.required]
@@ -98,6 +80,46 @@ export class RegisterComponent implements OnInit {
     }
   );
 
+  /** Form nhập OTP (6 chữ số) */
+  otpForm = this.fb.nonNullable.group({
+    otpCode: ['', [Validators.required, Validators.pattern(/^\d{6}$/)]]
+  });
+
+  /**
+   * Áp dụng validator động cho email / phoneNumber tùy phương thức OTP.
+   * - Email  → bắt buộc + đúng định dạng email
+   * - Phone  → bắt buộc + regex số điện thoại VN (0 + 9-10 chữ số)
+   */
+  private applyVerificationValidators(method: 'Email' | 'Phone'): void {
+    const emailCtrl = this.form.controls.email;
+    const phoneCtrl = this.form.controls.phoneNumber;
+
+    if (method === 'Email') {
+      emailCtrl.setValidators([Validators.required, Validators.email]);
+      phoneCtrl.clearValidators();
+      phoneCtrl.setValue('');
+    } else {
+      phoneCtrl.setValidators([Validators.required, this.vietnamPhoneValidator]);
+      emailCtrl.clearValidators();
+      emailCtrl.setValue('');
+    }
+
+    emailCtrl.updateValueAndValidity({ emitEvent: false });
+    phoneCtrl.updateValueAndValidity({ emitEvent: false });
+  }
+
+  /** Custom validator: số điện thoại Việt Nam (bắt đầu bằng 0, 10-11 số) */
+  private vietnamPhoneValidator(control: AbstractControl): ValidationErrors | null {
+    const value = control.value as string;
+    if (!value) return null;
+    return /^0\d{9,10}$/.test(value) ? null : { invalidPhone: true };
+  }
+
+  /** Getter tiện lợi để template biết đang chọn Email hay Phone */
+  get isEmailVerification(): boolean {
+    return this.form.controls.verificationMethod.value === 'Email';
+  }
+
   submit(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
@@ -105,19 +127,69 @@ export class RegisterComponent implements OnInit {
     }
 
     this.loading = true;
-    const { username, password } = this.form.getRawValue();
+    const raw = this.form.getRawValue();
 
-    this.auth.register(username, password).subscribe({
+    this.auth.register({
+      username: raw.username,
+      password: raw.password,
+      fullName: raw.fullName,
+      dateOfBirth: raw.dateOfBirth,
+      gender: raw.gender,
+      verificationMethod: raw.verificationMethod,
+      email: raw.verificationMethod === 'Email' ? raw.email : undefined,
+      phoneNumber: raw.verificationMethod === 'Phone' ? raw.phoneNumber : undefined
+    }).subscribe({
+      next: (res) => {
+        this.toast.success(res.message);
+        // TEMP: Tạm bỏ qua OTP — bật lại khi cần xác thực
+        this.router.navigate(['/login']);
+        this.loading = false;
+        // Chuyển sang bước nhập OTP thay vì redirect login ngay
+        // this.registeredUsername = res.username;
+        // this.step = 'otp';
+        // this.loading = false;
+      },
+      error: (err) => {
+        // RxJS subscribe error: Backend trả { message: "..." } trong err.error
+        const msg = err.error?.message ?? err.message ?? 'Đăng ký thất bại.';
+        this.toast.error(msg);
+        this.loading = false;
+      }
+    });
+  }
+
+  submitOtp(): void {
+    if (this.otpForm.invalid) {
+      this.otpForm.markAllAsTouched();
+      return;
+    }
+
+    this.otpLoading = true;
+    const { otpCode } = this.otpForm.getRawValue();
+
+    this.auth.verifyOtp({ username: this.registeredUsername, otpCode }).subscribe({
       next: (res) => {
         this.toast.success(res.message);
         this.router.navigate(['/login']);
       },
       error: (err) => {
-        const msg = err.error?.message ?? err.message ?? 'Đăng ký thất bại.';
+        /*
+         * Xử lý lỗi OTP từ Backend:
+         * - "Mã OTP không đúng."        → user nhập sai
+         * - "Mã OTP đã hết hạn."        → quá 5 phút, cần đăng ký lại
+         * err.error.message chứa thông báo từ ApiErrorResponse
+         */
+        const msg = err.error?.message ?? err.message ?? 'Xác thực OTP thất bại.';
         this.toast.error(msg);
-        this.loading = false;
+        this.otpLoading = false;
       },
-      complete: () => (this.loading = false)
+      complete: () => (this.otpLoading = false)
     });
+  }
+
+  /** Quay lại form đăng ký nếu OTP hết hạn */
+  backToRegister(): void {
+    this.step = 'register';
+    this.otpForm.reset();
   }
 }

@@ -4,20 +4,8 @@ import { ToastService } from '../../../services/toast.service';
 @Component({
   selector: 'app-toast',
   standalone: true,
-  template: `
-    <div class="fixed right-4 top-4 z-50 flex flex-col gap-2">
-      @for (toast of toastService.toasts(); track toast.id) {
-        <div
-          class="flex min-w-[280px] max-w-sm items-start gap-3 rounded-lg border px-4 py-3 shadow-lg transition"
-          [class]="toastClass(toast.type)"
-          role="alert">
-          <span class="text-lg">{{ icon(toast.type) }}</span>
-          <p class="flex-1 text-sm font-medium">{{ toast.message }}</p>
-          <button type="button" class="text-slate-400 hover:text-slate-600" (click)="toastService.dismiss(toast.id)">✕</button>
-        </div>
-      }
-    </div>
-  `
+  templateUrl: './toast.component.html',
+  styleUrls: ['./toast.component.css']
 })
 export class ToastComponent {
   constructor(public toastService: ToastService) {}

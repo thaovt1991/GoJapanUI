@@ -30,5 +30,20 @@ export const routes: Routes = [
     canActivate: [authGuard, roleGuard(['Admin'])],
     loadComponent: () => import('./components/admin/create-course/create-course.component').then(m => m.CreateCourseComponent)
   },
+  {
+    path: 'admin/edit-course/:courseId',
+    canActivate: [authGuard, roleGuard(['Admin'])],
+    loadComponent: () => import('./components/admin/edit-course/edit-course.component').then(m => m.EditCourseComponent)
+  },
+  {
+    path: 'admin/chat',
+    canActivate: [authGuard, roleGuard(['Admin'])],
+    loadComponent: () => import('./components/admin/admin-chat/admin-chat.component').then(m => m.AdminChatComponent)
+  },
+  {
+    path: 'admin/students',
+    canActivate: [authGuard, roleGuard(['Admin'])],
+    loadComponent: () => import('./components/admin/student-management/student-management.component').then(m => m.StudentManagementComponent)
+  },
   { path: '**', redirectTo: 'courses' }
 ];

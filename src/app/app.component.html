@@ -1,0 +1,8 @@
+<app-navbar />
+<main>
+  <router-outlet />
+</main>
+@if (showChatBox()) {
+  <app-chat-box />
+}
+<app-toast />

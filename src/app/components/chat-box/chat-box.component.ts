@@ -1,0 +1,110 @@
+import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { AuthService } from '../../services/auth.service';
+import { ChatService } from '../../services/chat.service';
+import { ChatMessage } from '../../models';
+import { Subscription } from 'rxjs';
+import { DatePipe } from '@angular/common';
+
+@Component({
+  selector: 'app-chat-box',
+  standalone: true,
+  imports: [FormsModule, DatePipe],
+  templateUrl: './chat-box.component.html',
+  styleUrls: ['./chat-box.component.css']
+})
+export class ChatBoxComponent implements OnInit, OnDestroy {
+  readonly auth = inject(AuthService);
+  private readonly chat = inject(ChatService);
+
+  isOpen = signal(false);
+  loading = signal(false);
+  connected = signal(false);
+  messages = signal<ChatMessage[]>([]);
+
+  draft = '';
+  adminId = '';
+  private sub?: Subscription;
+
+  ngOnInit(): void {
+    this.sub = this.chat.messages$.subscribe(msg => this.appendMessage(msg));
+  }
+
+  ngOnDestroy(): void {
+    this.sub?.unsubscribe();
+  }
+
+  async openChat(): Promise<void> {
+    this.isOpen.set(true);
+    this.loading.set(true);
+
+    try {
+      const { adminId } = await new Promise<{ adminId: string }>((resolve, reject) => {
+        this.chat.getAdminId().subscribe({ next: resolve, error: reject });
+      });
+      this.adminId = adminId;
+
+      await this.chat.connect();
+      this.connected.set(true);
+
+      const userId = this.auth.userId()!;
+      this.chat.getHistory(userId, adminId).subscribe({
+        next: history => {
+          this.messages.set(history);
+          this.loading.set(false);
+        },
+        error: () => this.loading.set(false)
+      });
+    } catch {
+      this.loading.set(false);
+      this.connected.set(false);
+    }
+  }
+
+  closeChat(): void {
+    this.isOpen.set(false);
+  }
+
+  async send(): Promise<void> {
+    const content = this.draft.trim();
+    if (!content || !this.adminId) return;
+
+    this.draft = '';
+    try {
+      await this.chat.sendMessage(this.adminId, content);
+    } catch {
+      this.draft = content;
+    }
+  }
+
+  private appendMessage(msg: ChatMessage): void {
+    const userId = this.auth.userId();
+    if (!userId) return;
+
+    const isRelevant =
+      (msg.senderId === userId && msg.receiverId === this.adminId) ||
+      (msg.senderId === this.adminId && msg.receiverId === userId) ||
+      (msg.isFromBot && msg.receiverId === userId);
+
+    if (!isRelevant) return;
+
+    this.messages.update(list => {
+      if (list.some(m => m.id === msg.id)) return list;
+      return [...list, msg];
+    });
+  }
+
+  bubbleClass(msg: ChatMessage): string {
+    const userId = this.auth.userId();
+    if (msg.isFromBot) return 'ml-0 mr-8 rounded-xl bg-amber-50 p-3 text-amber-900';
+    if (msg.senderId === userId) return 'ml-8 mr-0 rounded-xl bg-primary-600 p-3 text-white';
+    return 'ml-0 mr-8 rounded-xl bg-white p-3 text-slate-800 shadow-sm';
+  }
+
+  senderLabel(msg: ChatMessage): string {
+    const userId = this.auth.userId();
+    if (msg.isFromBot) return '🤖 Bot Hệ thống';
+    if (msg.senderId === userId) return 'Bạn';
+    return '👨‍💼 Admin';
+  }
+}

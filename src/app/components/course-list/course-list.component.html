@@ -1,0 +1,58 @@
+<div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+  <div class="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <h1 class="text-3xl font-bold text-slate-900">Khóa học tiếng Nhật</h1>
+      <p class="mt-2 text-slate-500">Khám phá và đăng ký các khóa học phù hợp với bạn</p>
+    </div>
+    @if (auth.isAdmin()) {
+      <a routerLink="/admin/create-course" class="btn-primary">+ Tạo khóa học</a>
+    }
+  </div>
+
+  @if (loading()) {
+    <div class="flex justify-center py-20">
+      <div class="h-10 w-10 animate-spin rounded-full border-4 border-primary-200 border-t-primary-600"></div>
+    </div>
+  } @else if (courses().length === 0) {
+    <div class="card py-16 text-center">
+      <p class="text-lg text-slate-500">Chưa có khóa học nào.</p>
+    </div>
+  } @else {
+    <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      @for (course of courses(); track course.courseId) {
+        <article class="card flex flex-col transition hover:shadow-md">
+          <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-primary-50 text-2xl">📚</div>
+          <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-primary-600">{{ course.courseId }}</p>
+          <h2 class="text-lg font-bold text-slate-900">{{ course.title }}</h2>
+          <p class="mt-2 flex-1 text-sm text-slate-500 line-clamp-3">{{ course.description }}</p>
+          <div class="mt-4 space-y-1 text-sm text-slate-600">
+            <p>👨‍🏫 {{ course.lecturer }}</p>
+            <p>⏱️ {{ course.duration }}</p>
+            <p>📖 {{ course.lessons.length }} bài học</p>
+            <p class="font-semibold text-primary-600">{{ course.price | currency:'VND':'symbol':'1.0-0' }}</p>
+          </div>
+          <div class="mt-6 space-y-2">
+            @if (auth.isAdmin()) {
+              <a [routerLink]="['/admin/edit-course', course.courseId]" class="btn-secondary w-full text-center">
+                Chỉnh sửa
+              </a>
+              <a [routerLink]="['/learning-space', course.courseId]" class="btn-primary w-full text-center">
+                Xem nội dung
+              </a>
+            } @else if (isEnrolled(course.courseId)) {
+              <a [routerLink]="['/learning-space', course.courseId]" class="btn-primary w-full text-center">
+                Vào học
+              </a>
+            } @else if (auth.isStudent()) {
+              <button type="button" class="btn-primary w-full" (click)="enroll(course)" [disabled]="enrollingId() === course.courseId">
+                {{ enrollingId() === course.courseId ? 'Đang đăng ký...' : 'Đăng ký học' }}
+              </button>
+            } @else if (!auth.isLoggedIn()) {
+              <a routerLink="/login" class="btn-secondary w-full text-center">Đăng nhập để đăng ký</a>
+            }
+          </div>
+        </article>
+      }
+    </div>
+  }
+</div>

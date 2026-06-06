@@ -1,3 +1,61 @@
+export interface ChatMessage {
+  id: string;
+  senderId: string;
+  receiverId: string;
+  content: string;
+  timestamp: string;
+  isFromBot: boolean;
+}
+
+export interface ChatContact {
+  userId: string;
+  username?: string;
+  fullName?: string;
+  isOnline: boolean;
+  lastMessageAt?: string;
+}
+
+export interface UserProfile {
+  id: string;
+  username: string;
+  fullName: string;
+  dateOfBirth: string;
+  gender: string;
+  loginCount: number;
+  lastLoginAt?: string;
+  isOnline: boolean;
+  currentCourseId?: string;
+  currentCourseTitle?: string;
+}
+
+export interface UserOnlineStatus {
+  userId: string;
+  isOnline: boolean;
+  fullName?: string;
+}
+
+export interface RegisterPayload {
+  username: string;
+  password: string;
+  fullName: string;
+  dateOfBirth: string;
+  gender: string;
+  verificationMethod: 'Email' | 'Phone';
+  email?: string;
+  phoneNumber?: string;
+}
+
+export interface RegisterResponse {
+  message: string;
+  requiresOtpVerification: boolean;
+  username: string;
+}
+
+export interface VerifyOtpPayload {
+  username: string;
+  otpCode: string;
+}
+
 export interface AuthResponse {
   token: string;
   userId: string;
@@ -23,6 +81,7 @@ export interface Lesson extends LessonSummary {
 }
 
 export interface Course {
+  courseId: string;
   id: string;
   title: string;
   description: string;
@@ -43,12 +102,29 @@ export interface CreateLessonRequest {
 }
 
 export interface CreateCourseRequest {
+  courseId: string;
   title: string;
   description: string;
   lecturer: string;
   duration: string;
   price: number;
   lessons: CreateLessonRequest[];
+}
+
+export interface UpdateCourseRequest {
+  title: string;
+  description: string;
+  lecturer: string;
+  duration: string;
+  price: number;
+  lessons: UpdateLessonRequest[];
+}
+
+export interface UpdateLessonRequest {
+  lessonId?: string;
+  title: string;
+  content: string;
+  order: number;
 }
 
 export interface ApiError {
@@ -61,4 +137,76 @@ export interface ToastMessage {
   id: number;
   type: ToastType;
   message: string;
+}
+
+// ── Admin Student Management ──
+
+export interface StudentSummary {
+  id: string;
+  username: string;
+  fullName: string;
+  dateOfBirth: string;
+  email: string;
+  phoneNumber: string;
+  isVerified: boolean;
+  isLocked: boolean;
+  isOnline: boolean;
+  enrolledCourseCount: number;
+  createdAt: string;
+}
+
+export interface EnrolledCourseSummary {
+  courseId: string;
+  title: string;
+  lecturer: string;
+  duration: string;
+  price: number;
+}
+
+export interface StudentDetail {
+  id: string;
+  username: string;
+  fullName: string;
+  dateOfBirth: string;
+  gender: string;
+  email: string;
+  phoneNumber: string;
+  isVerified: boolean;
+  isLocked: boolean;
+  isOnline: boolean;
+  loginCount: number;
+  lastLoginAt?: string;
+  createdAt: string;
+  enrolledCourses: EnrolledCourseSummary[];
+}
+
+export interface PagedResult<T> {
+  items: T[];
+  totalCount: number;
+  pageNumber: number;
+  pageSize: number;
+}
+
+export interface StudentListQuery {
+  pageNumber?: number;
+  pageSize?: number;
+  searchTerm?: string;
+  isVerified?: boolean | null;
+  isOnline?: boolean | null;
+}
+
+export interface UpdateStudentRequest {
+  fullName: string;
+  dateOfBirth: string;
+  gender: string;
+  email: string;
+  phoneNumber: string;
+}
+
+export interface ToggleStudentStatusRequest {
+  action: 'lock' | 'unlock' | 'verify';
+}
+
+export interface AssignCourseRequest {
+  courseId: string;
 }
