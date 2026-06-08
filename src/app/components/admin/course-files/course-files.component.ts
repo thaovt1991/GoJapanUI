@@ -1,6 +1,6 @@
 import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { CourseFileService } from '../../../services/course-file.service';
 import { CourseService } from '../../../services/course.service';
 import { ToastService } from '../../../services/toast.service';
@@ -9,7 +9,7 @@ import { Course, CourseFileItem } from '../../../models';
 @Component({
   selector: 'app-course-files',
   standalone: true,
-  imports: [RouterLink, DatePipe, DecimalPipe],
+  imports: [RouterLink, DatePipe],
   templateUrl: './course-files.component.html',
   styleUrls: ['./course-files.component.css']
 })

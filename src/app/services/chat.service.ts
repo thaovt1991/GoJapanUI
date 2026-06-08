@@ -141,7 +141,7 @@ export class ChatService implements OnDestroy {
     if (!this.connection || this.handlersRegistered) return;
     this.handlersRegistered = true;
 
-    this.connection.on('ReceiveMessage', (raw: ChatMessage) => {
+    this.connection.on('ReceiveMessage', (raw: unknown) => {
       const message = this.normalizeMessage(raw);
       this.messageSubject.next(message);
       this.handleIncomingForStudent(message);
@@ -174,14 +174,15 @@ export class ChatService implements OnDestroy {
   }
 
   /** Chuẩn hóa payload SignalR (camelCase / PascalCase). */
-  private normalizeMessage(raw: ChatMessage & Record<string, unknown>): ChatMessage {
+  private normalizeMessage(raw: unknown): ChatMessage {
+    const m = raw as Record<string, unknown>;
     return {
-      id: String(raw.id ?? raw['Id'] ?? ''),
-      senderId: String(raw.senderId ?? raw['SenderId'] ?? ''),
-      receiverId: String(raw.receiverId ?? raw['ReceiverId'] ?? ''),
-      content: String(raw.content ?? raw['Content'] ?? ''),
-      timestamp: String(raw.timestamp ?? raw['Timestamp'] ?? ''),
-      isFromBot: Boolean(raw.isFromBot ?? raw['IsFromBot'] ?? false)
+      id: String(m['id'] ?? m['Id'] ?? ''),
+      senderId: String(m['senderId'] ?? m['SenderId'] ?? ''),
+      receiverId: String(m['receiverId'] ?? m['ReceiverId'] ?? ''),
+      content: String(m['content'] ?? m['Content'] ?? ''),
+      timestamp: String(m['timestamp'] ?? m['Timestamp'] ?? ''),
+      isFromBot: Boolean(m['isFromBot'] ?? m['IsFromBot'] ?? false)
     };
   }
 
