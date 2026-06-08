@@ -41,3 +41,11 @@
 .modal-body {
   @apply px-6 py-4;
 }
+
+.tab-btn {
+  @apply border-b-2 border-transparent px-4 py-2.5 text-sm font-medium text-slate-500 transition hover:text-primary-600;
+}
+
+.tab-active {
+  @apply border-primary-600 text-primary-600;
+}

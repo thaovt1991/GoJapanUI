@@ -3,9 +3,14 @@
     @if (!isOpen()) {
       <button
         type="button"
-        class="chat-fab flex h-14 w-14 items-center justify-center rounded-full bg-primary-600 text-2xl text-white shadow-lg transition hover:bg-primary-700"
-        (click)="openChat()">
+        class="chat-fab relative flex h-14 w-14 items-center justify-center rounded-full bg-primary-600 text-2xl text-white shadow-lg transition hover:bg-primary-700"
+        [class.chat-fab--unread]="chat.hasUnread()"
+        (click)="openChat()"
+        [attr.aria-label]="chat.hasUnread() ? 'Có tin nhắn mới — mở chat' : 'Mở chat hỗ trợ'">
         💬
+        @if (chat.hasUnread()) {
+          <span class="chat-unread-dot" aria-hidden="true"></span>
+        }
       </button>
     } @else {
       <div class="chat-panel flex h-[28rem] w-80 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:w-96">

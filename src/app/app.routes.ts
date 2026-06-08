@@ -46,6 +46,11 @@ export const routes: Routes = [
     loadComponent: () => import('./components/admin/admin-chat/admin-chat.component').then(m => m.AdminChatComponent)
   },
   {
+    path: 'admin/course-approvals',
+    redirectTo: 'admin/students?tab=approvals',
+    pathMatch: 'full'
+  },
+  {
     path: 'admin/students',
     canActivate: [authGuard, roleGuard(['Admin'])],
     loadComponent: () => import('./components/admin/student-management/student-management.component').then(m => m.StudentManagementComponent)

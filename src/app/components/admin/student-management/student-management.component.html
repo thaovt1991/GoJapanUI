@@ -2,9 +2,33 @@
   <!-- Header -->
   <div class="mb-8">
     <h1 class="text-3xl font-bold text-slate-900">Quản lý Học viên</h1>
-    <p class="mt-2 text-slate-500">Dashboard quản trị toàn diện — xem, chỉnh sửa, khóa/mở khóa và gán khóa học</p>
+    <p class="mt-2 text-slate-500">Xem, chỉnh sửa học viên và duyệt đơn đăng ký khóa học</p>
   </div>
 
+  <!-- Tab chuyển đổi -->
+  <div class="mb-6 flex gap-2 border-b border-slate-200">
+    <button
+      type="button"
+      class="tab-btn"
+      [class.tab-active]="activeTab() === 'students'"
+      (click)="switchTab('students')">
+      Danh sách học viên
+    </button>
+    <button
+      type="button"
+      class="tab-btn"
+      [class.tab-active]="activeTab() === 'approvals'"
+      (click)="switchTab('approvals')">
+      Duyệt đăng ký
+      @if (pendingTotalCount() > 0) {
+        <span class="ml-1.5 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-700">
+          {{ pendingTotalCount() }}
+        </span>
+      }
+    </button>
+  </div>
+
+  @if (activeTab() === 'students') {
   <!-- Bộ lọc & Tìm kiếm -->
   <div class="card mb-6">
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -149,6 +173,83 @@
       </div>
     }
   </div>
+  }
+
+  @if (activeTab() === 'approvals') {
+  <div class="card overflow-hidden !p-0">
+    @if (pendingLoading()) {
+      <div class="flex justify-center py-16">
+        <div class="h-8 w-8 animate-spin rounded-full border-4 border-primary-200 border-t-primary-600"></div>
+      </div>
+    } @else if (pendingItems().length === 0) {
+      <div class="py-16 text-center text-slate-500">Không có đơn nào đang chờ duyệt.</div>
+    } @else {
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="border-b border-slate-200 bg-slate-50">
+            <tr>
+              <th class="px-4 py-3 font-semibold text-slate-700">Học viên</th>
+              <th class="px-4 py-3 font-semibold text-slate-700">Khóa học</th>
+              <th class="px-4 py-3 font-semibold text-slate-700">Giá</th>
+              <th class="px-4 py-3 font-semibold text-slate-700">Ngày gửi</th>
+              <th class="px-4 py-3 font-semibold text-slate-700 text-right">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            @for (item of pendingItems(); track item.id) {
+              <tr class="hover:bg-slate-50">
+                <td class="px-4 py-3">
+                  <p class="font-medium text-slate-900">{{ item.userFullName }}</p>
+                  <p class="text-xs text-slate-500">{{ item.userId }}</p>
+                </td>
+                <td class="px-4 py-3">
+                  <p class="font-medium text-slate-800">{{ item.courseName }}</p>
+                  <p class="text-xs text-slate-500">{{ item.courseId }}</p>
+                </td>
+                <td class="px-4 py-3 font-semibold text-primary-600">
+                  {{ item.price | currency:'VND':'symbol':'1.0-0' }}
+                </td>
+                <td class="px-4 py-3 text-slate-600">{{ item.createdAt | date:'dd/MM/yyyy HH:mm' }}</td>
+                <td class="px-4 py-3">
+                  <div class="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                      [disabled]="processingId() === item.id"
+                      (click)="approveRegistration(item)">
+                      Phê duyệt
+                    </button>
+                    <button
+                      type="button"
+                      class="rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-100 disabled:opacity-50"
+                      [disabled]="processingId() === item.id"
+                      (click)="rejectRegistration(item)">
+                      Từ chối
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="flex items-center justify-between border-t border-slate-200 px-4 py-3">
+        <p class="text-sm text-slate-500">
+          Tổng <strong>{{ pendingTotalCount() }}</strong> đơn — Trang {{ pendingPageNumber() }}/{{ pendingTotalPages }}
+        </p>
+        <div class="flex gap-2">
+          <button type="button" class="btn-secondary !py-1.5 !px-3 text-sm" [disabled]="pendingPageNumber() <= 1" (click)="goToPendingPage(pendingPageNumber() - 1)">
+            ← Trước
+          </button>
+          <button type="button" class="btn-secondary !py-1.5 !px-3 text-sm" [disabled]="pendingPageNumber() >= pendingTotalPages" (click)="goToPendingPage(pendingPageNumber() + 1)">
+            Sau →
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+  }
 </div>
 
 <!-- ═══════════════ MODAL OVERLAY ═══════════════ -->

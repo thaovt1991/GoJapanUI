@@ -1,5 +1,6 @@
 import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../../services/auth.service';
 import { ChatService } from '../../../services/chat.service';
 import { ChatContact, ChatMessage, UserOnlineStatus } from '../../../models';
@@ -16,6 +17,7 @@ import { DatePipe } from '@angular/common';
 export class AdminChatComponent implements OnInit, OnDestroy {
   private readonly auth = inject(AuthService);
   private readonly chat = inject(ChatService);
+  private readonly route = inject(ActivatedRoute);
 
   contacts = signal<ChatContact[]>([]);
   messages = signal<ChatMessage[]>([]);
@@ -26,18 +28,43 @@ export class AdminChatComponent implements OnInit, OnDestroy {
   draft = '';
   private sub?: Subscription;
   private statusSub?: Subscription;
+  private targetSub?: Subscription;
+  private querySub?: Subscription;
   private adminId = '';
+
+  /** userId chờ chọn sau khi tải danh sách contacts (từ query param / toast). */
+  private pendingUserId: string | null = null;
+  private pendingUserName: string | null = null;
 
   ngOnInit(): void {
     this.adminId = this.auth.userId() ?? '';
     this.sub = this.chat.messages$.subscribe(msg => this.handleIncoming(msg));
     this.statusSub = this.chat.onlineStatus$.subscribe(status => this.handleOnlineStatus(status));
+
+    this.querySub = this.route.queryParamMap.subscribe(params => {
+      const userId = params.get('userId');
+      if (userId) {
+        this.pendingUserId = userId;
+        this.pendingUserName = params.get('userName');
+        this.applyPendingSelection();
+      }
+    });
+
+    this.targetSub = this.chat.adminChatTarget$.subscribe(target => {
+      this.pendingUserId = target.userId;
+      this.pendingUserName = target.userName ?? null;
+      this.applyPendingSelection();
+    });
+
     void this.init();
   }
 
   ngOnDestroy(): void {
     this.sub?.unsubscribe();
     this.statusSub?.unsubscribe();
+    this.targetSub?.unsubscribe();
+    this.querySub?.unsubscribe();
+    this.chat.setAdminSelectedUserId(null);
   }
 
   private async init(): Promise<void> {
@@ -47,17 +74,46 @@ export class AdminChatComponent implements OnInit, OnDestroy {
 
   loadContacts(): void {
     this.chat.getContacts().subscribe({
-      next: contacts => this.contacts.set(contacts)
+      next: contacts => {
+        this.contacts.set(contacts);
+        this.applyPendingSelection();
+      }
     });
   }
 
+  /** Tự chọn học viên theo userId (từ toast "Xem ngay"). */
+  private applyPendingSelection(): void {
+    if (!this.pendingUserId) return;
+
+    const userId = this.pendingUserId;
+    const userName = this.pendingUserName;
+    this.pendingUserId = null;
+    this.pendingUserName = null;
+
+    const contact = this.contacts().find(c => c.userId === userId);
+    if (contact) {
+      this.selectUser(contact);
+    } else {
+      this.openConversation(userId, userName ?? 'Học viên', false);
+    }
+  }
+
   selectUser(contact: ChatContact): void {
-    this.selectedUserId.set(contact.userId);
-    this.selectedUsername.set(contact.fullName ?? contact.username ?? contact.userId);
-    this.selectedOnline.set(contact.isOnline);
+    this.openConversation(
+      contact.userId,
+      contact.fullName ?? contact.username ?? contact.userId,
+      contact.isOnline
+    );
+  }
+
+  private openConversation(userId: string, displayName: string, isOnline: boolean): void {
+    this.selectedUserId.set(userId);
+    this.selectedUsername.set(displayName);
+    this.selectedOnline.set(isOnline);
+    this.chat.setAdminSelectedUserId(userId);
     this.messages.set([]);
 
-    this.chat.getHistory(contact.userId, this.adminId).subscribe({
+    this.chat.getHistory(userId, this.adminId).subscribe({
       next: history => this.messages.set(history)
     });
   }

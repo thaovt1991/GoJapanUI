@@ -1,10 +1,15 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { DatePipe, CurrencyPipe } from '@angular/common';
+import { ActivatedRoute, Router } from '@angular/router';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AdminUserService } from '../../../services/admin-user.service';
 import { CourseService } from '../../../services/course.service';
+import { RegistrationService } from '../../../services/registration.service';
 import { ToastService } from '../../../services/toast.service';
-import { Course, StudentDetail, StudentSummary } from '../../../models';
+import { Course, CourseRegistrationItem, StudentDetail, StudentSummary } from '../../../models';
+
+/** Tab chính trên trang quản lý học viên */
+type ManagementTab = 'students' | 'approvals';
 
 /** Loại modal đang mở trên UI */
 type ModalType = 'detail' | 'edit' | 'assign' | null;
@@ -19,10 +24,15 @@ type ModalType = 'detail' | 'edit' | 'assign' | null;
 export class StudentManagementComponent implements OnInit {
   private readonly adminUserService = inject(AdminUserService);
   private readonly courseService = inject(CourseService);
+  private readonly registrationService = inject(RegistrationService);
   private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
-  // ── Dữ liệu bảng ──
+  activeTab = signal<ManagementTab>('students');
+
+  // ── Dữ liệu bảng học viên ──
   students = signal<StudentSummary[]>([]);
   loading = signal(false);
   totalCount = signal(0);
@@ -46,6 +56,14 @@ export class StudentManagementComponent implements OnInit {
   allCourses = signal<Course[]>([]);
   selectedCourseId = '';
 
+  // ── Tab Duyệt đăng ký ──
+  pendingItems = signal<CourseRegistrationItem[]>([]);
+  pendingLoading = signal(false);
+  pendingTotalCount = signal(0);
+  pendingPageNumber = signal(1);
+  pendingPageSize = signal(10);
+  processingId = signal<string | null>(null);
+
   /** Form chỉnh sửa thông tin học viên */
   editForm = this.fb.nonNullable.group({
     fullName: ['', Validators.required],
@@ -56,13 +74,37 @@ export class StudentManagementComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    const tab = this.route.snapshot.queryParamMap.get('tab');
+    if (tab === 'approvals') {
+      this.activeTab.set('approvals');
+    }
+
     this.loadStudents();
     this.loadCourses();
+    this.loadPendingRegistrations();
   }
 
-  /** Tính tổng số trang cho pagination */
+  /** Tính tổng số trang cho pagination học viên */
   get totalPages(): number {
     return Math.max(1, Math.ceil(this.totalCount() / this.pageSize()));
+  }
+
+  /** Tính tổng số trang cho pagination đơn chờ duyệt */
+  get pendingTotalPages(): number {
+    return Math.max(1, Math.ceil(this.pendingTotalCount() / this.pendingPageSize()));
+  }
+
+  switchTab(tab: ManagementTab): void {
+    this.activeTab.set(tab);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { tab: tab === 'approvals' ? 'approvals' : null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true
+    });
+    if (tab === 'approvals') {
+      this.loadPendingRegistrations();
+    }
   }
 
   /** Tải danh sách học viên từ API với bộ lọc hiện tại */
@@ -231,6 +273,60 @@ export class StudentManagementComponent implements OnInit {
       error: (err) => {
         this.toast.error(err.error?.message ?? 'Gán khóa học thất bại.');
         this.assignLoading.set(false);
+      }
+    });
+  }
+
+  /** Tải danh sách đơn đăng ký chờ duyệt */
+  loadPendingRegistrations(): void {
+    this.pendingLoading.set(true);
+    this.registrationService.getPending(this.pendingPageNumber(), this.pendingPageSize()).subscribe({
+      next: (result) => {
+        this.pendingItems.set(result.items);
+        this.pendingTotalCount.set(result.totalCount);
+        this.pendingPageNumber.set(result.pageNumber);
+        this.pendingLoading.set(false);
+      },
+      error: () => {
+        this.toast.error('Không thể tải danh sách đơn chờ duyệt.');
+        this.pendingLoading.set(false);
+      }
+    });
+  }
+
+  goToPendingPage(page: number): void {
+    if (page < 1 || page > this.pendingTotalPages) return;
+    this.pendingPageNumber.set(page);
+    this.loadPendingRegistrations();
+  }
+
+  approveRegistration(item: CourseRegistrationItem): void {
+    this.processingId.set(item.id);
+    this.registrationService.approve(item.id).subscribe({
+      next: (res) => {
+        this.toast.success(res.message);
+        this.processingId.set(null);
+        this.loadPendingRegistrations();
+        this.loadStudents();
+      },
+      error: (err) => {
+        this.toast.error(err.error?.message ?? 'Phê duyệt thất bại.');
+        this.processingId.set(null);
+      }
+    });
+  }
+
+  rejectRegistration(item: CourseRegistrationItem): void {
+    this.processingId.set(item.id);
+    this.registrationService.reject(item.id).subscribe({
+      next: (res) => {
+        this.toast.success(res.message);
+        this.processingId.set(null);
+        this.loadPendingRegistrations();
+      },
+      error: (err) => {
+        this.toast.error(err.error?.message ?? 'Từ chối thất bại.');
+        this.processingId.set(null);
       }
     });
   }

@@ -3,12 +3,13 @@ import { Router, RouterOutlet, NavigationEnd } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { NavbarComponent } from './components/shared/navbar/navbar.component';
 import { ToastComponent } from './components/shared/toast/toast.component';
+import { NotificationListenerComponent } from './components/shared/notification-listener/notification-listener.component';
 import { ChatBoxComponent } from './components/chat-box/chat-box.component';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, NavbarComponent, ToastComponent, ChatBoxComponent],
+  imports: [RouterOutlet, NavbarComponent, ToastComponent, ChatBoxComponent, NotificationListenerComponent],
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css']
 })

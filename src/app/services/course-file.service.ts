@@ -20,9 +20,15 @@ export class CourseFileService {
   }
 
   /** Upload file vào folder courses/{courseId}. */
-  uploadFile(courseId: string, file: File): Observable<CourseFileItem> {
+  uploadFile(
+    courseId: string,
+    file: File,
+    options?: { objectId?: string; objectType?: string }
+  ): Observable<CourseFileItem> {
     const formData = new FormData();
     formData.append('file', file);
+    if (options?.objectId) formData.append('objectId', options.objectId);
+    if (options?.objectType) formData.append('objectType', options.objectType);
     return this.http.post<CourseFileItem>(`${this.baseUrl}/admin/courses/${courseId}/files`, formData);
   }
 

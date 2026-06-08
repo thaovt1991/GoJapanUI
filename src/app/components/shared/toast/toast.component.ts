@@ -10,6 +10,11 @@ import { ToastService } from '../../../services/toast.service';
 export class ToastComponent {
   constructor(public toastService: ToastService) {}
 
+  runAction(toast: { id: number; action?: () => void }): void {
+    toast.action?.();
+    this.toastService.dismiss(toast.id);
+  }
+
   toastClass(type: string): string {
     switch (type) {
       case 'success':

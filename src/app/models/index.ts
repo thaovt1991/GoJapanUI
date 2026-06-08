@@ -139,6 +139,55 @@ export interface ToastMessage {
   id: number;
   type: ToastType;
   message: string;
+  actionLabel?: string;
+  action?: () => void;
+}
+
+// ── Real-time Notifications ──
+
+export interface AdminNotification {
+  type: string;
+  senderName: string;
+  content: string;
+  timestamp: string;
+  senderId?: string;
+  registrationId?: string;
+}
+
+export interface StudentNotification {
+  type: string;
+  senderName: string;
+  content: string;
+  timestamp: string;
+  isApproved?: boolean;
+  courseId?: string;
+  courseName?: string;
+}
+
+// ── Course Registration Approval ──
+
+export interface CourseRegistrationItem {
+  id: string;
+  userId: string;
+  userFullName: string;
+  courseId: string;
+  courseName: string;
+  price: number;
+  status: 'Pending' | 'Approved' | 'Rejected';
+  createdAt: string;
+  approvedAt?: string;
+}
+
+export interface StudentRegistrationSummary {
+  courseId: string;
+  status: 'Pending' | 'Approved' | 'Rejected';
+}
+
+export interface PagedRegistrations {
+  items: CourseRegistrationItem[];
+  totalCount: number;
+  pageNumber: number;
+  pageSize: number;
 }
 
 // ── Admin Student Management ──
@@ -216,9 +265,18 @@ export interface AssignCourseRequest {
 
 // ── Course File Management (Cloudinary) ──
 
+export const FileObjectTypes = {
+  Course: 'Course',
+  Lesson: 'Lesson'
+} as const;
+
+export type FileObjectType = typeof FileObjectTypes[keyof typeof FileObjectTypes];
+
 export interface CourseFileItem {
   id: string;
   courseId: string;
+  objectId: string;
+  objectType: FileObjectType | string;
   fileName: string;
   fileUrl: string;
   viewUrl: string;
@@ -245,6 +303,8 @@ export interface SharedFileInfo {
 export interface StudentCourseFile {
   id: string;
   courseId: string;
+  objectId: string;
+  objectType: FileObjectType | string;
   fileName: string;
   resourceType: string;
   contentType: string;

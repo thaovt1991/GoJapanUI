@@ -52,6 +52,7 @@
           <thead class="border-b border-slate-200 bg-slate-50">
             <tr>
               <th class="px-4 py-3 font-semibold text-slate-700">File</th>
+              <th class="px-4 py-3 font-semibold text-slate-700">Gắn với</th>
               <th class="px-4 py-3 font-semibold text-slate-700">Loại</th>
               <th class="px-4 py-3 font-semibold text-slate-700">Kích thước</th>
               <th class="px-4 py-3 font-semibold text-slate-700">Chia sẻ</th>
@@ -67,6 +68,12 @@
                     <span class="text-xl">{{ fileIcon(file.resourceType) }}</span>
                     <span class="font-medium text-slate-800 truncate max-w-[200px]" [title]="file.fileName">{{ file.fileName }}</span>
                   </div>
+                </td>
+                <td class="px-4 py-3 text-slate-600">
+                  <span class="inline-flex flex-col gap-0.5">
+                    <span class="text-xs font-medium uppercase text-slate-500">{{ file.objectType }}</span>
+                    <code class="text-xs truncate max-w-[120px]" [title]="file.objectId">{{ file.objectId }}</code>
+                  </span>
                 </td>
                 <td class="px-4 py-3 text-slate-600 capitalize">{{ file.resourceType }}</td>
                 <td class="px-4 py-3 text-slate-600">{{ formatSize(file.fileSizeBytes) }}</td>
@@ -122,6 +129,8 @@
           <span>{{ formatSize(file.fileSizeBytes) }}</span>
           <span>·</span>
           <span class="capitalize">{{ file.resourceType }}</span>
+          <span>·</span>
+          <span>{{ file.objectType }}: {{ file.objectId }}</span>
           <span>·</span>
           <span>{{ file.uploadedAt | date:'dd/MM/yyyy HH:mm' }}</span>
         </div>

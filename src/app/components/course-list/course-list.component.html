@@ -77,9 +77,20 @@
               <button type="button" class="btn-primary w-full" (click)="enterLearning(course.courseId)">
                 {{ studyLabel(course.courseId) }}
               </button>
+            } @else if (auth.isStudent() && isPending(course.courseId)) {
+              <p class="rounded-lg bg-amber-50 px-3 py-2 text-center text-sm font-medium text-amber-700">
+                ⏳ Khóa học đang chờ Admin phê duyệt thanh toán
+              </p>
+            } @else if (auth.isStudent() && isRejected(course.courseId)) {
+              <p class="mb-2 rounded-lg bg-red-50 px-3 py-2 text-center text-sm text-red-600">
+                Đơn đăng ký đã bị từ chối
+              </p>
+              <button type="button" class="btn-primary w-full" (click)="joinCourse(course)" [disabled]="joiningId() === course.courseId">
+                {{ joiningId() === course.courseId ? 'Đang gửi...' : 'Đăng ký lại' }}
+              </button>
             } @else if (auth.isStudent()) {
-              <button type="button" class="btn-primary w-full" (click)="enroll(course)" [disabled]="enrollingId() === course.courseId">
-                {{ enrollingId() === course.courseId ? 'Đang đăng ký...' : 'Đăng ký học' }}
+              <button type="button" class="btn-primary w-full" (click)="joinCourse(course)" [disabled]="joiningId() === course.courseId">
+                {{ joiningId() === course.courseId ? 'Đang gửi đơn...' : 'Đăng ký mua khóa học' }}
               </button>
             } @else if (!auth.isLoggedIn()) {
               <a routerLink="/login" class="btn-secondary w-full text-center">Đăng nhập để đăng ký</a>

@@ -15,7 +15,7 @@ import { DatePipe } from '@angular/common';
 })
 export class ChatBoxComponent implements OnInit, OnDestroy {
   readonly auth = inject(AuthService);
-  private readonly chat = inject(ChatService);
+  readonly chat = inject(ChatService);
 
   isOpen = signal(false);
   loading = signal(false);
@@ -25,17 +25,24 @@ export class ChatBoxComponent implements OnInit, OnDestroy {
   draft = '';
   adminId = '';
   private sub?: Subscription;
+  private openSub?: Subscription;
 
   ngOnInit(): void {
     this.sub = this.chat.messages$.subscribe(msg => this.appendMessage(msg));
+    this.openSub = this.chat.openChatRequest$.subscribe(() => {
+      if (!this.isOpen()) void this.openChat();
+    });
   }
 
   ngOnDestroy(): void {
     this.sub?.unsubscribe();
+    this.openSub?.unsubscribe();
+    this.chat.setChatOpen(false);
   }
 
   async openChat(): Promise<void> {
     this.isOpen.set(true);
+    this.chat.setChatOpen(true);
     this.loading.set(true);
 
     try {
@@ -63,6 +70,7 @@ export class ChatBoxComponent implements OnInit, OnDestroy {
 
   closeChat(): void {
     this.isOpen.set(false);
+    this.chat.setChatOpen(false);
   }
 
   async send(): Promise<void> {
