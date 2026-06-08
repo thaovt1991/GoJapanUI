@@ -21,10 +21,12 @@ export class ChatService implements OnDestroy {
 
   private connection: signalR.HubConnection | null = null;
   private handlersRegistered = false;
-  /** Khung chat học viên đang mở — dùng để tránh badge khi đã xem chat. */
+  /** Khung chat học viên đang mở — đồng bộ với ChatBoxComponent.isOpen. */
   private chatOpen = false;
+  /** Thời điểm (ms) tin nhắn đến cuối cùng đã xem — tránh badge đỏ sai. */
+  private lastReadAtMs = 0;
   private readonly unreadSignal = signal(false);
-  /** Có tin nhắn mới chưa đọc (hiện trên nút chat khi khung đóng). */
+  /** Có tin nhắn mới chưa đọc (chỉ hiện trên nút chat khi khung đóng). */
   readonly hasUnread = this.unreadSignal.asReadonly();
 
   private readonly messageSubject = new Subject<ChatMessage>();
@@ -66,13 +68,32 @@ export class ChatService implements OnDestroy {
     return this.chatOpen;
   }
 
-  markUnread(): void {
-    if (!this.chatOpen) {
-      this.unreadSignal.set(true);
+  /** Sau khi tải lịch sử chat — coi mọi tin trong history là đã đọc. */
+  markHistoryAsRead(messages: ChatMessage[]): void {
+    const userId = this.auth.userId();
+    if (!userId) return;
+
+    let latest = this.lastReadAtMs;
+    for (const msg of messages) {
+      if (this.isIncomingForStudent(msg, userId)) {
+        latest = Math.max(latest, this.messageTimeMs(msg));
+      }
     }
+    this.lastReadAtMs = Math.max(latest, Date.now());
+    this.unreadSignal.set(false);
+  }
+
+  /** Tin đến khi khung chat đang mở — cập nhật mốc đã đọc. */
+  markMessageRead(message: ChatMessage): void {
+    const userId = this.auth.userId();
+    if (!userId || !this.isIncomingForStudent(message, userId)) return;
+
+    this.lastReadAtMs = Math.max(this.lastReadAtMs, this.messageTimeMs(message));
+    this.unreadSignal.set(false);
   }
 
   clearUnread(): void {
+    this.lastReadAtMs = Date.now();
     this.unreadSignal.set(false);
   }
 
@@ -120,9 +141,10 @@ export class ChatService implements OnDestroy {
     if (!this.connection || this.handlersRegistered) return;
     this.handlersRegistered = true;
 
-    this.connection.on('ReceiveMessage', (message: ChatMessage) => {
+    this.connection.on('ReceiveMessage', (raw: ChatMessage) => {
+      const message = this.normalizeMessage(raw);
       this.messageSubject.next(message);
-      this.maybeMarkUnreadForStudent(message);
+      this.handleIncomingForStudent(message);
     });
 
     this.connection.on('UserOnlineStatusChanged', (status: UserOnlineStatus) => {
@@ -146,22 +168,50 @@ export class ChatService implements OnDestroy {
       this.connection = null;
       this.handlersRegistered = false;
     }
-    this.clearUnread();
+    this.chatOpen = false;
+    this.lastReadAtMs = 0;
+    this.unreadSignal.set(false);
   }
 
-  /** Tin nhắn tới học viên khi khung chat đóng → hiện badge trên nút chat. */
-  private maybeMarkUnreadForStudent(message: ChatMessage): void {
-    if (this.auth.role() !== 'Student' || this.chatOpen) return;
+  /** Chuẩn hóa payload SignalR (camelCase / PascalCase). */
+  private normalizeMessage(raw: ChatMessage & Record<string, unknown>): ChatMessage {
+    return {
+      id: String(raw.id ?? raw['Id'] ?? ''),
+      senderId: String(raw.senderId ?? raw['SenderId'] ?? ''),
+      receiverId: String(raw.receiverId ?? raw['ReceiverId'] ?? ''),
+      content: String(raw.content ?? raw['Content'] ?? ''),
+      timestamp: String(raw.timestamp ?? raw['Timestamp'] ?? ''),
+      isFromBot: Boolean(raw.isFromBot ?? raw['IsFromBot'] ?? false)
+    };
+  }
+
+  private messageTimeMs(message: ChatMessage): number {
+    const ms = new Date(message.timestamp).getTime();
+    return Number.isFinite(ms) ? ms : Date.now();
+  }
+
+  /** Tin từ Admin/Bot gửi tới học viên (không tính tin do chính học viên gửi). */
+  private isIncomingForStudent(message: ChatMessage, userId: string): boolean {
+    if (!userId || message.senderId === userId) return false;
+    return message.receiverId === userId;
+  }
+
+  private handleIncomingForStudent(message: ChatMessage): void {
+    if (this.auth.role() !== 'Student') return;
 
     const userId = this.auth.userId();
-    if (!userId) return;
+    if (!userId || !this.isIncomingForStudent(message, userId)) return;
 
-    const isIncoming =
-      message.receiverId === userId &&
-      message.senderId !== userId;
+    const msgTime = this.messageTimeMs(message);
 
-    if (isIncoming) {
-      this.markUnread();
+    if (this.chatOpen) {
+      this.lastReadAtMs = Math.max(this.lastReadAtMs, msgTime);
+      this.unreadSignal.set(false);
+      return;
+    }
+
+    if (msgTime > this.lastReadAtMs) {
+      this.unreadSignal.set(true);
     }
   }
 

@@ -4,11 +4,11 @@
       <button
         type="button"
         class="chat-fab relative flex h-14 w-14 items-center justify-center rounded-full bg-primary-600 text-2xl text-white shadow-lg transition hover:bg-primary-700"
-        [class.chat-fab--unread]="chat.hasUnread()"
+        [class.chat-fab--unread]="showUnreadBadge()"
         (click)="openChat()"
-        [attr.aria-label]="chat.hasUnread() ? 'Có tin nhắn mới — mở chat' : 'Mở chat hỗ trợ'">
+        [attr.aria-label]="showUnreadBadge() ? 'Có tin nhắn mới — mở chat' : 'Mở chat hỗ trợ'">
         💬
-        @if (chat.hasUnread()) {
+        @if (showUnreadBadge()) {
           <span class="chat-unread-dot" aria-hidden="true"></span>
         }
       </button>

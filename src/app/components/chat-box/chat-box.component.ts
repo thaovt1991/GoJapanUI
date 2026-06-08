@@ -1,4 +1,4 @@
-import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../services/auth.service';
 import { ChatService } from '../../services/chat.service';
@@ -21,6 +21,8 @@ export class ChatBoxComponent implements OnInit, OnDestroy {
   loading = signal(false);
   connected = signal(false);
   messages = signal<ChatMessage[]>([]);
+  /** Chỉ hiện chấm đỏ khi khung chat đóng VÀ có tin mới thật sự chưa đọc. */
+  readonly showUnreadBadge = computed(() => !this.isOpen() && this.chat.hasUnread());
 
   draft = '';
   adminId = '';
@@ -28,6 +30,9 @@ export class ChatBoxComponent implements OnInit, OnDestroy {
   private openSub?: Subscription;
 
   ngOnInit(): void {
+    // Đồng bộ trạng thái khi component mount (tránh chatOpen lệch sau điều hướng)
+    this.chat.setChatOpen(this.isOpen());
+
     this.sub = this.chat.messages$.subscribe(msg => this.appendMessage(msg));
     this.openSub = this.chat.openChatRequest$.subscribe(() => {
       if (!this.isOpen()) void this.openChat();
@@ -58,6 +63,7 @@ export class ChatBoxComponent implements OnInit, OnDestroy {
       this.chat.getHistory(userId, adminId).subscribe({
         next: history => {
           this.messages.set(history);
+          this.chat.markHistoryAsRead(history);
           this.loading.set(false);
         },
         error: () => this.loading.set(false)
@@ -95,6 +101,10 @@ export class ChatBoxComponent implements OnInit, OnDestroy {
       (msg.isFromBot && msg.receiverId === userId);
 
     if (!isRelevant) return;
+
+    if (this.isOpen()) {
+      this.chat.markMessageRead(msg);
+    }
 
     this.messages.update(list => {
       if (list.some(m => m.id === msg.id)) return list;
