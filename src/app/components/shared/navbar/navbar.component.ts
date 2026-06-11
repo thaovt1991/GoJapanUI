@@ -1,16 +1,64 @@
-import { Component } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Component, inject, signal } from '@angular/core';
+import { NavigationEnd, Router, RouterLink } from '@angular/router';
+import { filter } from 'rxjs/operators';
 import { AuthService } from '../../../services/auth.service';
+
+type NavKey =
+  | 'courses'
+  | 'dashboard'
+  | 'admin-create'
+  | 'admin-students'
+  | 'admin-files'
+  | 'admin-chat'
+  | 'login'
+  | 'register';
 
 @Component({
   selector: 'app-navbar',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive],
+  imports: [RouterLink],
   templateUrl: './navbar.component.html',
   styleUrls: ['./navbar.component.css']
 })
 export class NavbarComponent {
-  constructor(public auth: AuthService) {}
+  private readonly router = inject(Router);
+
+  readonly currentPath = signal(this.router.url.split('?')[0]);
+
+  constructor(public auth: AuthService) {
+    this.router.events
+      .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
+      .subscribe(e => this.currentPath.set(e.urlAfterRedirects.split('?')[0]));
+  }
+
+  isActive(key: NavKey): boolean {
+    const path = this.currentPath();
+
+    switch (key) {
+      case 'courses':
+        return path === '/courses'
+          || path.startsWith('/course-overview')
+          || path.startsWith('/learning-space');
+      case 'dashboard':
+        return path === '/dashboard';
+      case 'admin-create':
+        return path.startsWith('/admin/create-course')
+          || path.startsWith('/admin/edit-course');
+      case 'admin-students':
+        return path.startsWith('/admin/students')
+          || path.startsWith('/admin/course-approvals');
+      case 'admin-files':
+        return path.startsWith('/admin/course-files');
+      case 'admin-chat':
+        return path.startsWith('/admin/chat');
+      case 'login':
+        return path === '/login';
+      case 'register':
+        return path === '/register';
+      default:
+        return false;
+    }
+  }
 
   logout(): void {
     this.auth.clearToken();

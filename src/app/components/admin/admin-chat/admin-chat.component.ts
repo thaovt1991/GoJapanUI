@@ -2,10 +2,14 @@ import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../../services/auth.service';
+import { AdminUserService } from '../../../services/admin-user.service';
 import { ChatService } from '../../../services/chat.service';
-import { ChatContact, ChatMessage, UserOnlineStatus } from '../../../models';
+import { ToastService } from '../../../services/toast.service';
+import { ChatContact, ChatMessage, StudentSummary, UserOnlineStatus } from '../../../models';
 import { Subscription } from 'rxjs';
 import { DatePipe } from '@angular/common';
+
+const HIDDEN_CONTACTS_KEY = 'gojapan_admin_chat_hidden';
 
 @Component({
   selector: 'app-admin-chat',
@@ -17,26 +21,55 @@ import { DatePipe } from '@angular/common';
 export class AdminChatComponent implements OnInit, OnDestroy {
   private readonly auth = inject(AuthService);
   private readonly chat = inject(ChatService);
+  private readonly adminUsers = inject(AdminUserService);
+  private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
 
-  contacts = signal<ChatContact[]>([]);
-  studentSearch = '';
+  /** Học viên đã có tin nhắn với Admin (từ API). */
+  apiContacts = signal<ChatContact[]>([]);
+  /** Học viên Admin chọn thủ công (chưa hoặc chưa có trong danh sách đang chat). */
+  sessionContacts = signal<ChatContact[]>([]);
+  /** userId ẩn khỏi sidebar (chỉ UI, không xóa tin nhắn). */
+  hiddenContactIds = signal<Set<string>>(new Set());
+
+  listSearch = '';
   messages = signal<ChatMessage[]>([]);
   selectedUserId = signal<string | null>(null);
   selectedUsername = signal('');
   selectedOnline = signal(false);
 
-  /** Danh sách học viên sau khi lọc tìm kiếm */
-  readonly filteredContacts = computed(() => {
-    const q = this.studentSearch.trim().toLowerCase();
-    const list = this.contacts();
-    if (!q) return list;
-    return list.filter(c => {
-      const name = (c.fullName ?? c.username ?? c.userId).toLowerCase();
-      const username = (c.username ?? '').toLowerCase();
-      return name.includes(q) || username.includes(q) || c.userId.toLowerCase().includes(q);
-    });
+  showPicker = signal(false);
+  pickerSearch = '';
+  pickerLoading = signal(false);
+  pickerStudents = signal<StudentSummary[]>([]);
+  pickerPage = signal(1);
+  pickerTotalCount = signal(0);
+  readonly pickerPageSize = 8;
+
+  /** Danh sách đang chat hiển thị trên sidebar. */
+  readonly displayContacts = computed(() => {
+    const hidden = this.hiddenContactIds();
+    const merged = this.mergeContacts(this.apiContacts(), this.sessionContacts());
+    const q = this.listSearch.trim().toLowerCase();
+
+    return merged
+      .filter(c => !hidden.has(c.userId))
+      .filter(c => {
+        if (!q) return true;
+        const name = (c.fullName ?? c.username ?? c.userId).toLowerCase();
+        const username = (c.username ?? '').toLowerCase();
+        return name.includes(q) || username.includes(q);
+      })
+      .sort((a, b) => {
+        const ta = a.lastMessageAt ? new Date(a.lastMessageAt).getTime() : 0;
+        const tb = b.lastMessageAt ? new Date(b.lastMessageAt).getTime() : 0;
+        return tb - ta;
+      });
   });
+
+  readonly pickerTotalPages = computed(() =>
+    Math.max(1, Math.ceil(this.pickerTotalCount() / this.pickerPageSize))
+  );
 
   draft = '';
   private sub?: Subscription;
@@ -45,12 +78,13 @@ export class AdminChatComponent implements OnInit, OnDestroy {
   private querySub?: Subscription;
   private adminId = '';
 
-  /** userId chờ chọn sau khi tải danh sách contacts (từ query param / toast). */
   private pendingUserId: string | null = null;
   private pendingUserName: string | null = null;
 
   ngOnInit(): void {
     this.adminId = this.auth.userId() ?? '';
+    this.hiddenContactIds.set(this.loadHiddenIds());
+
     this.sub = this.chat.messages$.subscribe(msg => this.handleIncoming(msg));
     this.statusSub = this.chat.onlineStatus$.subscribe(status => this.handleOnlineStatus(status));
 
@@ -88,26 +122,114 @@ export class AdminChatComponent implements OnInit, OnDestroy {
   loadContacts(): void {
     this.chat.getContacts().subscribe({
       next: contacts => {
-        this.contacts.set(contacts);
+        this.apiContacts.set(contacts);
+        this.sessionContacts.update(sessions =>
+          sessions.filter(s => !contacts.some(c => c.userId === s.userId))
+        );
         this.applyPendingSelection();
       }
     });
   }
 
-  /** Tự chọn học viên theo userId (từ toast "Xem ngay"). */
+  openPicker(): void {
+    this.showPicker.set(true);
+    this.pickerSearch = '';
+    this.pickerPage.set(1);
+    this.loadPickerStudents();
+  }
+
+  closePicker(): void {
+    this.showPicker.set(false);
+  }
+
+  searchPicker(): void {
+    this.pickerPage.set(1);
+    this.loadPickerStudents();
+  }
+
+  pickerGoToPage(page: number): void {
+    if (page < 1 || page > this.pickerTotalPages()) return;
+    this.pickerPage.set(page);
+    this.loadPickerStudents();
+  }
+
+  private loadPickerStudents(): void {
+    this.pickerLoading.set(true);
+    this.adminUsers.getStudents({
+      pageNumber: this.pickerPage(),
+      pageSize: this.pickerPageSize,
+      searchTerm: this.pickerSearch.trim() || undefined
+    }).subscribe({
+      next: result => {
+        this.pickerStudents.set(result.items);
+        this.pickerTotalCount.set(result.totalCount);
+        this.pickerLoading.set(false);
+      },
+      error: () => {
+        this.toast.error('Không thể tải danh sách học viên.');
+        this.pickerLoading.set(false);
+      }
+    });
+  }
+
+  pickStudent(student: StudentSummary): void {
+    this.unhideContact(student.id);
+    const contact: ChatContact = {
+      userId: student.id,
+      username: student.username,
+      fullName: student.fullName,
+      isOnline: student.isOnline
+    };
+    this.addSessionContact(contact);
+    this.closePicker();
+    this.selectUser(contact);
+  }
+
+  removeFromChatList(userId: string, event: Event): void {
+    event.stopPropagation();
+    if (!confirm('Ẩn học viên khỏi danh sách chat? (Tin nhắn vẫn được lưu, có thể chọn lại sau.)')) {
+      return;
+    }
+
+    this.hiddenContactIds.update(set => {
+      const next = new Set(set);
+      next.add(userId);
+      this.saveHiddenIds(next);
+      return next;
+    });
+    this.sessionContacts.update(list => list.filter(c => c.userId !== userId));
+
+    if (this.selectedUserId() === userId) {
+      this.selectedUserId.set(null);
+      this.selectedUsername.set('');
+      this.selectedOnline.set(false);
+      this.messages.set([]);
+      this.chat.setAdminSelectedUserId(null);
+    }
+  }
+
   private applyPendingSelection(): void {
     if (!this.pendingUserId) return;
 
     const userId = this.pendingUserId;
-    const userName = this.pendingUserName;
+    const userName = this.pendingUserName ?? 'Học viên';
     this.pendingUserId = null;
     this.pendingUserName = null;
 
-    const contact = this.contacts().find(c => c.userId === userId);
+    this.unhideContact(userId);
+
+    const contact = this.mergeContacts(this.apiContacts(), this.sessionContacts())
+      .find(c => c.userId === userId);
+
     if (contact) {
       this.selectUser(contact);
     } else {
-      this.selectStudentById(userId, userName ?? 'Học viên');
+      this.addSessionContact({
+        userId,
+        fullName: userName,
+        isOnline: false
+      });
+      this.selectStudentById(userId, userName);
     }
   }
 
@@ -120,7 +242,8 @@ export class AdminChatComponent implements OnInit, OnDestroy {
   }
 
   selectStudentById(userId: string, displayName: string, isOnline = false): void {
-    const contact = this.contacts().find(c => c.userId === userId);
+    const contact = this.mergeContacts(this.apiContacts(), this.sessionContacts())
+      .find(c => c.userId === userId);
     if (contact) {
       this.selectUser(contact);
     } else {
@@ -155,9 +278,11 @@ export class AdminChatComponent implements OnInit, OnDestroy {
   }
 
   private handleOnlineStatus(status: UserOnlineStatus): void {
-    this.contacts.update(list =>
-      list.map(c => c.userId === status.userId ? { ...c, isOnline: status.isOnline } : c)
-    );
+    const patch = (list: ChatContact[]) =>
+      list.map(c => c.userId === status.userId ? { ...c, isOnline: status.isOnline } : c);
+
+    this.apiContacts.update(patch);
+    this.sessionContacts.update(patch);
 
     if (this.selectedUserId() === status.userId) {
       this.selectedOnline.set(status.isOnline);
@@ -165,6 +290,14 @@ export class AdminChatComponent implements OnInit, OnDestroy {
   }
 
   private handleIncoming(msg: ChatMessage): void {
+    const peerId =
+      msg.senderId === this.adminId ? msg.receiverId :
+      msg.receiverId === this.adminId ? msg.senderId : null;
+
+    if (peerId && peerId !== 'BOT_SYSTEM') {
+      this.unhideContact(peerId);
+    }
+
     const selected = this.selectedUserId();
     if (!selected) {
       this.loadContacts();
@@ -184,6 +317,51 @@ export class AdminChatComponent implements OnInit, OnDestroy {
       if (list.some(m => m.id === msg.id)) return list;
       return [msg, ...list];
     });
+    this.loadContacts();
+  }
+
+  private mergeContacts(api: ChatContact[], sessions: ChatContact[]): ChatContact[] {
+    const map = new Map<string, ChatContact>();
+    for (const c of api) map.set(c.userId, c);
+    for (const c of sessions) {
+      if (!map.has(c.userId)) map.set(c.userId, c);
+    }
+    return [...map.values()];
+  }
+
+  private addSessionContact(contact: ChatContact): void {
+    this.sessionContacts.update(list => {
+      if (list.some(c => c.userId === contact.userId)) return list;
+      return [contact, ...list];
+    });
+  }
+
+  private unhideContact(userId: string): void {
+    this.hiddenContactIds.update(set => {
+      if (!set.has(userId)) return set;
+      const next = new Set(set);
+      next.delete(userId);
+      this.saveHiddenIds(next);
+      return next;
+    });
+  }
+
+  private loadHiddenIds(): Set<string> {
+    try {
+      const raw = localStorage.getItem(`${HIDDEN_CONTACTS_KEY}_${this.adminId}`);
+      if (!raw) return new Set();
+      const ids = JSON.parse(raw) as string[];
+      return new Set(ids);
+    } catch {
+      return new Set();
+    }
+  }
+
+  private saveHiddenIds(ids: Set<string>): void {
+    localStorage.setItem(
+      `${HIDDEN_CONTACTS_KEY}_${this.adminId}`,
+      JSON.stringify([...ids])
+    );
   }
 
   bubbleClass(msg: ChatMessage): string {

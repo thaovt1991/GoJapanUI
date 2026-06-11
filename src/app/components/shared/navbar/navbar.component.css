@@ -1,1 +1,7 @@
-/* Component-specific styles (uses global Tailwind utilities) */
+.nav-link {
+  @apply rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-primary-600;
+}
+
+.nav-link-active {
+  @apply bg-primary-50 font-semibold text-primary-700 shadow-sm ring-1 ring-primary-200;
+}
