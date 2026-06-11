@@ -1,4 +1,4 @@
-import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../../services/auth.service';
@@ -20,10 +20,23 @@ export class AdminChatComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
 
   contacts = signal<ChatContact[]>([]);
+  studentSearch = '';
   messages = signal<ChatMessage[]>([]);
   selectedUserId = signal<string | null>(null);
   selectedUsername = signal('');
   selectedOnline = signal(false);
+
+  /** Danh sách học viên sau khi lọc tìm kiếm */
+  readonly filteredContacts = computed(() => {
+    const q = this.studentSearch.trim().toLowerCase();
+    const list = this.contacts();
+    if (!q) return list;
+    return list.filter(c => {
+      const name = (c.fullName ?? c.username ?? c.userId).toLowerCase();
+      const username = (c.username ?? '').toLowerCase();
+      return name.includes(q) || username.includes(q) || c.userId.toLowerCase().includes(q);
+    });
+  });
 
   draft = '';
   private sub?: Subscription;
@@ -94,7 +107,7 @@ export class AdminChatComponent implements OnInit, OnDestroy {
     if (contact) {
       this.selectUser(contact);
     } else {
-      this.openConversation(userId, userName ?? 'Học viên', false);
+      this.selectStudentById(userId, userName ?? 'Học viên');
     }
   }
 
@@ -104,6 +117,15 @@ export class AdminChatComponent implements OnInit, OnDestroy {
       contact.fullName ?? contact.username ?? contact.userId,
       contact.isOnline
     );
+  }
+
+  selectStudentById(userId: string, displayName: string, isOnline = false): void {
+    const contact = this.contacts().find(c => c.userId === userId);
+    if (contact) {
+      this.selectUser(contact);
+    } else {
+      this.openConversation(userId, displayName, isOnline);
+    }
   }
 
   private openConversation(userId: string, displayName: string, isOnline: boolean): void {

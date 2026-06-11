@@ -1,19 +1,27 @@
 <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
   <div class="mb-6">
     <h1 class="text-3xl font-bold text-slate-900">Quản trị Chat</h1>
-    <p class="mt-2 text-slate-500">Trò chuyện trực tiếp với học viên</p>
+    <p class="mt-2 text-slate-500">Chọn học viên và chủ động nhắn tin — kể cả chưa từng chat trước đó</p>
   </div>
 
   <div class="card flex h-[calc(100vh-220px)] min-h-[480px] overflow-hidden p-0">
-    <aside class="w-72 shrink-0 border-r border-slate-200 bg-slate-50">
-      <div class="border-b border-slate-200 px-4 py-3 font-semibold text-slate-700">
-        Học viên ({{ contacts().length }})
+    <aside class="flex w-80 shrink-0 flex-col border-r border-slate-200 bg-slate-50">
+      <div class="border-b border-slate-200 px-4 py-3">
+        <p class="font-semibold text-slate-700">Học viên ({{ contacts().length }})</p>
+        <input
+          type="text"
+          class="input-field mt-2 !py-2 text-sm"
+          placeholder="Tìm tên, username..."
+          [(ngModel)]="studentSearch"
+        />
       </div>
-      <div class="overflow-y-auto">
-        @if (contacts().length === 0) {
-          <p class="p-4 text-sm text-slate-400">Chưa có tin nhắn nào.</p>
+      <div class="flex-1 overflow-y-auto">
+        @if (filteredContacts().length === 0) {
+          <p class="p-4 text-sm text-slate-400">
+            {{ studentSearch.trim() ? 'Không tìm thấy học viên.' : 'Chưa có học viên nào.' }}
+          </p>
         }
-        @for (contact of contacts(); track contact.userId) {
+        @for (contact of filteredContacts(); track contact.userId) {
           <button
             type="button"
             class="flex w-full flex-col gap-1 border-b border-slate-100 px-4 py-3 text-left transition hover:bg-white"
@@ -21,15 +29,22 @@
             [class.border-l-4]="selectedUserId() === contact.userId"
             [class.border-l-primary-600]="selectedUserId() === contact.userId"
             (click)="selectUser(contact)">
-            <div class="flex items-center justify-between">
-              <span class="font-medium text-slate-800">{{ contact.fullName ?? contact.username ?? contact.userId }}</span>
-              <span class="flex items-center gap-1 text-xs" [class]="contact.isOnline ? 'text-emerald-600' : 'text-slate-400'">
+            <div class="flex items-center justify-between gap-2">
+              <span class="truncate font-medium text-slate-800">
+                {{ contact.fullName ?? contact.username ?? contact.userId }}
+              </span>
+              <span class="shrink-0 flex items-center gap-1 text-xs" [class]="contact.isOnline ? 'text-emerald-600' : 'text-slate-400'">
                 <span class="h-2 w-2 rounded-full" [class]="contact.isOnline ? 'bg-emerald-500' : 'bg-slate-400'"></span>
                 {{ contact.isOnline ? 'Online' : 'Offline' }}
               </span>
             </div>
+            @if (contact.username) {
+              <span class="text-xs text-slate-500">@{{ contact.username }}</span>
+            }
             @if (contact.lastMessageAt) {
-              <span class="text-xs text-slate-400">{{ contact.lastMessageAt | date:'HH:mm dd/MM' }}</span>
+              <span class="text-xs text-slate-400">Tin nhắn: {{ contact.lastMessageAt | date:'HH:mm dd/MM' }}</span>
+            } @else {
+              <span class="text-xs text-primary-500">Chưa có tin nhắn — bấm để bắt đầu</span>
             }
           </button>
         }
@@ -38,8 +53,9 @@
 
     <section class="flex flex-1 flex-col">
       @if (!selectedUserId()) {
-        <div class="flex flex-1 items-center justify-center text-slate-400">
-          Chọn một học viên để bắt đầu chat
+        <div class="flex flex-1 flex-col items-center justify-center gap-2 text-slate-400">
+          <span class="text-4xl">💬</span>
+          <p>Chọn học viên bên trái để nhắn tin</p>
         </div>
       } @else {
         <div class="border-b border-slate-200 px-4 py-3">
@@ -58,6 +74,11 @@
         </div>
 
         <div class="flex-1 space-y-3 overflow-y-auto bg-slate-50 p-4">
+          @if (messages().length === 0) {
+            <p class="py-8 text-center text-sm text-slate-400">
+              Chưa có tin nhắn. Gửi tin đầu tiên cho học viên bên dưới.
+            </p>
+          }
           @for (msg of messages(); track msg.id) {
             <div [class]="bubbleClass(msg)">
               <p class="mb-0.5 text-xs font-semibold opacity-70">{{ senderLabel(msg) }}</p>
@@ -72,7 +93,7 @@
             [(ngModel)]="draft"
             name="draft"
             class="input-field flex-1"
-            placeholder="Nhập tin nhắn trả lời..." />
+            placeholder="Nhập tin nhắn..." />
           <button type="submit" class="btn-primary" [disabled]="!draft.trim()">Gửi</button>
         </form>
       }

@@ -5,6 +5,7 @@ import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angu
 import { AdminUserService } from '../../../services/admin-user.service';
 import { CourseService } from '../../../services/course.service';
 import { RegistrationService } from '../../../services/registration.service';
+import { ChatService } from '../../../services/chat.service';
 import { ToastService } from '../../../services/toast.service';
 import { Course, CourseRegistrationItem, StudentDetail, StudentSummary } from '../../../models';
 
@@ -25,6 +26,7 @@ export class StudentManagementComponent implements OnInit {
   private readonly adminUserService = inject(AdminUserService);
   private readonly courseService = inject(CourseService);
   private readonly registrationService = inject(RegistrationService);
+  private readonly chat = inject(ChatService);
   private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
@@ -328,6 +330,14 @@ export class StudentManagementComponent implements OnInit {
         this.toast.error(err.error?.message ?? 'Từ chối thất bại.');
         this.processingId.set(null);
       }
+    });
+  }
+
+  /** Mở trang chat Admin với học viên được chọn */
+  openChatWithStudent(studentId: string, displayName: string): void {
+    this.chat.requestAdminChatWith(studentId, displayName);
+    void this.router.navigate(['/admin/chat'], {
+      queryParams: { userId: studentId, userName: displayName }
     });
   }
 }
