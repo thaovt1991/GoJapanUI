@@ -160,7 +160,7 @@ export class AdminChatComponent implements OnInit, OnDestroy {
 
     this.messages.update(list => {
       if (list.some(m => m.id === msg.id)) return list;
-      return [...list, msg];
+      return [msg, ...list];
     });
   }
 
