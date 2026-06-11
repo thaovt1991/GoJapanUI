@@ -1,6 +1,6 @@
-<div class="mx-auto flex min-h-[60vh] max-w-4xl items-center justify-center px-4 py-12">
+<div class="page-container page-container-md flex min-h-[50dvh] items-center justify-center">
   @if (loading()) {
-    <div class="h-10 w-10 animate-spin rounded-full border-4 border-primary-200 border-t-primary-600"></div>
+    <div class="spinner spinner-lg"></div>
   } @else if (error()) {
     <div class="card text-center py-12 w-full">
       <p class="text-4xl mb-3">🔒</p>
@@ -21,7 +21,7 @@
           } @else if (isVideo(f)) {
             <video [src]="url" controls class="w-full rounded-lg"></video>
           } @else if (isPdf(f)) {
-            <iframe [src]="url" class="h-[70vh] w-full rounded-lg border border-slate-200" [title]="f.fileName"></iframe>
+            <iframe [src]="url" class="h-[50dvh] w-full rounded-lg border border-slate-200 sm:h-[70vh]" [title]="f.fileName"></iframe>
           } @else {
             <div class="flex flex-col items-center gap-4 py-10">
               <span class="text-5xl">📄</span>

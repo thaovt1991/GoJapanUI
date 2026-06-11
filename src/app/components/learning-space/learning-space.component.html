@@ -1,28 +1,27 @@
-<div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+<div class="page-container">
   <div class="mb-4">
     <a routerLink="/dashboard" class="text-sm text-primary-600 hover:underline">← Quay lại Dashboard</a>
   </div>
 
   @if (forbidden()) {
-    <div class="card py-16 text-center">
+    <div class="card py-12 text-center sm:py-16">
       <div class="text-5xl">🔒</div>
-      <h2 class="mt-4 text-xl font-bold text-red-600">Bạn không có quyền truy cập khóa học này</h2>
-      <p class="mt-2 text-slate-500">Vui lòng đăng ký khóa học trước khi vào học.</p>
+      <h2 class="mt-4 text-lg font-bold text-red-600 sm:text-xl">Bạn không có quyền truy cập khóa học này</h2>
+      <p class="mt-2 text-sm text-slate-500">Vui lòng đăng ký khóa học trước khi vào học.</p>
       <a routerLink="/courses" class="btn-primary mt-6 inline-flex">Xem khóa học</a>
     </div>
   } @else if (loading()) {
     <div class="flex justify-center py-20">
-      <div class="h-10 w-10 animate-spin rounded-full border-4 border-primary-200 border-t-primary-600"></div>
+      <div class="spinner spinner-lg"></div>
     </div>
   } @else {
-    <!-- Tab chuyển Bài học / Tài liệu chia sẻ -->
-    <div class="mb-4 flex gap-2 border-b border-slate-200">
+    <div class="mb-4 flex gap-1 overflow-x-auto border-b border-slate-200 sm:gap-2">
       <button type="button" class="tab-btn" [class.tab-active]="activeTab() === 'lessons'" (click)="switchTab('lessons')">
         📖 Bài học
       </button>
       @if (auth.isStudent()) {
         <button type="button" class="tab-btn" [class.tab-active]="activeTab() === 'files'" (click)="switchTab('files')">
-          📁 Tài liệu chia sẻ
+          📁 Tài liệu
           @if (sharedFiles().length > 0) {
             <span class="ml-1.5 rounded-full bg-primary-100 px-2 py-0.5 text-xs text-primary-700">{{ sharedFiles().length }}</span>
           }
@@ -31,7 +30,6 @@
     </div>
 
     @if (activeTab() === 'lessons') {
-      <!-- Thanh tiến độ trên đầu trang bài học -->
       @if (progress(); as prog) {
         <div class="card mb-4 !py-4">
           <div class="mb-2 flex items-center justify-between">
@@ -39,36 +37,33 @@
             <span class="text-sm font-bold text-primary-600">{{ prog.progressPercentage }}%</span>
           </div>
           <div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-200">
-            <div
-              class="h-full rounded-full bg-primary-600 transition-all duration-500"
-              [style.width.%]="prog.progressPercentage">
-            </div>
+            <div class="h-full rounded-full bg-primary-600 transition-all duration-500" [style.width.%]="prog.progressPercentage"></div>
           </div>
-          <p class="mt-1 text-xs text-slate-500">
-            {{ prog.completedLessonIds.length }}/{{ prog.totalLessons }} bài hoàn thành
-          </p>
+          <p class="mt-1 text-xs text-slate-500">{{ prog.completedLessonIds.length }}/{{ prog.totalLessons }} bài hoàn thành</p>
         </div>
       }
 
-      <div class="flex min-h-[calc(100vh-220px)] flex-col gap-4 lg:flex-row">
-        <aside class="card w-full shrink-0 lg:w-72 lg:overflow-y-auto lg:max-h-[calc(100vh-220px)]">
-          <h2 class="mb-4 text-lg font-bold text-slate-900">Danh sách bài học</h2>
-          <nav class="space-y-1">
+      <div class="flex min-h-[50dvh] flex-col gap-4 lg:min-h-[calc(100vh-220px)] lg:flex-row">
+        <aside
+          class="card w-full shrink-0 lg:w-72 lg:max-h-[calc(100vh-220px)] lg:overflow-y-auto"
+          [class.hidden]="hideLessonSidebar()">
+          <h2 class="mb-4 text-base font-bold text-slate-900 sm:text-lg">Danh sách bài học</h2>
+          <nav class="max-h-[40dvh] space-y-1 overflow-y-auto lg:max-h-none">
             @for (lesson of lessons(); track lesson.lessonId; let i = $index) {
               <button
                 type="button"
                 class="flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition"
                 [class]="selectedIndex() === i
-                  ? 'bg-primary-50 text-primary-700 font-semibold ring-2 ring-primary-300'
+                  ? 'bg-primary-50 font-semibold text-primary-700 ring-2 ring-primary-100'
                   : isCurrentLesson(lesson.lessonId)
-                    ? 'bg-amber-50 text-amber-800 font-medium'
+                    ? 'bg-amber-50 font-medium text-amber-800'
                     : 'text-slate-600 hover:bg-slate-50'"
                 (click)="selectLesson(i)">
                 <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs"
                   [class]="selectedIndex() === i ? 'bg-primary-600 text-white' : 'bg-slate-200 text-slate-600'">
                   {{ lesson.order }}
                 </span>
-                <span class="flex-1">{{ lesson.title }}</span>
+                <span class="min-w-0 flex-1 break-words">{{ lesson.title }}</span>
                 @if (isLessonCompleted(lesson.lessonId)) {
                   <span class="shrink-0 text-emerald-600" title="Đã hoàn thành">✓</span>
                 }
@@ -77,34 +72,33 @@
           </nav>
         </aside>
 
-        <main class="card flex-1">
+        <main class="card min-w-0 flex-1" [class.hidden]="hideLessonContent()">
           @if (selectedLesson(); as lesson) {
+            @if (isMobile()) {
+              <button type="button" class="btn-secondary mb-4 !py-1.5 !px-3 text-sm lg:hidden" (click)="backToLessonList()">← Danh sách bài</button>
+            }
             <div class="mb-2 text-sm font-medium text-primary-600">Bài {{ lesson.order }}</div>
-            <h1 class="text-2xl font-bold text-slate-900">{{ lesson.title }}</h1>
-            <div class="prose prose-slate mt-6 max-w-none">
+            <h1 class="text-xl font-bold text-slate-900 sm:text-2xl">{{ lesson.title }}</h1>
+            <div class="prose prose-slate mt-4 max-w-none sm:mt-6">
               @if (isVideoUrl(lesson.content)) {
                 <div class="aspect-video overflow-hidden rounded-xl bg-black">
                   <iframe [src]="safeVideoUrl(lesson.content)" class="h-full w-full" allowfullscreen></iframe>
                 </div>
               } @else {
-                <div class="whitespace-pre-wrap rounded-xl bg-slate-50 p-6 text-slate-700 leading-relaxed">
+                <div class="whitespace-pre-wrap break-words rounded-xl bg-slate-50 p-4 text-sm leading-relaxed text-slate-700 sm:p-6 sm:text-base">
                   {{ lesson.content }}
                 </div>
               }
             </div>
 
             @if (auth.isStudent()) {
-              <div class="mt-8 border-t border-slate-100 pt-6">
+              <div class="mt-6 border-t border-slate-100 pt-6 sm:mt-8">
                 @if (isLessonCompleted(lesson.lessonId)) {
                   <p class="flex items-center gap-2 text-sm font-medium text-emerald-600">
                     <span class="text-lg">✓</span> Bạn đã hoàn thành bài học này
                   </p>
                 } @else {
-                  <button
-                    type="button"
-                    class="btn-primary"
-                    [disabled]="completing()"
-                    (click)="completeCurrentLesson()">
+                  <button type="button" class="btn-primary w-full sm:w-auto" [disabled]="completing()" (click)="completeCurrentLesson()">
                     {{ completing() ? 'Đang lưu...' : 'Đã hoàn thành bài học này' }}
                   </button>
                 }
@@ -119,32 +113,32 @@
 
     @if (activeTab() === 'files' && auth.isStudent()) {
       <div class="card">
-        <h2 class="mb-1 text-lg font-bold text-slate-900">Tài liệu được chia sẻ</h2>
+        <h2 class="mb-1 text-base font-bold text-slate-900 sm:text-lg">Tài liệu được chia sẻ</h2>
         <p class="mb-6 text-sm text-slate-500">Chỉ hiển thị file Admin đã bật chia sẻ trong khóa học này.</p>
 
         @if (filesLoading()) {
           <div class="flex justify-center py-12">
-            <div class="h-8 w-8 animate-spin rounded-full border-4 border-primary-200 border-t-primary-600"></div>
+            <div class="spinner"></div>
           </div>
         } @else if (sharedFiles().length === 0) {
           <div class="py-12 text-center text-slate-500">
-            <p class="text-4xl mb-2">📂</p>
+            <p class="mb-2 text-4xl">📂</p>
             <p>Chưa có tài liệu nào được chia sẻ.</p>
           </div>
         } @else {
           <div class="divide-y divide-slate-100">
             @for (file of sharedFiles(); track file.id) {
               <div class="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
-                <div class="flex items-center gap-3 min-w-0">
-                  <span class="text-2xl shrink-0">{{ fileIcon(file.resourceType) }}</span>
+                <div class="flex min-w-0 items-center gap-3">
+                  <span class="shrink-0 text-2xl">{{ fileIcon(file.resourceType) }}</span>
                   <div class="min-w-0">
-                    <p class="font-medium text-slate-800 truncate">{{ file.fileName }}</p>
+                    <p class="truncate font-medium text-slate-800">{{ file.fileName }}</p>
                     <p class="text-xs text-slate-500">{{ formatSize(file.fileSizeBytes) }} · {{ file.uploadedAt | date:'dd/MM/yyyy' }}</p>
                   </div>
                 </div>
                 <div class="flex shrink-0 gap-2">
-                  <button type="button" class="btn-secondary !py-1.5 !px-3 text-sm" (click)="openView(file)">Xem</button>
-                  <button type="button" class="btn-primary !py-1.5 !px-3 text-sm" (click)="downloadFile(file)">Tải xuống</button>
+                  <button type="button" class="btn-secondary flex-1 !py-1.5 !px-3 text-sm sm:flex-none" (click)="openView(file)">Xem</button>
+                  <button type="button" class="btn-primary flex-1 !py-1.5 !px-3 text-sm sm:flex-none" (click)="downloadFile(file)">Tải xuống</button>
                 </div>
               </div>
             }
@@ -155,39 +149,38 @@
   }
 </div>
 
-<!-- Modal xem file -->
 @if (viewFile(); as file) {
   <div class="modal-overlay" (click)="closeView()">
     <div class="modal-panel modal-panel-lg" (click)="$event.stopPropagation()">
       <div class="modal-header">
-        <h2 class="text-lg font-bold text-slate-900 truncate pr-4">{{ file.fileName }}</h2>
+        <h2 class="truncate pr-4 text-base font-bold text-slate-900 sm:text-lg">{{ file.fileName }}</h2>
         <button type="button" class="modal-close" (click)="closeView()">&times;</button>
       </div>
       <div class="modal-body space-y-4">
         <div class="preview-box">
           @if (viewLoading()) {
             <div class="flex justify-center py-12">
-              <div class="h-8 w-8 animate-spin rounded-full border-4 border-primary-200 border-t-primary-600"></div>
+              <div class="spinner"></div>
             </div>
           } @else if (viewBlobUrl()) {
             @if (isImage(file)) {
-              <img [src]="viewBlobUrl()!" [alt]="file.fileName" class="max-h-[28rem] mx-auto rounded-lg" />
+              <img [src]="viewBlobUrl()!" [alt]="file.fileName" class="mx-auto max-h-[50dvh] w-full rounded-lg object-contain sm:max-h-[28rem]" />
             } @else if (isVideo(file)) {
-              <video [src]="viewBlobUrl()!" controls class="w-full max-h-[28rem] rounded-lg"></video>
+              <video [src]="viewBlobUrl()!" controls class="w-full max-h-[50dvh] rounded-lg sm:max-h-[28rem]"></video>
             } @else if (isPdf(file)) {
-              <iframe [src]="viewBlobUrl()!" class="h-[28rem] w-full rounded-lg border border-slate-200" [title]="file.fileName"></iframe>
+              <iframe [src]="viewBlobUrl()!" class="h-[50dvh] w-full rounded-lg border border-slate-200 sm:h-[28rem]" [title]="file.fileName"></iframe>
             } @else {
               <div class="flex flex-col items-center gap-3 py-8">
                 <span class="text-5xl">📄</span>
-                <p class="text-slate-500">Không xem trước được — hãy tải xuống</p>
+                <p class="text-center text-sm text-slate-500">Không xem trước được — hãy tải xuống</p>
                 <button type="button" class="btn-primary" (click)="downloadFile(file)">Tải xuống</button>
               </div>
             }
           }
         </div>
-        <div class="flex justify-end gap-2">
-          <button type="button" class="btn-secondary" (click)="downloadFile(file)">Tải xuống</button>
-          <button type="button" class="btn-primary" (click)="closeView()">Đóng</button>
+        <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <button type="button" class="btn-secondary w-full sm:w-auto" (click)="downloadFile(file)">Tải xuống</button>
+          <button type="button" class="btn-primary w-full sm:w-auto" (click)="closeView()">Đóng</button>
         </div>
       </div>
     </div>

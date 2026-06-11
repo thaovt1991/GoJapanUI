@@ -1,4 +1,4 @@
-import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
@@ -29,7 +29,11 @@ export class LearningSpaceComponent implements OnInit, OnDestroy {
   readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
   private readonly sanitizer = inject(DomSanitizer);
+  private readonly destroyRef = inject(DestroyRef);
 
+  isMobile = signal(false);
+  /** Mobile: đang xem nội dung bài học (ẩn danh sách). */
+  mobileShowLesson = signal(false);
   lessons = signal<Lesson[]>([]);
   progress = signal<LearningProgress | null>(null);
   sharedFiles = signal<StudentCourseFile[]>([]);
@@ -48,7 +52,11 @@ export class LearningSpaceComponent implements OnInit, OnDestroy {
 
   selectedLesson = () => this.lessons()[this.selectedIndex()] ?? null;
 
+  readonly hideLessonSidebar = computed(() => this.isMobile() && this.mobileShowLesson());
+  readonly hideLessonContent = computed(() => this.isMobile() && !this.mobileShowLesson());
+
   ngOnInit(): void {
+    this.bindMobileBreakpoint();
     this.courseId = this.route.snapshot.paramMap.get('courseId') ?? '';
     if (!this.courseId) return;
 
@@ -80,6 +88,9 @@ export class LearningSpaceComponent implements OnInit, OnDestroy {
           this.activateLessonById(targetLessonId, sorted);
         } else if (queryLessonId) {
           this.activateLessonById(queryLessonId, sorted);
+          if (this.isMobile()) {
+            this.mobileShowLesson.set(true);
+          }
         }
 
         this.loading.set(false);
@@ -94,6 +105,18 @@ export class LearningSpaceComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.revokeBlobUrl();
+  }
+
+  private bindMobileBreakpoint(): void {
+    const mq = window.matchMedia('(max-width: 1023px)');
+    const update = () => this.isMobile.set(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    this.destroyRef.onDestroy(() => mq.removeEventListener('change', update));
+  }
+
+  backToLessonList(): void {
+    this.mobileShowLesson.set(false);
   }
 
   /** Tự động chọn bài học theo LessonId (bookmark). */
@@ -131,6 +154,9 @@ export class LearningSpaceComponent implements OnInit, OnDestroy {
   /** Chọn bài học khác → cập nhật CurrentLessonId trên server. */
   selectLesson(index: number): void {
     this.selectedIndex.set(index);
+    if (this.isMobile()) {
+      this.mobileShowLesson.set(true);
+    }
     this.trackCurrentCourse(this.courseId);
 
     const lesson = this.lessons()[index];

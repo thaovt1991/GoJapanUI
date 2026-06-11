@@ -1,23 +1,23 @@
-<div class="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
-  <div class="mb-6">
+<div class="page-container page-container-sm">
+  <div class="mb-4 sm:mb-6">
     <a routerLink="/courses" class="text-sm text-primary-600 hover:underline">← Quay lại danh sách khóa học</a>
   </div>
 
   @if (forbidden()) {
-    <div class="card py-16 text-center">
+    <div class="card py-12 text-center sm:py-16">
       <div class="text-5xl">🔒</div>
-      <h2 class="mt-4 text-xl font-bold text-red-600">Bạn chưa đăng ký khóa học này</h2>
+      <h2 class="mt-4 text-lg font-bold text-red-600 sm:text-xl">Bạn chưa đăng ký khóa học này</h2>
       <a routerLink="/courses" class="btn-primary mt-6 inline-flex">Xem khóa học</a>
     </div>
   } @else if (loading()) {
     <div class="flex justify-center py-20">
-      <div class="h-10 w-10 animate-spin rounded-full border-4 border-primary-200 border-t-primary-600"></div>
+      <div class="spinner spinner-lg"></div>
     </div>
   } @else {
     @if (course(); as c) {
     <article class="card">
       <p class="text-xs font-semibold uppercase tracking-wide text-primary-600">{{ c.courseId }}</p>
-      <h1 class="mt-1 text-3xl font-bold text-slate-900">{{ c.title }}</h1>
+      <h1 class="mt-1 text-2xl font-bold text-slate-900 sm:text-3xl">{{ c.title }}</h1>
       <p class="mt-4 text-slate-600 leading-relaxed">{{ c.description }}</p>
 
       <div class="mt-6 grid gap-3 text-sm text-slate-600 sm:grid-cols-2">

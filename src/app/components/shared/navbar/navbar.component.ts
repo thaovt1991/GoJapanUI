@@ -1,4 +1,5 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { AuthService } from '../../../services/auth.service';
@@ -22,13 +23,29 @@ type NavKey =
 })
 export class NavbarComponent {
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly currentPath = signal(this.router.url.split('?')[0]);
+  readonly menuOpen = signal(false);
 
   constructor(public auth: AuthService) {
     this.router.events
-      .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
-      .subscribe(e => this.currentPath.set(e.urlAfterRedirects.split('?')[0]));
+      .pipe(
+        filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(e => {
+        this.currentPath.set(e.urlAfterRedirects.split('?')[0]);
+        this.menuOpen.set(false);
+      });
+  }
+
+  toggleMenu(): void {
+    this.menuOpen.update(open => !open);
+  }
+
+  closeMenu(): void {
+    this.menuOpen.set(false);
   }
 
   isActive(key: NavKey): boolean {

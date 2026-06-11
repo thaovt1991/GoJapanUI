@@ -114,9 +114,9 @@ export class ChatBoxComponent implements OnInit, OnDestroy {
 
   bubbleClass(msg: ChatMessage): string {
     const userId = this.auth.userId();
-    if (msg.isFromBot) return 'ml-0 mr-8 rounded-xl bg-amber-50 p-3 text-amber-900';
-    if (msg.senderId === userId) return 'ml-8 mr-0 rounded-xl bg-primary-600 p-3 text-white';
-    return 'ml-0 mr-8 rounded-xl bg-white p-3 text-slate-800 shadow-sm';
+    if (msg.isFromBot) return 'ml-0 mr-4 sm:mr-8 rounded-xl bg-amber-50 p-3 text-amber-900';
+    if (msg.senderId === userId) return 'ml-4 sm:ml-8 mr-0 rounded-xl bg-primary-600 p-3 text-white';
+    return 'ml-0 mr-4 sm:mr-8 rounded-xl bg-white p-3 text-slate-800 shadow-sm';
   }
 
   senderLabel(msg: ChatMessage): string {

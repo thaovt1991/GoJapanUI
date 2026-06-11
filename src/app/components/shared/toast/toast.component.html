@@ -1,11 +1,11 @@
-<div class="fixed right-4 top-4 z-50 flex flex-col gap-2">
+<div class="pointer-events-none fixed inset-x-3 top-3 z-[110] flex flex-col gap-2 sm:inset-x-auto sm:right-4 sm:top-4">
   @for (toast of toastService.toasts(); track toast.id) {
     <div
-      class="flex min-w-[280px] max-w-sm items-start gap-3 rounded-lg border px-4 py-3 shadow-lg transition"
+      class="pointer-events-auto flex w-full min-w-0 items-start gap-2 rounded-lg border px-3 py-3 shadow-lg sm:min-w-[280px] sm:max-w-sm sm:gap-3 sm:px-4"
       [class]="toastClass(toast.type)"
       role="alert">
-      <span class="text-lg">{{ icon(toast.type) }}</span>
-      <p class="flex-1 text-sm font-medium">{{ toast.message }}</p>
+      <span class="shrink-0 text-lg">{{ icon(toast.type) }}</span>
+      <p class="min-w-0 flex-1 break-words text-sm font-medium">{{ toast.message }}</p>
       @if (toast.actionLabel && toast.action) {
         <button
           type="button"
@@ -14,7 +14,7 @@
           {{ toast.actionLabel }}
         </button>
       }
-      <button type="button" class="text-slate-400 hover:text-slate-600" (click)="toastService.dismiss(toast.id)">✕</button>
+      <button type="button" class="shrink-0 text-slate-400 hover:text-slate-600" (click)="toastService.dismiss(toast.id)">✕</button>
     </div>
   }
 </div>

@@ -1,4 +1,4 @@
-import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../../services/auth.service';
@@ -24,6 +24,9 @@ export class AdminChatComponent implements OnInit, OnDestroy {
   private readonly adminUsers = inject(AdminUserService);
   private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
+
+  isMobile = signal(false);
 
   /** Học viên đã có tin nhắn với Admin (từ API). */
   apiContacts = signal<ChatContact[]>([]);
@@ -71,6 +74,9 @@ export class AdminChatComponent implements OnInit, OnDestroy {
     Math.max(1, Math.ceil(this.pickerTotalCount() / this.pickerPageSize))
   );
 
+  /** Mobile: đang xem khung chat (ẩn danh sách bên trái). */
+  readonly showMobileChatPanel = computed(() => this.isMobile() && !!this.selectedUserId());
+
   draft = '';
   private sub?: Subscription;
   private statusSub?: Subscription;
@@ -104,6 +110,23 @@ export class AdminChatComponent implements OnInit, OnDestroy {
     });
 
     void this.init();
+    this.bindMobileBreakpoint();
+  }
+
+  private bindMobileBreakpoint(): void {
+    const mq = window.matchMedia('(max-width: 767px)');
+    const update = () => this.isMobile.set(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    this.destroyRef.onDestroy(() => mq.removeEventListener('change', update));
+  }
+
+  backToContactList(): void {
+    this.selectedUserId.set(null);
+    this.selectedUsername.set('');
+    this.selectedOnline.set(false);
+    this.messages.set([]);
+    this.chat.setAdminSelectedUserId(null);
   }
 
   ngOnDestroy(): void {
@@ -365,9 +388,9 @@ export class AdminChatComponent implements OnInit, OnDestroy {
   }
 
   bubbleClass(msg: ChatMessage): string {
-    if (msg.isFromBot) return 'ml-0 mr-12 rounded-xl bg-amber-50 p-3 text-amber-900';
-    if (msg.senderId === this.adminId) return 'ml-12 mr-0 rounded-xl bg-primary-600 p-3 text-white';
-    return 'ml-0 mr-12 rounded-xl bg-white p-3 text-slate-800 shadow-sm';
+    if (msg.isFromBot) return 'ml-0 mr-4 sm:mr-8 rounded-xl bg-amber-50 p-3 text-amber-900';
+    if (msg.senderId === this.adminId) return 'ml-4 sm:ml-12 mr-0 rounded-xl bg-primary-600 p-3 text-white';
+    return 'ml-0 mr-4 sm:mr-12 rounded-xl bg-white p-3 text-slate-800 shadow-sm';
   }
 
   senderLabel(msg: ChatMessage): string {

@@ -1,26 +1,29 @@
-<div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-  <div class="mb-6">
-    <h1 class="text-3xl font-bold text-slate-900">Quản trị Chat</h1>
-    <p class="mt-2 text-slate-500">Danh sách bên trái chỉ hiện cuộc chat đang mở — thêm học viên mới khi cần</p>
+<div class="page-container">
+  <div class="mb-4 sm:mb-6">
+    <h1 class="page-title">Quản trị Chat</h1>
+    <p class="page-subtitle">Danh sách cuộc chat đang mở — thêm học viên khi cần</p>
   </div>
 
-  <div class="card flex h-[calc(100vh-220px)] min-h-[480px] overflow-hidden p-0">
-    <aside class="flex w-80 shrink-0 flex-col border-r border-slate-200 bg-slate-50">
-      <div class="border-b border-slate-200 px-4 py-3">
-        <div class="flex items-center justify-between gap-2">
-          <p class="font-semibold text-slate-700">Đang chat ({{ displayContacts().length }})</p>
-          <button type="button" class="btn-primary !py-1.5 !px-2.5 text-xs" (click)="openPicker()">
+  <div class="card flex h-[calc(100dvh-11rem)] min-h-[300px] flex-col overflow-hidden !p-0 md:h-[calc(100dvh-14rem)] md:min-h-[480px] md:flex-row">
+    <!-- Danh sách chat -->
+    <aside
+      class="flex w-full shrink-0 flex-col border-b border-slate-200 bg-slate-50 md:w-80 md:border-b-0 md:border-r"
+      [class.hidden]="showMobileChatPanel()">
+      <div class="border-b border-slate-200 px-3 py-3 sm:px-4">
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <p class="text-sm font-semibold text-slate-700 sm:text-base">Đang chat ({{ displayContacts().length }})</p>
+          <button type="button" class="btn-primary w-full !py-1.5 !px-2.5 text-xs sm:w-auto" (click)="openPicker()">
             + Chọn học viên
           </button>
         </div>
         <input
           type="text"
           class="input-field mt-2 !py-2 text-sm"
-          placeholder="Lọc trong danh sách đang chat..."
+          placeholder="Lọc danh sách..."
           [(ngModel)]="listSearch"
         />
       </div>
-      <div class="flex-1 overflow-y-auto">
+      <div class="min-h-0 flex-1 overflow-y-auto">
         @if (displayContacts().length === 0) {
           <div class="p-4 text-center text-sm text-slate-400">
             <p>Chưa có cuộc chat nào.</p>
@@ -37,7 +40,7 @@
             [class.border-l-primary-600]="selectedUserId() === contact.userId">
             <button
               type="button"
-              class="flex min-w-0 flex-1 flex-col gap-1 px-4 py-3 text-left"
+              class="flex min-w-0 flex-1 flex-col gap-1 px-3 py-3 text-left sm:px-4"
               (click)="selectUser(contact)">
               <div class="flex items-center justify-between gap-2">
                 <span class="truncate font-medium text-slate-800">
@@ -45,11 +48,11 @@
                 </span>
                 <span class="shrink-0 flex items-center gap-1 text-xs" [class]="contact.isOnline ? 'text-emerald-600' : 'text-slate-400'">
                   <span class="h-2 w-2 rounded-full" [class]="contact.isOnline ? 'bg-emerald-500' : 'bg-slate-400'"></span>
-                  {{ contact.isOnline ? 'Online' : 'Offline' }}
+                  <span class="hidden sm:inline">{{ contact.isOnline ? 'Online' : 'Offline' }}</span>
                 </span>
               </div>
               @if (contact.username) {
-                <span class="text-xs text-slate-500">{{ '@' + contact.username }}</span>
+                <span class="truncate text-xs text-slate-500">{{ '@' + contact.username }}</span>
               }
               @if (contact.lastMessageAt) {
                 <span class="text-xs text-slate-400">Tin nhắn: {{ contact.lastMessageAt | date:'HH:mm dd/MM' }}</span>
@@ -59,7 +62,7 @@
             </button>
             <button
               type="button"
-              class="shrink-0 px-2 text-slate-300 opacity-0 transition hover:text-red-500 group-hover:opacity-100"
+              class="shrink-0 px-2 text-slate-400 hover:text-red-500 md:text-slate-300 md:opacity-0 md:group-hover:opacity-100"
               title="Ẩn khỏi danh sách"
               (click)="removeFromChatList(contact.userId, $event)">
               ✕
@@ -69,62 +72,69 @@
       </div>
     </aside>
 
-    <section class="flex flex-1 flex-col">
+    <!-- Khung chat -->
+    <section
+      class="flex min-h-0 min-w-0 flex-1 flex-col"
+      [class.hidden]="isMobile() && !selectedUserId()">
       @if (!selectedUserId()) {
-        <div class="flex flex-1 flex-col items-center justify-center gap-3 text-slate-400">
+        <div class="flex flex-1 flex-col items-center justify-center gap-3 p-4 text-center text-slate-400">
           <span class="text-4xl">💬</span>
-          <p>Chọn cuộc chat bên trái hoặc bấm <strong class="text-slate-600">Chọn học viên</strong></p>
+          <p class="text-sm sm:text-base">Chọn cuộc chat hoặc bấm <strong class="text-slate-600">Chọn học viên</strong></p>
         </div>
       } @else {
-        <div class="border-b border-slate-200 px-4 py-3">
+        <div class="border-b border-slate-200 px-3 py-3 sm:px-4">
           <div class="flex items-center gap-2">
-            <p class="font-semibold text-slate-800">Chat với: {{ selectedUsername() }}</p>
+            @if (isMobile()) {
+              <button type="button" class="btn-secondary !px-2 !py-1.5 text-sm" (click)="backToContactList()">←</button>
+            }
+            <p class="min-w-0 flex-1 truncate text-sm font-semibold text-slate-800 sm:text-base">
+              Chat: {{ selectedUsername() }}
+            </p>
             @if (selectedOnline()) {
-              <span class="flex items-center gap-1 text-xs text-emerald-600">
+              <span class="shrink-0 flex items-center gap-1 text-xs text-emerald-600">
                 <span class="h-2 w-2 rounded-full bg-emerald-500"></span> Online
               </span>
             } @else {
-              <span class="flex items-center gap-1 text-xs text-slate-400">
-                <span class="h-2 w-2 rounded-full bg-slate-400"></span> Offline
+              <span class="shrink-0 flex items-center gap-1 text-xs text-slate-400">
+                <span class="h-2 w-2 rounded-full bg-slate-400"></span> Off
               </span>
             }
           </div>
         </div>
 
-        <div class="flex-1 space-y-3 overflow-y-auto bg-slate-50 p-4">
+        <div class="min-h-0 flex-1 space-y-3 overflow-y-auto bg-slate-50 p-3 sm:p-4">
           @if (messages().length === 0) {
             <p class="py-8 text-center text-sm text-slate-400">
-              Chưa có tin nhắn. Gửi tin đầu tiên cho học viên bên dưới.
+              Chưa có tin nhắn. Gửi tin đầu tiên bên dưới.
             </p>
           }
           @for (msg of messages(); track msg.id) {
             <div [class]="bubbleClass(msg)">
               <p class="mb-0.5 text-xs font-semibold opacity-70">{{ senderLabel(msg) }}</p>
-              <p class="text-sm">{{ msg.content }}</p>
+              <p class="break-words text-sm">{{ msg.content }}</p>
               <p class="mt-1 text-right text-[10px] opacity-60">{{ msg.timestamp | date:'HH:mm dd/MM' }}</p>
             </div>
           }
         </div>
 
-        <form (ngSubmit)="send()" class="flex gap-2 border-t border-slate-200 p-4">
+        <form (ngSubmit)="send()" class="flex gap-2 border-t border-slate-200 p-3 sm:p-4">
           <input
             [(ngModel)]="draft"
             name="draft"
-            class="input-field flex-1"
+            class="input-field min-w-0 flex-1"
             placeholder="Nhập tin nhắn..." />
-          <button type="submit" class="btn-primary" [disabled]="!draft.trim()">Gửi</button>
+          <button type="submit" class="btn-primary shrink-0 !px-3" [disabled]="!draft.trim()">Gửi</button>
         </form>
       }
     </section>
   </div>
 </div>
 
-<!-- Modal chọn học viên -->
 @if (showPicker()) {
   <div class="modal-overlay" (click)="closePicker()">
     <div class="modal-panel modal-panel-md" (click)="$event.stopPropagation()">
       <div class="modal-header">
-        <h2 class="text-xl font-bold text-slate-900">Chọn học viên để nhắn tin</h2>
+        <h2 class="text-lg font-bold text-slate-900 sm:text-xl">Chọn học viên để nhắn tin</h2>
         <button type="button" class="modal-close" (click)="closePicker()" aria-label="Đóng">&times;</button>
       </div>
       <div class="modal-body space-y-4">
@@ -142,17 +152,17 @@
 
         @if (pickerLoading()) {
           <div class="flex justify-center py-10">
-            <div class="h-8 w-8 animate-spin rounded-full border-4 border-primary-100 border-t-primary-600"></div>
+            <div class="spinner"></div>
           </div>
         } @else if (pickerStudents().length === 0) {
           <p class="py-10 text-center text-sm text-slate-400">Không tìm thấy học viên phù hợp.</p>
         } @else {
-          <ul class="divide-y divide-slate-100 overflow-hidden rounded-lg border border-slate-200">
+          <ul class="max-h-[50dvh] divide-y divide-slate-100 overflow-y-auto rounded-lg border border-slate-200 sm:max-h-72">
             @for (student of pickerStudents(); track student.id) {
               <li>
                 <button
                   type="button"
-                  class="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-primary-50"
+                  class="flex w-full items-center justify-between gap-3 px-3 py-3 text-left transition hover:bg-primary-50 sm:px-4"
                   (click)="pickStudent(student)">
                   <div class="min-w-0 flex-1">
                     <p class="truncate font-medium text-slate-900">{{ student.fullName }}</p>
@@ -163,31 +173,19 @@
                   <span
                     class="shrink-0 rounded-full px-2 py-0.5 text-xs font-medium"
                     [class]="student.isOnline ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'">
-                    {{ student.isOnline ? 'Online' : 'Offline' }}
+                    {{ student.isOnline ? 'On' : 'Off' }}
                   </span>
                 </button>
               </li>
             }
           </ul>
           <div class="flex flex-col gap-2 border-t border-slate-100 pt-3 sm:flex-row sm:items-center sm:justify-between">
-            <span class="text-sm text-slate-500">
-              Trang {{ pickerPage() }}/{{ pickerTotalPages() }} · {{ pickerTotalCount() }} học viên
+            <span class="text-center text-sm text-slate-500 sm:text-left">
+              Trang {{ pickerPage() }}/{{ pickerTotalPages() }} · {{ pickerTotalCount() }} HV
             </span>
-            <div class="flex justify-end gap-2">
-              <button
-                type="button"
-                class="btn-secondary !py-1.5 !px-3 text-sm"
-                [disabled]="pickerPage() <= 1"
-                (click)="pickerGoToPage(pickerPage() - 1)">
-                ← Trước
-              </button>
-              <button
-                type="button"
-                class="btn-secondary !py-1.5 !px-3 text-sm"
-                [disabled]="pickerPage() >= pickerTotalPages()"
-                (click)="pickerGoToPage(pickerPage() + 1)">
-                Sau →
-              </button>
+            <div class="flex justify-center gap-2 sm:justify-end">
+              <button type="button" class="btn-secondary !py-1.5 !px-3 text-sm" [disabled]="pickerPage() <= 1" (click)="pickerGoToPage(pickerPage() - 1)">← Trước</button>
+              <button type="button" class="btn-secondary !py-1.5 !px-3 text-sm" [disabled]="pickerPage() >= pickerTotalPages()" (click)="pickerGoToPage(pickerPage() + 1)">Sau →</button>
             </div>
           </div>
         }

@@ -2,6 +2,17 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  html,
+  body {
+    @apply overflow-x-hidden;
+  }
+
+  body {
+    @apply min-h-dvh;
+  }
+}
+
 @layer components {
   .btn-primary {
     @apply inline-flex items-center justify-center rounded-lg bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
@@ -12,34 +23,94 @@
   }
 
   .input-field {
-    @apply block w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20;
+    @apply block w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2.5 text-sm shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20;
   }
 
   .card {
-    @apply rounded-xl border border-slate-200 bg-white p-6 shadow-sm;
+    @apply rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6;
+  }
+
+  .page-container {
+    @apply mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-8 lg:px-8;
+  }
+
+  .page-container-md {
+    @apply max-w-4xl;
+  }
+
+  .page-container-sm {
+    @apply max-w-3xl;
+  }
+
+  .page-title {
+    @apply text-2xl font-bold text-slate-900 sm:text-3xl;
+  }
+
+  .page-subtitle {
+    @apply mt-1 text-sm text-slate-500 sm:mt-2 sm:text-base;
+  }
+
+  .spinner {
+    @apply h-8 w-8 animate-spin rounded-full border-4 border-primary-100 border-t-primary-600;
+  }
+
+  .spinner-lg {
+    @apply h-10 w-10;
+  }
+
+  .table-wrap {
+    @apply -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0;
+  }
+
+  .data-table {
+    @apply w-full min-w-[640px] text-left text-sm;
+  }
+
+  .tab-btn {
+    @apply shrink-0 border-b-2 border-transparent px-3 py-2.5 text-sm font-medium text-slate-500 transition hover:text-primary-600 sm:px-4;
+  }
+
+  .tab-active {
+    @apply border-primary-600 text-primary-600;
+  }
+
+  .pagination-bar {
+    @apply flex flex-col gap-3 border-t border-slate-200 px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-4;
   }
 
   .modal-overlay {
-    @apply fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm;
+    @apply fixed inset-0 z-[100] flex items-end justify-center bg-black/40 p-0 backdrop-blur-sm sm:items-center sm:p-4;
   }
 
   .modal-panel {
-    @apply w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-xl bg-white shadow-2xl;
+    @apply w-full max-h-[92dvh] overflow-y-auto rounded-t-2xl bg-white shadow-2xl sm:max-h-[90vh] sm:max-w-lg sm:rounded-xl;
   }
 
   .modal-panel-md {
-    @apply max-w-2xl;
+    @apply sm:max-w-2xl;
+  }
+
+  .modal-panel-lg {
+    @apply sm:max-w-4xl;
   }
 
   .modal-header {
-    @apply flex items-center justify-between border-b border-slate-200 px-6 py-4;
+    @apply flex items-center justify-between border-b border-slate-200 px-4 py-4 sm:px-6;
   }
 
   .modal-close {
-    @apply text-2xl leading-none text-slate-400 transition hover:text-slate-700;
+    @apply shrink-0 text-2xl leading-none text-slate-400 transition hover:text-slate-700;
   }
 
   .modal-body {
-    @apply px-6 py-4;
+    @apply px-4 py-4 sm:px-6;
+  }
+
+  .preview-box {
+    @apply overflow-hidden rounded-lg border border-slate-200 bg-slate-50;
+  }
+
+  .auth-page {
+    @apply flex min-h-[calc(100dvh-4rem)] items-center justify-center px-3 py-8 sm:px-4 sm:py-12;
   }
 }

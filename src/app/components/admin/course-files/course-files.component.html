@@ -1,10 +1,10 @@
-<div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-  <div class="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+<div class="page-container">
+  <div class="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-center sm:justify-between">
     <div>
-      <h1 class="text-3xl font-bold text-slate-900">Quản lý File Khóa học</h1>
-      <p class="mt-2 text-slate-500">Lưu trữ trên Cloudinary — mỗi khóa học là một folder riêng</p>
+      <h1 class="page-title">Quản lý File Khóa học</h1>
+      <p class="page-subtitle">Lưu trữ trên Cloudinary — mỗi khóa học là một folder riêng</p>
     </div>
-    <a routerLink="/courses" class="btn-secondary">← Quay lại khóa học</a>
+    <a routerLink="/courses" class="btn-secondary w-full text-center sm:w-auto">← Quay lại khóa học</a>
   </div>
 
   <!-- Chọn khóa học (folder) -->
@@ -38,7 +38,7 @@
   <div class="card !p-0 overflow-hidden">
     @if (loading()) {
       <div class="flex justify-center py-16">
-        <div class="h-8 w-8 animate-spin rounded-full border-4 border-primary-200 border-t-primary-600"></div>
+        <div class="spinner"></div>
       </div>
     } @else if (files().length === 0) {
       <div class="py-16 text-center text-slate-500">
@@ -47,8 +47,8 @@
         <p class="mt-1 text-sm">Bấm <strong>Upload file</strong> để thêm tài liệu.</p>
       </div>
     } @else {
-      <div class="overflow-x-auto">
-        <table class="w-full text-left text-sm">
+      <div class="table-wrap">
+        <table class="data-table">
           <thead class="border-b border-slate-200 bg-slate-50">
             <tr>
               <th class="px-4 py-3 font-semibold text-slate-700">File</th>
@@ -139,15 +139,15 @@
         <div class="preview-box">
           @if (viewLoading()) {
             <div class="flex justify-center py-12">
-              <div class="h-8 w-8 animate-spin rounded-full border-4 border-primary-200 border-t-primary-600"></div>
+              <div class="spinner"></div>
             </div>
           } @else if (viewBlobUrl()) {
             @if (isImage(file)) {
-              <img [src]="viewBlobUrl()!" [alt]="file.fileName" class="max-h-[28rem] mx-auto rounded-lg" />
+              <img [src]="viewBlobUrl()!" [alt]="file.fileName" class="mx-auto max-h-[50dvh] w-full rounded-lg object-contain sm:max-h-[28rem]" />
             } @else if (isVideo(file)) {
-              <video [src]="viewBlobUrl()!" controls class="w-full max-h-[28rem] rounded-lg"></video>
+              <video [src]="viewBlobUrl()!" controls class="w-full max-h-[50dvh] rounded-lg sm:max-h-[28rem]"></video>
             } @else if (isPdf(file)) {
-              <iframe [src]="viewBlobUrl()!" class="h-[28rem] w-full rounded-lg border border-slate-200" [title]="file.fileName"></iframe>
+              <iframe [src]="viewBlobUrl()!" class="h-[50dvh] w-full rounded-lg border border-slate-200 sm:h-[28rem]" [title]="file.fileName"></iframe>
             } @else {
               <div class="flex flex-col items-center gap-3 py-8">
                 <span class="text-5xl">📄</span>
@@ -160,7 +160,7 @@
 
         <!-- Share controls -->
         <div class="rounded-lg border border-slate-200 bg-slate-50 p-4">
-          <div class="flex items-center justify-between">
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p class="text-sm font-medium text-slate-700">Chia sẻ công khai</p>
               <p class="text-xs text-slate-500">Bật để tạo link chia sẻ cho người ngoài</p>
@@ -170,9 +170,9 @@
             </button>
           </div>
           @if (file.isShared && file.shareUrl) {
-            <div class="mt-3 flex gap-2">
+            <div class="mt-3 flex flex-col gap-2 sm:flex-row">
               <input readonly class="input-field flex-1 text-xs" [value]="file.shareUrl" />
-              <button type="button" class="btn-primary !py-2 !px-3 text-sm whitespace-nowrap" (click)="copyShareLink(file)">Copy link</button>
+              <button type="button" class="btn-primary w-full !py-2 !px-3 text-sm whitespace-nowrap sm:w-auto" (click)="copyShareLink(file)">Copy link</button>
             </div>
           }
         </div>

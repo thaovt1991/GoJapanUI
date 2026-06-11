@@ -1,65 +1,31 @@
-<header class="sticky top-0 z-40 border-b border-slate-200 bg-white/90 backdrop-blur">
-  <nav class="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
-    <a routerLink="/" class="flex items-center gap-2 text-xl font-bold text-primary-700">
+<header class="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
+  <nav class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+    <a routerLink="/" class="flex shrink-0 items-center gap-2 text-lg font-bold text-primary-700 sm:text-xl" (click)="closeMenu()">
       <span class="text-2xl">🇯🇵</span>
       <span>GoJapan</span>
     </a>
 
-    <div class="flex items-center gap-1 sm:gap-2">
-      <a
-        routerLink="/courses"
-        class="nav-link"
-        [class.nav-link-active]="isActive('courses')">
-        Khóa học
-      </a>
+    <!-- Desktop menu -->
+    <div class="hidden items-center gap-1 md:flex lg:gap-2">
+      <a routerLink="/courses" class="nav-link" [class.nav-link-active]="isActive('courses')">Khóa học</a>
 
       @if (auth.isLoggedIn()) {
         @if (auth.isStudent()) {
-          <a
-            routerLink="/dashboard"
-            class="nav-link"
-            [class.nav-link-active]="isActive('dashboard')">
-            Dashboard
-          </a>
+          <a routerLink="/dashboard" class="nav-link" [class.nav-link-active]="isActive('dashboard')">Dashboard</a>
         }
         @if (auth.isAdmin()) {
-          <a
-            routerLink="/admin/create-course"
-            class="nav-link"
-            [class.nav-link-active]="isActive('admin-create')">
-            Tạo khóa học
-          </a>
-          <a
-            routerLink="/admin/students"
-            class="nav-link"
-            [class.nav-link-active]="isActive('admin-students')">
-            Quản lý học viên
-          </a>
-          <a
-            routerLink="/admin/course-files"
-            class="nav-link"
-            [class.nav-link-active]="isActive('admin-files')">
-            Quản lý file
-          </a>
-          <a
-            routerLink="/admin/chat"
-            class="nav-link"
-            [class.nav-link-active]="isActive('admin-chat')">
-            Quản trị Chat
-          </a>
+          <a routerLink="/admin/create-course" class="nav-link" [class.nav-link-active]="isActive('admin-create')">Tạo KH</a>
+          <a routerLink="/admin/students" class="nav-link" [class.nav-link-active]="isActive('admin-students')">Học viên</a>
+          <a routerLink="/admin/course-files" class="nav-link" [class.nav-link-active]="isActive('admin-files')">File</a>
+          <a routerLink="/admin/chat" class="nav-link" [class.nav-link-active]="isActive('admin-chat')">Chat</a>
         }
-        <span class="hidden text-sm text-slate-500 sm:inline sm:ml-2">
+        <span class="hidden text-sm text-slate-500 lg:inline lg:ml-1">
           Xin chào, <strong>{{ auth.username() }}</strong>
           <span class="ml-1 rounded-full bg-slate-100 px-2 py-0.5 text-xs">{{ auth.role() }}</span>
         </span>
-        <button type="button" class="btn-secondary !py-2 !px-3 sm:ml-1" (click)="logout()">Đăng xuất</button>
+        <button type="button" class="btn-secondary !py-2 !px-3" (click)="logout()">Đăng xuất</button>
       } @else {
-        <a
-          routerLink="/login"
-          class="nav-link"
-          [class.nav-link-active]="isActive('login')">
-          Đăng nhập
-        </a>
+        <a routerLink="/login" class="nav-link" [class.nav-link-active]="isActive('login')">Đăng nhập</a>
         <a
           routerLink="/register"
           class="btn-primary !py-2 !px-3"
@@ -69,5 +35,49 @@
         </a>
       }
     </div>
+
+    <!-- Mobile menu button -->
+    <button
+      type="button"
+      class="inline-flex items-center justify-center rounded-lg border border-slate-200 p-2 text-slate-700 md:hidden"
+      (click)="toggleMenu()"
+      [attr.aria-expanded]="menuOpen()"
+      aria-label="Mở menu">
+      @if (menuOpen()) {
+        <span class="text-xl leading-none">✕</span>
+      } @else {
+        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+        </svg>
+      }
+    </button>
   </nav>
+
+  <!-- Mobile drawer -->
+  @if (menuOpen()) {
+    <div class="border-t border-slate-200 bg-white px-4 py-3 md:hidden">
+      <div class="flex max-h-[70dvh] flex-col gap-1 overflow-y-auto">
+        <a routerLink="/courses" class="nav-link-mobile" [class.nav-link-active]="isActive('courses')" (click)="closeMenu()">Khóa học</a>
+
+        @if (auth.isLoggedIn()) {
+          @if (auth.isStudent()) {
+            <a routerLink="/dashboard" class="nav-link-mobile" [class.nav-link-active]="isActive('dashboard')" (click)="closeMenu()">Dashboard</a>
+          }
+          @if (auth.isAdmin()) {
+            <a routerLink="/admin/create-course" class="nav-link-mobile" [class.nav-link-active]="isActive('admin-create')" (click)="closeMenu()">Tạo khóa học</a>
+            <a routerLink="/admin/students" class="nav-link-mobile" [class.nav-link-active]="isActive('admin-students')" (click)="closeMenu()">Quản lý học viên</a>
+            <a routerLink="/admin/course-files" class="nav-link-mobile" [class.nav-link-active]="isActive('admin-files')" (click)="closeMenu()">Quản lý file</a>
+            <a routerLink="/admin/chat" class="nav-link-mobile" [class.nav-link-active]="isActive('admin-chat')" (click)="closeMenu()">Quản trị Chat</a>
+          }
+          <p class="mt-2 px-3 text-xs text-slate-500">
+            {{ auth.username() }} · {{ auth.role() }}
+          </p>
+          <button type="button" class="btn-secondary mt-2 w-full !py-2.5" (click)="logout()">Đăng xuất</button>
+        } @else {
+          <a routerLink="/login" class="nav-link-mobile" [class.nav-link-active]="isActive('login')" (click)="closeMenu()">Đăng nhập</a>
+          <a routerLink="/register" class="btn-primary mt-2 w-full !py-2.5" (click)="closeMenu()">Đăng ký</a>
+        }
+      </div>
+    </div>
+  }
 </header>

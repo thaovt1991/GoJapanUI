@@ -1,5 +1,9 @@
 .nav-link {
-  @apply rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-primary-600;
+  @apply rounded-lg px-2.5 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-primary-600 lg:px-3;
+}
+
+.nav-link-mobile {
+  @apply block rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100;
 }
 
 .nav-link-active {

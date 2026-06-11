@@ -1,12 +1,11 @@
-<div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-  <!-- Header -->
-  <div class="mb-8">
-    <h1 class="text-3xl font-bold text-slate-900">Quản lý Học viên</h1>
-    <p class="mt-2 text-slate-500">Xem, chỉnh sửa học viên và duyệt đơn đăng ký khóa học</p>
+<div class="page-container">
+  <div class="mb-6 sm:mb-8">
+    <h1 class="page-title">Quản lý Học viên</h1>
+    <p class="page-subtitle">Xem, chỉnh sửa học viên và duyệt đơn đăng ký khóa học</p>
   </div>
 
   <!-- Tab chuyển đổi -->
-  <div class="mb-6 flex gap-2 border-b border-slate-200">
+  <div class="mb-6 flex gap-1 overflow-x-auto border-b border-slate-200 sm:gap-2">
     <button
       type="button"
       class="tab-btn"
@@ -60,7 +59,7 @@
       </div>
     </div>
     <div class="mt-4 flex justify-end">
-      <button type="button" class="btn-primary !py-2 !px-4" (click)="applyFilters()">Áp dụng bộ lọc</button>
+      <button type="button" class="btn-primary w-full !py-2 !px-4 sm:w-auto" (click)="applyFilters()">Áp dụng bộ lọc</button>
     </div>
   </div>
 
@@ -68,14 +67,14 @@
   <div class="card overflow-hidden !p-0">
     @if (loading()) {
       <div class="flex items-center justify-center py-16">
-        <div class="h-8 w-8 animate-spin rounded-full border-4 border-primary-200 border-t-primary-600"></div>
+        <div class="spinner"></div>
         <span class="ml-3 text-slate-500">Đang tải danh sách...</span>
       </div>
     } @else if (students().length === 0) {
       <div class="py-16 text-center text-slate-500">Không tìm thấy học viên nào.</div>
     } @else {
-      <div class="overflow-x-auto">
-        <table class="w-full text-left text-sm">
+      <div class="table-wrap">
+        <table class="data-table">
           <thead class="border-b border-slate-200 bg-slate-50">
             <tr>
               <th class="px-4 py-3 font-semibold text-slate-700">Họ tên</th>
@@ -162,7 +161,7 @@
       </div>
 
       <!-- Pagination -->
-      <div class="flex items-center justify-between border-t border-slate-200 px-4 py-3">
+      <div class="pagination-bar">
         <p class="text-sm text-slate-500">
           Tổng <strong>{{ totalCount() }}</strong> học viên — Trang {{ pageNumber() }}/{{ totalPages }}
         </p>
@@ -183,13 +182,13 @@
   <div class="card overflow-hidden !p-0">
     @if (pendingLoading()) {
       <div class="flex justify-center py-16">
-        <div class="h-8 w-8 animate-spin rounded-full border-4 border-primary-200 border-t-primary-600"></div>
+        <div class="spinner"></div>
       </div>
     } @else if (pendingItems().length === 0) {
       <div class="py-16 text-center text-slate-500">Không có đơn nào đang chờ duyệt.</div>
     } @else {
-      <div class="overflow-x-auto">
-        <table class="w-full text-left text-sm">
+      <div class="table-wrap">
+        <table class="data-table">
           <thead class="border-b border-slate-200 bg-slate-50">
             <tr>
               <th class="px-4 py-3 font-semibold text-slate-700">Học viên</th>
@@ -224,7 +223,7 @@
                 </td>
                 <td class="px-4 py-3 text-slate-600">{{ item.createdAt | date:'dd/MM/yyyy HH:mm' }}</td>
                 <td class="px-4 py-3">
-                  <div class="flex justify-end gap-2">
+                  <div class="flex flex-col gap-2 sm:flex-row sm:justify-end">
                     <button
                       type="button"
                       class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
@@ -247,7 +246,7 @@
         </table>
       </div>
 
-      <div class="flex items-center justify-between border-t border-slate-200 px-4 py-3">
+      <div class="pagination-bar">
         <p class="text-sm text-slate-500">
           Tổng <strong>{{ pendingTotalCount() }}</strong> đơn — Trang {{ pendingPageNumber() }}/{{ pendingTotalPages }}
         </p>
@@ -278,7 +277,7 @@
         </div>
         @if (modalLoading()) {
           <div class="flex justify-center py-12">
-            <div class="h-8 w-8 animate-spin rounded-full border-4 border-primary-200 border-t-primary-600"></div>
+            <div class="spinner"></div>
           </div>
         } @else {
           @if (selectedStudent(); as s) {
@@ -379,7 +378,7 @@
         </div>
         @if (modalLoading()) {
           <div class="flex justify-center py-12">
-            <div class="h-8 w-8 animate-spin rounded-full border-4 border-primary-200 border-t-primary-600"></div>
+            <div class="spinner"></div>
           </div>
         } @else {
           <form [formGroup]="editForm" (ngSubmit)="saveEdit()" class="modal-body space-y-4">
@@ -412,7 +411,7 @@
                 <input formControlName="phoneNumber" class="input-field" />
               </div>
             </div>
-            <div class="flex justify-end gap-3 pt-2">
+            <div class="flex justify-end gap-2 flex-wrap">
               <button type="button" class="btn-secondary" (click)="closeModal()">Hủy</button>
               <button type="submit" class="btn-primary" [disabled]="editForm.invalid || saveLoading()">
                 {{ saveLoading() ? 'Đang lưu...' : 'Lưu thay đổi' }}
@@ -439,7 +438,7 @@
               }
             </select>
           </div>
-          <div class="flex justify-end gap-3 pt-2">
+            <div class="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end sm:gap-3">
             <button type="button" class="btn-secondary" (click)="closeModal()">Hủy</button>
             <button type="button" class="btn-primary" [disabled]="!selectedCourseId || assignLoading()" (click)="assignCourse()">
               {{ assignLoading() ? 'Đang gán...' : 'Gán khóa học' }}
