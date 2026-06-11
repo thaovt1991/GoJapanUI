@@ -39,7 +39,7 @@
               </span>
             </div>
             @if (contact.username) {
-              <span class="text-xs text-slate-500">@{{ contact.username }}</span>
+              <span class="text-xs text-slate-500">{{ '@' + contact.username }}</span>
             }
             @if (contact.lastMessageAt) {
               <span class="text-xs text-slate-400">Tin nhắn: {{ contact.lastMessageAt | date:'HH:mm dd/MM' }}</span>
