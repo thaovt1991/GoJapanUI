@@ -122,53 +122,72 @@
 <!-- Modal chọn học viên -->
 @if (showPicker()) {
   <div class="modal-overlay" (click)="closePicker()">
-    <div class="modal-panel" (click)="$event.stopPropagation()">
+    <div class="modal-panel modal-panel-md" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <h2 class="text-xl font-bold text-slate-900">Chọn học viên để nhắn tin</h2>
-        <button type="button" class="modal-close" (click)="closePicker()">&times;</button>
+        <button type="button" class="modal-close" (click)="closePicker()" aria-label="Đóng">&times;</button>
       </div>
       <div class="modal-body space-y-4">
-        <div class="flex gap-2">
+        <div class="flex flex-col gap-2 sm:flex-row">
           <input
             type="text"
             class="input-field flex-1"
             placeholder="Tìm tên, email, username..."
             [(ngModel)]="pickerSearch"
+            name="pickerSearch"
             (keyup.enter)="searchPicker()"
           />
-          <button type="button" class="btn-primary !px-4" (click)="searchPicker()">Tìm</button>
+          <button type="button" class="btn-primary shrink-0 sm:!px-6" (click)="searchPicker()">Tìm kiếm</button>
         </div>
 
         @if (pickerLoading()) {
-          <div class="flex justify-center py-8">
-            <div class="h-8 w-8 animate-spin rounded-full border-4 border-primary-200 border-t-primary-600"></div>
+          <div class="flex justify-center py-10">
+            <div class="h-8 w-8 animate-spin rounded-full border-4 border-primary-100 border-t-primary-600"></div>
           </div>
         } @else if (pickerStudents().length === 0) {
-          <p class="py-8 text-center text-sm text-slate-400">Không tìm thấy học viên.</p>
+          <p class="py-10 text-center text-sm text-slate-400">Không tìm thấy học viên phù hợp.</p>
         } @else {
-          <ul class="max-h-72 divide-y divide-slate-100 overflow-y-auto rounded-lg border border-slate-200">
+          <ul class="divide-y divide-slate-100 overflow-hidden rounded-lg border border-slate-200">
             @for (student of pickerStudents(); track student.id) {
               <li>
                 <button
                   type="button"
-                  class="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-slate-50"
+                  class="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-primary-50"
                   (click)="pickStudent(student)">
-                  <div class="min-w-0">
-                    <p class="font-medium text-slate-900">{{ student.fullName }}</p>
-                    <p class="text-xs text-slate-500">{{ '@' + student.username }} · {{ student.email || student.phoneNumber || '—' }}</p>
+                  <div class="min-w-0 flex-1">
+                    <p class="truncate font-medium text-slate-900">{{ student.fullName }}</p>
+                    <p class="truncate text-xs text-slate-500">
+                      {{ student.username ? ('@' + student.username + ' · ') : '' }}{{ student.email || student.phoneNumber || '—' }}
+                    </p>
                   </div>
-                  <span class="shrink-0 text-xs" [class]="student.isOnline ? 'text-emerald-600' : 'text-slate-400'">
+                  <span
+                    class="shrink-0 rounded-full px-2 py-0.5 text-xs font-medium"
+                    [class]="student.isOnline ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'">
                     {{ student.isOnline ? 'Online' : 'Offline' }}
                   </span>
                 </button>
               </li>
             }
           </ul>
-          <div class="flex items-center justify-between text-sm text-slate-500">
-            <span>Trang {{ pickerPage() }}/{{ pickerTotalPages() }} · {{ pickerTotalCount() }} học viên</span>
-            <div class="flex gap-2">
-              <button type="button" class="btn-secondary !py-1 !px-2 text-xs" [disabled]="pickerPage() <= 1" (click)="pickerGoToPage(pickerPage() - 1)">←</button>
-              <button type="button" class="btn-secondary !py-1 !px-2 text-xs" [disabled]="pickerPage() >= pickerTotalPages()" (click)="pickerGoToPage(pickerPage() + 1)">→</button>
+          <div class="flex flex-col gap-2 border-t border-slate-100 pt-3 sm:flex-row sm:items-center sm:justify-between">
+            <span class="text-sm text-slate-500">
+              Trang {{ pickerPage() }}/{{ pickerTotalPages() }} · {{ pickerTotalCount() }} học viên
+            </span>
+            <div class="flex justify-end gap-2">
+              <button
+                type="button"
+                class="btn-secondary !py-1.5 !px-3 text-sm"
+                [disabled]="pickerPage() <= 1"
+                (click)="pickerGoToPage(pickerPage() - 1)">
+                ← Trước
+              </button>
+              <button
+                type="button"
+                class="btn-secondary !py-1.5 !px-3 text-sm"
+                [disabled]="pickerPage() >= pickerTotalPages()"
+                (click)="pickerGoToPage(pickerPage() + 1)">
+                Sau →
+              </button>
             </div>
           </div>
         }
