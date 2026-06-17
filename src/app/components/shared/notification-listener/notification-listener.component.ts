@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AuthService } from '../../../services/auth.service';
 import { ChatService } from '../../../services/chat.service';
+import { NotificationCenterService } from '../../../services/notification-center.service';
 import { ToastService } from '../../../services/toast.service';
 import { AdminNotification, StudentNotification } from '../../../models';
 
@@ -18,6 +19,7 @@ import { AdminNotification, StudentNotification } from '../../../models';
 export class NotificationListenerComponent {
   private readonly auth = inject(AuthService);
   private readonly chat = inject(ChatService);
+  private readonly notificationCenter = inject(NotificationCenterService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -70,6 +72,15 @@ export class NotificationListenerComponent {
       const senderId = n.senderId;
       if (!senderId) return;
 
+      this.notificationCenter.add({
+        type: 'Chat',
+        title: `Tin nhắn từ ${n.senderName}`,
+        content: n.content || 'Học viên vừa gửi tin nhắn mới.',
+        createdAt: n.timestamp,
+        route: '/admin/chat',
+        queryParams: { userId: senderId, userName: n.senderName }
+      });
+
       // Đang xem đúng học viên này thì không cần toast
       if (this.router.url.startsWith('/admin/chat') && this.chat.getAdminSelectedUserId() === senderId) {
         return;
@@ -90,6 +101,15 @@ export class NotificationListenerComponent {
     }
 
     if (n.type === 'Registration') {
+      this.notificationCenter.add({
+        type: 'Registration',
+        title: 'Đơn đăng ký mới',
+        content: `${n.senderName} vừa gửi đơn đăng ký khóa học!`,
+        createdAt: n.timestamp,
+        route: '/admin/students',
+        queryParams: { tab: 'approvals' }
+      });
+
       this.toast.showWithAction(
         `${n.senderName} vừa gửi đơn đăng ký khóa học!`,
         'Duyệt ngay',
@@ -101,11 +121,26 @@ export class NotificationListenerComponent {
 
   private handleStudentNotification(n: StudentNotification): void {
     if (n.type === 'New_Message') {
+      this.notificationCenter.add({
+        type: 'Chat',
+        title: 'Tin nhắn mới',
+        content: n.content || 'Admin vừa gửi tin nhắn mới.',
+        createdAt: n.timestamp,
+        route: '/dashboard'
+      });
       // Badge trên nút chat — không dùng toast (xử lý trong ChatService khi nhận ReceiveMessage)
       return;
     }
 
     if (n.type === 'Registration_Update') {
+      this.notificationCenter.add({
+        type: 'Registration_Update',
+        title: n.isApproved ? 'Đăng ký đã được duyệt' : 'Đăng ký bị từ chối',
+        content: n.content,
+        createdAt: n.timestamp,
+        route: n.isApproved && n.courseId ? `/learning-space/${n.courseId}` : '/courses'
+      });
+
       if (n.isApproved) {
         this.toast.success(n.content);
       } else {

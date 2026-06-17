@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { AfterViewChecked, Component, computed, DestroyRef, ElementRef, inject, OnDestroy, OnInit, signal, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../../services/auth.service';
@@ -18,13 +18,14 @@ const HIDDEN_CONTACTS_KEY = 'gojapan_admin_chat_hidden';
   templateUrl: './admin-chat.component.html',
   styleUrls: ['./admin-chat.component.css']
 })
-export class AdminChatComponent implements OnInit, OnDestroy {
+export class AdminChatComponent implements OnInit, OnDestroy, AfterViewChecked {
   private readonly auth = inject(AuthService);
   private readonly chat = inject(ChatService);
   private readonly adminUsers = inject(AdminUserService);
   private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
+  @ViewChild('messageList') private messageList?: ElementRef<HTMLDivElement>;
 
   isMobile = signal(false);
 
@@ -83,6 +84,7 @@ export class AdminChatComponent implements OnInit, OnDestroy {
   private targetSub?: Subscription;
   private querySub?: Subscription;
   private adminId = '';
+  private shouldScrollToBottom = false;
 
   private pendingUserId: string | null = null;
   private pendingUserName: string | null = null;
@@ -111,6 +113,12 @@ export class AdminChatComponent implements OnInit, OnDestroy {
 
     void this.init();
     this.bindMobileBreakpoint();
+  }
+
+  ngAfterViewChecked(): void {
+    if (!this.shouldScrollToBottom) return;
+    this.shouldScrollToBottom = false;
+    this.scrollToBottomNow();
   }
 
   private bindMobileBreakpoint(): void {
@@ -280,9 +288,13 @@ export class AdminChatComponent implements OnInit, OnDestroy {
     this.selectedOnline.set(isOnline);
     this.chat.setAdminSelectedUserId(userId);
     this.messages.set([]);
+    this.scheduleScrollToBottom();
 
     this.chat.getHistory(userId, this.adminId).subscribe({
-      next: history => this.messages.set(history)
+      next: history => {
+        this.messages.set(this.sortMessages(history));
+        this.scheduleScrollToBottom();
+      }
     });
   }
 
@@ -338,9 +350,31 @@ export class AdminChatComponent implements OnInit, OnDestroy {
 
     this.messages.update(list => {
       if (list.some(m => m.id === msg.id)) return list;
-      return [msg, ...list];
+      return this.sortMessages([...list, msg]);
     });
+    this.scheduleScrollToBottom();
     this.loadContacts();
+  }
+
+  private sortMessages(messages: ChatMessage[]): ChatMessage[] {
+    return [...messages].sort((a, b) => this.messageTime(a) - this.messageTime(b));
+  }
+
+  private messageTime(message: ChatMessage): number {
+    const time = new Date(message.timestamp).getTime();
+    return Number.isFinite(time) ? time : 0;
+  }
+
+  private scheduleScrollToBottom(): void {
+    this.shouldScrollToBottom = true;
+    requestAnimationFrame(() => this.scrollToBottomNow());
+  }
+
+  private scrollToBottomNow(): void {
+    const el = this.messageList?.nativeElement;
+    if (el) {
+      el.scrollTop = el.scrollHeight;
+    }
   }
 
   private mergeContacts(api: ChatContact[], sessions: ChatContact[]): ChatContact[] {

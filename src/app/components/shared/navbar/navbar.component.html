@@ -1,83 +1,202 @@
-<header class="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
-  <nav class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-    <a routerLink="/" class="flex shrink-0 items-center gap-2 text-lg font-bold text-primary-700 sm:text-xl" (click)="closeMenu()">
+@if (menuOpen()) {
+  <div class="sidebar-overlay lg:hidden" (click)="closeMenu()" aria-hidden="true"></div>
+}
+
+<aside class="sidebar" [class.sidebar-open]="menuOpen()" aria-label="Menu điều hướng">
+  <div class="sidebar-brand">
+    <a routerLink="/" class="flex items-center gap-2.5" (click)="closeMenu()">
       <span class="text-2xl">🇯🇵</span>
-      <span>GoJapan</span>
+      <span class="text-lg font-bold text-primary-700">GoJapan</span>
+    </a>
+  </div>
+
+  <nav class="sidebar-nav">
+    <a routerLink="/courses" class="sidebar-link" [class.sidebar-link-active]="isActive('courses')" (click)="closeMenu()">
+      <span class="sidebar-icon" aria-hidden="true">📚</span>
+      <span>Khóa học</span>
     </a>
 
-    <!-- Desktop menu -->
-    <div class="hidden items-center gap-1 md:flex lg:gap-2">
-      <a routerLink="/courses" class="nav-link" [class.nav-link-active]="isActive('courses')">Khóa học</a>
-
-      @if (auth.isLoggedIn()) {
-        @if (auth.isStudent()) {
-          <a routerLink="/dashboard" class="nav-link" [class.nav-link-active]="isActive('dashboard')">Dashboard</a>
-        }
-        @if (auth.isAdmin()) {
-          <a routerLink="/admin/create-course" class="nav-link" [class.nav-link-active]="isActive('admin-create')">Tạo KH</a>
-          <a routerLink="/admin/students" class="nav-link" [class.nav-link-active]="isActive('admin-students')">Học viên</a>
-          <a routerLink="/admin/course-files" class="nav-link" [class.nav-link-active]="isActive('admin-files')">File</a>
-          <a routerLink="/admin/chat" class="nav-link" [class.nav-link-active]="isActive('admin-chat')">Chat</a>
-        }
-        <span class="hidden text-sm text-slate-500 lg:inline lg:ml-1">
-          Xin chào, <strong>{{ auth.username() }}</strong>
-          <span class="ml-1 rounded-full bg-slate-100 px-2 py-0.5 text-xs">{{ auth.role() }}</span>
-        </span>
-        <button type="button" class="btn-secondary !py-2 !px-3" (click)="logout()">Đăng xuất</button>
-      } @else {
-        <a routerLink="/login" class="nav-link" [class.nav-link-active]="isActive('login')">Đăng nhập</a>
-        <a
-          routerLink="/register"
-          class="btn-primary !py-2 !px-3"
-          [class.ring-2]="isActive('register')"
-          [class.ring-primary-100]="isActive('register')">
-          Đăng ký
+    @if (auth.isLoggedIn()) {
+      @if (auth.isStudent()) {
+        <a routerLink="/dashboard" class="sidebar-link" [class.sidebar-link-active]="isActive('dashboard')" (click)="closeMenu()">
+          <span class="sidebar-icon" aria-hidden="true">📊</span>
+          <span>Dashboard</span>
         </a>
       }
-    </div>
-
-    <!-- Mobile menu button -->
-    <button
-      type="button"
-      class="inline-flex items-center justify-center rounded-lg border border-slate-200 p-2 text-slate-700 md:hidden"
-      (click)="toggleMenu()"
-      [attr.aria-expanded]="menuOpen()"
-      aria-label="Mở menu">
-      @if (menuOpen()) {
-        <span class="text-xl leading-none">✕</span>
-      } @else {
-        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
-        </svg>
+      @if (auth.isAdmin()) {
+        <a routerLink="/admin/create-course" class="sidebar-link" [class.sidebar-link-active]="isActive('admin-create')" (click)="closeMenu()">
+          <span class="sidebar-icon" aria-hidden="true">➕</span>
+          <span>Tạo khóa học</span>
+        </a>
+        <a routerLink="/admin/students" class="sidebar-link" [class.sidebar-link-active]="isActive('admin-students')" (click)="closeMenu()">
+          <span class="sidebar-icon" aria-hidden="true">👥</span>
+          <span>Quản lý học viên</span>
+        </a>
+        <a routerLink="/admin/course-files" class="sidebar-link" [class.sidebar-link-active]="isActive('admin-files')" (click)="closeMenu()">
+          <span class="sidebar-icon" aria-hidden="true">📁</span>
+          <span>Quản lý file</span>
+        </a>
+        <a routerLink="/admin/chat" class="sidebar-link" [class.sidebar-link-active]="isActive('admin-chat')" (click)="closeMenu()">
+          <span class="sidebar-icon" aria-hidden="true">💬</span>
+          <span>Quản trị Chat</span>
+        </a>
       }
-    </button>
+    } @else {
+      <a routerLink="/login" class="sidebar-link" [class.sidebar-link-active]="isActive('login')" (click)="closeMenu()">
+        <span class="sidebar-icon" aria-hidden="true">🔑</span>
+        <span>Đăng nhập</span>
+      </a>
+      <a routerLink="/register" class="sidebar-link" [class.sidebar-link-active]="isActive('register')" (click)="closeMenu()">
+        <span class="sidebar-icon" aria-hidden="true">✨</span>
+        <span>Đăng ký</span>
+      </a>
+    }
   </nav>
+</aside>
 
-  <!-- Mobile drawer -->
-  @if (menuOpen()) {
-    <div class="border-t border-slate-200 bg-white px-4 py-3 md:hidden">
-      <div class="flex max-h-[70dvh] flex-col gap-1 overflow-y-auto">
-        <a routerLink="/courses" class="nav-link-mobile" [class.nav-link-active]="isActive('courses')" (click)="closeMenu()">Khóa học</a>
+<header class="app-topbar">
+  <button
+    type="button"
+    class="app-topbar-menu lg:hidden"
+    (click)="toggleMenu()"
+    [attr.aria-expanded]="menuOpen()"
+    aria-label="Mở menu">
+    @if (menuOpen()) {
+      <span class="text-xl leading-none">✕</span>
+    } @else {
+      <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+      </svg>
+    }
+  </button>
 
-        @if (auth.isLoggedIn()) {
-          @if (auth.isStudent()) {
-            <a routerLink="/dashboard" class="nav-link-mobile" [class.nav-link-active]="isActive('dashboard')" (click)="closeMenu()">Dashboard</a>
-          }
-          @if (auth.isAdmin()) {
-            <a routerLink="/admin/create-course" class="nav-link-mobile" [class.nav-link-active]="isActive('admin-create')" (click)="closeMenu()">Tạo khóa học</a>
-            <a routerLink="/admin/students" class="nav-link-mobile" [class.nav-link-active]="isActive('admin-students')" (click)="closeMenu()">Quản lý học viên</a>
-            <a routerLink="/admin/course-files" class="nav-link-mobile" [class.nav-link-active]="isActive('admin-files')" (click)="closeMenu()">Quản lý file</a>
-            <a routerLink="/admin/chat" class="nav-link-mobile" [class.nav-link-active]="isActive('admin-chat')" (click)="closeMenu()">Quản trị Chat</a>
-          }
-          <p class="mt-2 px-3 text-xs text-slate-500">
-            {{ auth.username() }} · {{ auth.role() }}
-          </p>
-          <button type="button" class="btn-secondary mt-2 w-full !py-2.5" (click)="logout()">Đăng xuất</button>
-        } @else {
-          <a routerLink="/login" class="nav-link-mobile" [class.nav-link-active]="isActive('login')" (click)="closeMenu()">Đăng nhập</a>
-          <a routerLink="/register" class="btn-primary mt-2 w-full !py-2.5" (click)="closeMenu()">Đăng ký</a>
+  <div class="flex-1"></div>
+
+  @if (auth.isLoggedIn()) {
+    <div class="relative">
+      <button
+        type="button"
+        class="notification-btn"
+        (click)="toggleNotificationMenu()"
+        [attr.aria-expanded]="notificationMenuOpen()"
+        aria-label="Thông báo">
+        <span class="text-xl leading-none">🔔</span>
+        @if (notificationCenter.unreadCount() > 0) {
+          <span class="notification-badge">{{ notificationCenter.unreadCount() > 9 ? '9+' : notificationCenter.unreadCount() }}</span>
         }
-      </div>
+      </button>
+
+      @if (notificationMenuOpen()) {
+        <div class="user-menu-backdrop" (click)="closeNotificationMenu()" aria-hidden="true"></div>
+        <div class="notification-menu" role="menu">
+          <div class="notification-header">
+            <div>
+              <p class="font-bold text-slate-900">Thông báo</p>
+              <p class="text-xs text-slate-500">{{ notificationCenter.unreadCount() }} chưa xem</p>
+            </div>
+            @if (notificationCenter.unreadCount() > 0) {
+              <button type="button" class="notification-read-all" (click)="notificationCenter.markAllAsRead()">
+                Đánh dấu đã xem
+              </button>
+            }
+          </div>
+
+          <div class="notification-tabs">
+            <button
+              type="button"
+              class="notification-tab"
+              [class.notification-tab-active]="notificationTab() === 'unread'"
+              (click)="setNotificationTab('unread')">
+              Chưa xem
+              @if (notificationCenter.unreadCount() > 0) {
+                <span class="notification-tab-count">{{ notificationCenter.unreadCount() }}</span>
+              }
+            </button>
+            <button
+              type="button"
+              class="notification-tab"
+              [class.notification-tab-active]="notificationTab() === 'read'"
+              (click)="setNotificationTab('read')">
+              Đã xem
+            </button>
+          </div>
+
+          <div class="notification-list">
+            @if (notificationTab() === 'unread') {
+              @if (notificationCenter.unreadItems().length === 0) {
+                <div class="notification-empty">Không có thông báo chưa xem.</div>
+              } @else {
+                @for (item of notificationCenter.unreadItems(); track item.id) {
+                  <button type="button" class="notification-item notification-item-unread" (click)="openNotification(item)">
+                    <span class="notification-item-icon">{{ notificationIcon(item.type) }}</span>
+                    <span class="min-w-0 flex-1">
+                      <span class="notification-item-title">{{ item.title }}</span>
+                      <span class="notification-item-content">{{ item.content }}</span>
+                      <span class="notification-item-time">{{ notificationCenter.timeLabel(item.createdAt) }}</span>
+                    </span>
+                  </button>
+                }
+              }
+            } @else {
+              @if (notificationCenter.readItemsList().length === 0) {
+                <div class="notification-empty">Chưa có thông báo đã xem.</div>
+              } @else {
+                @for (item of notificationCenter.readItemsList(); track item.id) {
+                  <button type="button" class="notification-item" (click)="openNotification(item)">
+                    <span class="notification-item-icon">{{ notificationIcon(item.type) }}</span>
+                    <span class="min-w-0 flex-1">
+                      <span class="notification-item-title">{{ item.title }}</span>
+                      <span class="notification-item-content">{{ item.content }}</span>
+                      <span class="notification-item-time">{{ notificationCenter.timeLabel(item.createdAt) }}</span>
+                    </span>
+                  </button>
+                }
+              }
+            }
+          </div>
+        </div>
+      }
     </div>
   }
+
+  <div class="relative">
+    <button
+      type="button"
+      class="user-avatar-btn"
+      (click)="toggleUserMenu()"
+      [attr.aria-expanded]="userMenuOpen()"
+      aria-label="Menu tài khoản">
+      <span class="user-avatar" [class.user-avatar--guest]="!auth.isLoggedIn()">
+        {{ userInitial() }}
+      </span>
+    </button>
+
+    @if (userMenuOpen()) {
+      <div class="user-menu-backdrop" (click)="closeUserMenu()" aria-hidden="true"></div>
+      <div class="user-menu" role="menu">
+        @if (auth.isLoggedIn()) {
+          <div class="user-menu-header">
+            <span class="user-avatar user-avatar--lg">{{ userInitial() }}</span>
+            <div class="min-w-0">
+              <p class="truncate font-semibold text-slate-900">{{ auth.username() }}</p>
+              <p class="text-xs text-slate-500">{{ roleLabel() }}</p>
+            </div>
+          </div>
+          <button type="button" class="user-menu-item user-menu-item--danger" (click)="logout()">
+            Đăng xuất
+          </button>
+        } @else {
+          <div class="user-menu-header">
+            <span class="user-avatar user-avatar--lg user-avatar--guest">?</span>
+            <div>
+              <p class="font-semibold text-slate-900">Khách</p>
+              <p class="text-xs text-slate-500">Chưa đăng nhập</p>
+            </div>
+          </div>
+          <a routerLink="/login" class="user-menu-item" (click)="closeUserMenu()">Đăng nhập</a>
+          <a routerLink="/register" class="user-menu-item user-menu-item--primary" (click)="closeUserMenu()">Đăng ký</a>
+        }
+      </div>
+    }
+  </div>
 </header>

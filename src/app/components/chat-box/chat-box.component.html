@@ -24,7 +24,7 @@
           <button type="button" class="shrink-0 text-xl leading-none hover:opacity-80" (click)="closeChat()">✕</button>
         </div>
 
-        <div class="min-h-0 flex-1 space-y-3 overflow-y-auto bg-slate-50 p-3">
+        <div #messageList class="min-h-0 flex-1 space-y-3 overflow-y-auto bg-slate-50 p-3">
           @if (loading()) {
             <p class="text-center text-sm text-slate-400">Đang tải lịch sử...</p>
           }

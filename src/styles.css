@@ -111,6 +111,6 @@
   }
 
   .auth-page {
-    @apply flex min-h-[calc(100dvh-4rem)] items-center justify-center px-3 py-8 sm:px-4 sm:py-12;
+    @apply flex min-h-dvh items-center justify-center px-3 py-8 sm:px-4 sm:py-12;
   }
 }
