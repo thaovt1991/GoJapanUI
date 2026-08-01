@@ -1,0 +1,104 @@
+<div class="page-container page-container-md">
+  @if (loading()) {
+    <div class="flex justify-center py-20">
+      <div class="spinner spinner-lg"></div>
+    </div>
+  } @else if (!quizData()) {
+    <p class="text-center text-slate-500">Không có dữ liệu bài kiểm tra.</p>
+  }
+
+  @if (!loading()) {
+    @if (quizData(); as quiz) {
+      <div class="sticky top-0 z-10 -mx-4 mb-4 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-xl sm:border sm:px-5">
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div class="min-w-0">
+            <h1 class="truncate text-lg font-bold text-slate-900 sm:text-xl">{{ quiz.title }}</h1>
+            <p class="text-xs text-slate-500">{{ typeLabel(quiz.quizType) }} · {{ quiz.questions.length }} câu · Đạt {{ quiz.passingScorePercent }}%</p>
+          </div>
+          <div class="flex items-center gap-3">
+            <div
+              class="rounded-lg px-3 py-1.5 text-center font-mono text-lg font-bold tabular-nums"
+              [class]="remainingSeconds() >= 0 && remainingSeconds() <= 60
+                ? 'bg-red-50 text-red-600'
+                : 'bg-slate-100 text-slate-800'">
+              {{ formatTime(remainingSeconds()) }}
+            </div>
+            <button type="button" class="btn-primary !py-2" [disabled]="submitting()" (click)="submit()">
+              {{ submitting() ? 'Đang nộp...' : 'Nộp bài' }}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      @if (quiz.description) {
+        <p class="mb-4 text-sm text-slate-600">{{ quiz.description }}</p>
+      }
+
+      <div class="space-y-5">
+        @for (q of quiz.questions; track q.questionId; let i = $index) {
+          <div class="card">
+            <div class="mb-2 flex items-start justify-between gap-2">
+              <h2 class="text-sm font-semibold text-slate-800">Câu {{ i + 1 }} <span class="font-normal text-slate-400">({{ q.points }} điểm)</span></h2>
+            </div>
+
+            @if (q.passage) {
+              <div class="mb-3 whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-sm leading-relaxed text-slate-700">{{ q.passage }}</div>
+            }
+
+            @if (q.audioUrl) {
+              <div class="mb-3">
+                @if (isVideoUrl(q.audioUrl)) {
+                  <div class="aspect-video overflow-hidden rounded-xl bg-black">
+                    <iframe [src]="safeVideoUrl(q.audioUrl)" class="h-full w-full" allowfullscreen></iframe>
+                  </div>
+                } @else if (isAudioFile(q.audioUrl)) {
+                  <audio [src]="q.audioUrl" controls class="w-full"></audio>
+                } @else {
+                  <a [href]="q.audioUrl" target="_blank" rel="noopener" class="text-sm text-primary-600 hover:underline">Mở file nghe</a>
+                }
+              </div>
+            }
+
+            <p class="mb-3 whitespace-pre-wrap text-sm text-slate-800 sm:text-base">{{ q.content }}</p>
+
+            @if (q.isWriting) {
+              <textarea
+                class="input-field"
+                rows="3"
+                placeholder="Nhập câu trả lời..."
+                [ngModel]="answers()[q.questionId]?.textAnswer ?? ''"
+                (ngModelChange)="setTextAnswer(q.questionId, $event)"></textarea>
+            } @else {
+              <div class="space-y-2">
+                @for (opt of q.options; track opt.optionId) {
+                  <label
+                    class="flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2.5 transition"
+                    [class]="answers()[q.questionId]?.selectedOptionId === opt.optionId
+                      ? 'border-primary-400 bg-primary-50'
+                      : 'border-slate-200 hover:bg-slate-50'">
+                    <input
+                      type="radio"
+                      class="mt-1 h-4 w-4 text-primary-600"
+                      [name]="'q-' + q.questionId"
+                      [checked]="answers()[q.questionId]?.selectedOptionId === opt.optionId"
+                      (change)="selectOption(q.questionId, opt.optionId)" />
+                    <span class="text-sm text-slate-700">{{ opt.text }}</span>
+                  </label>
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
+        <a [routerLink]="['/learning-space', courseId]" [queryParams]="{ tab: 'quizzes' }" class="btn-secondary w-full text-center sm:w-auto">
+          Thoát
+        </a>
+        <button type="button" class="btn-primary w-full sm:w-auto" [disabled]="submitting()" (click)="submit()">
+          {{ submitting() ? 'Đang nộp...' : 'Nộp bài & xem kết quả' }}
+        </button>
+      </div>
+    }
+  }
+</div>

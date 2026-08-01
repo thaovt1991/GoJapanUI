@@ -26,6 +26,12 @@
             <span class="ml-1.5 rounded-full bg-primary-100 px-2 py-0.5 text-xs text-primary-700">{{ sharedFiles().length }}</span>
           }
         </button>
+        <button type="button" class="tab-btn" [class.tab-active]="activeTab() === 'quizzes'" (click)="switchTab('quizzes')">
+          ✅ Kiểm tra
+          @if (quizzes().length > 0) {
+            <span class="ml-1.5 rounded-full bg-primary-100 px-2 py-0.5 text-xs text-primary-700">{{ quizzes().length }}</span>
+          }
+        </button>
       }
     </div>
 
@@ -143,6 +149,131 @@
               </div>
             }
           </div>
+        }
+      </div>
+    }
+
+    @if (activeTab() === 'quizzes' && auth.isStudent()) {
+      <div class="card">
+        <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 class="mb-1 text-base font-bold text-slate-900 sm:text-lg">Bài kiểm tra</h2>
+            <p class="text-sm text-slate-500">Làm bài có tính giờ, xem điểm và đáp án sau khi nộp.</p>
+          </div>
+          <div class="flex gap-1 rounded-lg border border-slate-200 p-1">
+            <button
+              type="button"
+              class="rounded-md px-3 py-1.5 text-sm font-medium transition"
+              [class]="quizPanel() === 'list' ? 'bg-primary-600 text-white' : 'text-slate-600 hover:bg-slate-50'"
+              (click)="switchQuizPanel('list')">
+              Danh sách
+            </button>
+            <button
+              type="button"
+              class="rounded-md px-3 py-1.5 text-sm font-medium transition"
+              [class]="quizPanel() === 'history' ? 'bg-primary-600 text-white' : 'text-slate-600 hover:bg-slate-50'"
+              (click)="switchQuizPanel('history')">
+              Lịch sử
+            </button>
+          </div>
+        </div>
+
+        @if (quizPanel() === 'list') {
+          @if (quizzesLoading()) {
+            <div class="flex justify-center py-12">
+              <div class="spinner"></div>
+            </div>
+          } @else if (quizzes().length === 0) {
+            <div class="py-12 text-center text-slate-500">
+              <p class="mb-2 text-4xl">📝</p>
+              <p>Chưa có bài kiểm tra nào được công bố.</p>
+            </div>
+          } @else {
+            <div class="space-y-3">
+              @for (quiz of quizzes(); track quiz.id) {
+                <div class="flex flex-col gap-3 rounded-lg border border-slate-200 p-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <h3 class="font-semibold text-slate-900">{{ quiz.title }}</h3>
+                      <span class="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{{ typeLabel(quiz.quizType) }}</span>
+                    </div>
+                    <p class="mt-1 text-sm text-slate-500">
+                      {{ quiz.questionCount }} câu ·
+                      @if (quiz.timeLimitMinutes > 0) {
+                        {{ quiz.timeLimitMinutes }} phút ·
+                      } @else {
+                        Không giới hạn ·
+                      }
+                      Đạt {{ quiz.passingScorePercent }}%
+                    </p>
+                    @if (quiz.latestAttempt; as attempt) {
+                      @if (attempt.status === 'InProgress') {
+                        <p class="mt-1 text-xs font-medium text-amber-600">Đang làm dở — tiếp tục để hoàn thành</p>
+                      } @else {
+                        <p class="mt-1 text-xs" [class]="attempt.isPassed ? 'text-emerald-600' : 'text-red-600'">
+                          Lần gần nhất: {{ attempt.percentage }}%
+                          ({{ attempt.isPassed ? 'Đạt' : 'Chưa đạt' }})
+                        </p>
+                      }
+                    }
+                  </div>
+                  <div class="flex flex-col gap-2 sm:flex-row">
+                    @if (quiz.latestAttempt?.status === 'Submitted' || quiz.latestAttempt?.status === 'TimedOut') {
+                      <a
+                        [routerLink]="['/quiz', courseId, quiz.id, 'result', quiz.latestAttempt!.attemptId]"
+                        class="btn-secondary w-full text-center sm:w-auto">
+                        Xem kết quả
+                      </a>
+                    }
+                    <a [routerLink]="['/quiz', courseId, quiz.id]" class="btn-primary w-full text-center sm:w-auto">
+                      {{ quiz.latestAttempt?.status === 'InProgress' ? 'Tiếp tục' : (quiz.latestAttempt ? 'Làm lại' : 'Bắt đầu') }}
+                    </a>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        } @else {
+          @if (historyLoading()) {
+            <div class="flex justify-center py-12">
+              <div class="spinner"></div>
+            </div>
+          } @else if (quizHistory().length === 0) {
+            <div class="py-12 text-center text-slate-500">
+              <p class="mb-2 text-4xl">📋</p>
+              <p>Bạn chưa nộp bài kiểm tra nào trong khóa này.</p>
+            </div>
+          } @else {
+            <div class="divide-y divide-slate-100 rounded-lg border border-slate-200">
+              @for (item of quizHistory(); track item.attemptId) {
+                <div class="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="font-medium text-slate-900">{{ item.quizTitle }}</span>
+                      <span class="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{{ typeLabel(item.quizType) }}</span>
+                      @if (item.isPassed) {
+                        <span class="text-xs font-medium text-emerald-600">Đạt</span>
+                      } @else {
+                        <span class="text-xs font-medium text-red-600">Chưa đạt</span>
+                      }
+                    </div>
+                    <p class="mt-1 text-sm text-slate-500">
+                      {{ item.percentage }}% ({{ item.score }}/{{ item.maxScore }})
+                      ·
+                      @if (item.submittedAt) {
+                        {{ item.submittedAt | date:'dd/MM/yyyy HH:mm' }}
+                      }
+                    </p>
+                  </div>
+                  <a
+                    [routerLink]="['/quiz', item.courseId, item.quizId, 'result', item.attemptId]"
+                    class="btn-secondary w-full text-center sm:w-auto">
+                    Xem lại bài
+                  </a>
+                </div>
+              }
+            </div>
+          }
         }
       </div>
     }

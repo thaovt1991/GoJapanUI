@@ -1,13 +1,21 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { DatePipe, CurrencyPipe } from '@angular/common';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AdminUserService } from '../../../services/admin-user.service';
 import { CourseService } from '../../../services/course.service';
+import { QuizService } from '../../../services/quiz.service';
 import { RegistrationService } from '../../../services/registration.service';
 import { ChatService } from '../../../services/chat.service';
 import { ToastService } from '../../../services/toast.service';
-import { Course, CourseRegistrationItem, StudentDetail, StudentSummary } from '../../../models';
+import {
+  Course,
+  CourseRegistrationItem,
+  QuizAttemptHistoryItem,
+  QuizTypeLabels,
+  StudentDetail,
+  StudentSummary
+} from '../../../models';
 
 /** Tab chính trên trang quản lý học viên */
 type ManagementTab = 'students' | 'approvals';
@@ -18,13 +26,14 @@ type ModalType = 'detail' | 'edit' | 'assign' | null;
 @Component({
   selector: 'app-student-management',
   standalone: true,
-  imports: [ReactiveFormsModule, FormsModule, DatePipe, CurrencyPipe],
+  imports: [ReactiveFormsModule, FormsModule, DatePipe, CurrencyPipe, RouterLink],
   templateUrl: './student-management.component.html',
   styleUrls: ['./student-management.component.css']
 })
 export class StudentManagementComponent implements OnInit {
   private readonly adminUserService = inject(AdminUserService);
   private readonly courseService = inject(CourseService);
+  private readonly quizService = inject(QuizService);
   private readonly registrationService = inject(RegistrationService);
   private readonly chat = inject(ChatService);
   private readonly toast = inject(ToastService);
@@ -53,6 +62,10 @@ export class StudentManagementComponent implements OnInit {
   modalLoading = signal(false);
   saveLoading = signal(false);
   assignLoading = signal(false);
+  quizHistory = signal<QuizAttemptHistoryItem[]>([]);
+  quizHistoryLoading = signal(false);
+
+  readonly quizTypeLabels = QuizTypeLabels;
 
   // ── Danh sách khóa học (cho modal gán khóa) ──
   allCourses = signal<Course[]>([]);
@@ -158,18 +171,37 @@ export class StudentManagementComponent implements OnInit {
   openDetailModal(studentId: string): void {
     this.selectedStudentId.set(studentId);
     this.modalLoading.set(true);
+    this.quizHistory.set([]);
     this.activeModal.set('detail');
 
     this.adminUserService.getStudentDetail(studentId).subscribe({
       next: (detail) => {
         this.selectedStudent.set(detail);
         this.modalLoading.set(false);
+        this.loadQuizHistory(studentId);
       },
       error: () => {
         this.toast.error('Không thể tải chi tiết học viên.');
         this.closeModal();
       }
     });
+  }
+
+  private loadQuizHistory(studentId: string): void {
+    this.quizHistoryLoading.set(true);
+    this.quizService.getStudentHistory(studentId).subscribe({
+      next: (items) => {
+        this.quizHistory.set(items);
+        this.quizHistoryLoading.set(false);
+      },
+      error: () => {
+        this.quizHistoryLoading.set(false);
+      }
+    });
+  }
+
+  quizTypeLabel(type: string): string {
+    return (this.quizTypeLabels as Record<string, string>)[type] ?? type;
   }
 
   /** Mở modal chỉnh sửa — tải chi tiết rồi điền form */
@@ -209,6 +241,7 @@ export class StudentManagementComponent implements OnInit {
     this.activeModal.set(null);
     this.selectedStudent.set(null);
     this.selectedStudentId.set('');
+    this.quizHistory.set([]);
     this.modalLoading.set(false);
     this.saveLoading.set(false);
     this.assignLoading.set(false);

@@ -1,0 +1,71 @@
+<div class="page-container">
+  <div class="mb-4">
+    <a [routerLink]="['/admin/edit-course', courseId]" class="text-sm text-primary-600 hover:underline">← Quay lại chỉnh sửa khóa học</a>
+  </div>
+
+  <div class="mb-6 flex flex-col gap-3 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+      <h1 class="page-title">Bài kiểm tra</h1>
+      <p class="page-subtitle">
+        Khóa học: <strong class="text-primary-600">{{ courseTitle || courseId }}</strong>
+      </p>
+    </div>
+    <div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+      <a [routerLink]="['/admin/course-quizzes', courseId, 'history']" class="btn-secondary w-full text-center sm:w-auto">
+        Lịch sử làm bài
+      </a>
+      <a [routerLink]="['/admin/course-quizzes', courseId, 'new']" class="btn-primary w-full text-center sm:w-auto">
+        + Tạo bài kiểm tra
+      </a>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="flex justify-center py-20">
+      <div class="spinner spinner-lg"></div>
+    </div>
+  } @else if (quizzes().length === 0) {
+    <div class="card py-12 text-center">
+      <p class="text-slate-500">Chưa có bài kiểm tra nào.</p>
+      <a [routerLink]="['/admin/course-quizzes', courseId, 'new']" class="btn-primary mt-4 inline-flex">Tạo bài đầu tiên</a>
+    </div>
+  } @else {
+    <div class="space-y-3">
+      @for (quiz of quizzes(); track quiz.id) {
+        <div class="card flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-base font-semibold text-slate-900">{{ quiz.title }}</h2>
+              <span class="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">{{ typeLabel(quiz.quizType) }}</span>
+              @if (quiz.isPublished) {
+                <span class="rounded bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">Đã công bố</span>
+              } @else {
+                <span class="rounded bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700">Nháp</span>
+              }
+            </div>
+            <p class="mt-1 text-sm text-slate-500">
+              {{ quiz.questionCount }} câu ·
+              @if (quiz.timeLimitMinutes > 0) {
+                {{ quiz.timeLimitMinutes }} phút ·
+              } @else {
+                Không giới hạn thời gian ·
+              }
+              Đạt {{ quiz.passingScorePercent }}%
+            </p>
+            <p class="mt-0.5 text-xs text-slate-400">Cập nhật: {{ quiz.updatedAt | date:'dd/MM/yyyy HH:mm' }}</p>
+          </div>
+          <div class="flex flex-col gap-2 sm:flex-row">
+            <a [routerLink]="['/admin/course-quizzes', courseId, quiz.id]" class="btn-secondary w-full text-center sm:w-auto">Sửa</a>
+            <button
+              type="button"
+              class="w-full rounded-lg border border-red-200 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50 sm:w-auto"
+              [disabled]="deletingId() === quiz.id"
+              (click)="deleteQuiz(quiz)">
+              {{ deletingId() === quiz.id ? 'Đang xóa...' : 'Xóa' }}
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>

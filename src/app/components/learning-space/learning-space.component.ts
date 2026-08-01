@@ -6,12 +6,14 @@ import { forkJoin } from 'rxjs';
 import { CourseService } from '../../services/course.service';
 import { CourseFileService } from '../../services/course-file.service';
 import { ProgressService } from '../../services/progress.service';
+import { QuizService } from '../../services/quiz.service';
 import { UserService } from '../../services/user.service';
 import { AuthService } from '../../services/auth.service';
 import { ToastService } from '../../services/toast.service';
-import { LearningProgress, Lesson, StudentCourseFile } from '../../models';
+import { LearningProgress, Lesson, QuizAttemptHistoryItem, QuizSummaryStudent, QuizTypeLabels, StudentCourseFile } from '../../models';
 
-type LearningTab = 'lessons' | 'files';
+type LearningTab = 'lessons' | 'files' | 'quizzes';
+type QuizPanel = 'list' | 'history';
 
 @Component({
   selector: 'app-learning-space',
@@ -25,6 +27,7 @@ export class LearningSpaceComponent implements OnInit, OnDestroy {
   private readonly courseService = inject(CourseService);
   private readonly courseFileService = inject(CourseFileService);
   private readonly progressService = inject(ProgressService);
+  private readonly quizService = inject(QuizService);
   private readonly userService = inject(UserService);
   readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
@@ -32,11 +35,15 @@ export class LearningSpaceComponent implements OnInit, OnDestroy {
   private readonly destroyRef = inject(DestroyRef);
 
   isMobile = signal(false);
-  /** Mobile: đang xem nội dung bài học (ẩn danh sách). */
   mobileShowLesson = signal(false);
   lessons = signal<Lesson[]>([]);
   progress = signal<LearningProgress | null>(null);
   sharedFiles = signal<StudentCourseFile[]>([]);
+  quizzes = signal<QuizSummaryStudent[]>([]);
+  quizzesLoading = signal(false);
+  quizHistory = signal<QuizAttemptHistoryItem[]>([]);
+  historyLoading = signal(false);
+  quizPanel = signal<QuizPanel>('list');
   selectedIndex = signal(0);
   loading = signal(true);
   filesLoading = signal(false);
@@ -48,12 +55,14 @@ export class LearningSpaceComponent implements OnInit, OnDestroy {
   viewBlobUrl = signal<string | null>(null);
   viewLoading = signal(false);
 
-  private courseId = '';
+  courseId = '';
 
   selectedLesson = () => this.lessons()[this.selectedIndex()] ?? null;
 
   readonly hideLessonSidebar = computed(() => this.isMobile() && this.mobileShowLesson());
   readonly hideLessonContent = computed(() => this.isMobile() && !this.mobileShowLesson());
+
+  readonly typeLabels = QuizTypeLabels;
 
   ngOnInit(): void {
     this.bindMobileBreakpoint();
@@ -61,14 +70,16 @@ export class LearningSpaceComponent implements OnInit, OnDestroy {
     if (!this.courseId) return;
 
     const tab = this.route.snapshot.queryParamMap.get('tab');
-    if (tab === 'files') this.activeTab.set('files');
+    if (tab === 'files' || tab === 'quizzes') this.activeTab.set(tab);
 
     const queryLessonId = this.route.snapshot.queryParamMap.get('lessonId');
 
     this.trackCurrentCourse(this.courseId);
 
-    // ── Tải song song danh sách bài học và tiến độ học tập ──
-    const requests: { lessons: ReturnType<CourseService['getLessons']>; progress?: ReturnType<ProgressService['getProgress']> } = {
+    const requests: {
+      lessons: ReturnType<CourseService['getLessons']>;
+      progress?: ReturnType<ProgressService['getProgress']>;
+    } = {
       lessons: this.courseService.getLessons(this.courseId)
     };
 
@@ -83,7 +94,6 @@ export class LearningSpaceComponent implements OnInit, OnDestroy {
 
         if (data.progress) {
           this.progress.set(data.progress);
-          // Ưu tiên lessonId từ query param, sau đó CurrentLessonId từ API
           const targetLessonId = queryLessonId || data.progress.currentLessonId;
           this.activateLessonById(targetLessonId, sorted);
         } else if (queryLessonId) {
@@ -95,6 +105,7 @@ export class LearningSpaceComponent implements OnInit, OnDestroy {
 
         this.loading.set(false);
         if (this.auth.isStudent()) this.loadSharedFiles();
+        if (this.activeTab() === 'quizzes') this.loadQuizzes();
       },
       error: (err) => {
         if (err.status === 403) this.forbidden.set(true);
@@ -119,7 +130,6 @@ export class LearningSpaceComponent implements OnInit, OnDestroy {
     this.mobileShowLesson.set(false);
   }
 
-  /** Tự động chọn bài học theo LessonId (bookmark). */
   private activateLessonById(lessonId: string | null | undefined, lessons: Lesson[]): void {
     if (!lessonId) return;
     const index = lessons.findIndex(l => l.lessonId === lessonId);
@@ -131,6 +141,51 @@ export class LearningSpaceComponent implements OnInit, OnDestroy {
     if (tab === 'files' && this.sharedFiles().length === 0 && this.auth.isStudent()) {
       this.loadSharedFiles();
     }
+    if (tab === 'quizzes') {
+      this.loadQuizzes();
+      if (this.quizPanel() === 'history') this.loadQuizHistory();
+    }
+  }
+
+  switchQuizPanel(panel: QuizPanel): void {
+    this.quizPanel.set(panel);
+    if (panel === 'history') this.loadQuizHistory();
+  }
+
+  private loadQuizzes(): void {
+    this.quizzesLoading.set(true);
+    this.quizService.listStudent(this.courseId).subscribe({
+      next: (list) => {
+        this.quizzes.set(list);
+        this.quizzesLoading.set(false);
+      },
+      error: (err) => {
+        if (err.status === 403) {
+          this.toast.error('Bạn chưa đăng ký khóa học này.');
+        } else {
+          this.toast.error('Không thể tải bài kiểm tra.');
+        }
+        this.quizzesLoading.set(false);
+      }
+    });
+  }
+
+  private loadQuizHistory(): void {
+    this.historyLoading.set(true);
+    this.quizService.myCourseHistory(this.courseId).subscribe({
+      next: (items) => {
+        this.quizHistory.set(items);
+        this.historyLoading.set(false);
+      },
+      error: () => {
+        this.toast.error('Không thể tải lịch sử làm bài.');
+        this.historyLoading.set(false);
+      }
+    });
+  }
+
+  typeLabel(type: string): string {
+    return (this.typeLabels as Record<string, string>)[type] ?? type;
   }
 
   private loadSharedFiles(): void {
@@ -151,7 +206,6 @@ export class LearningSpaceComponent implements OnInit, OnDestroy {
     });
   }
 
-  /** Chọn bài học khác → cập nhật CurrentLessonId trên server. */
   selectLesson(index: number): void {
     this.selectedIndex.set(index);
     if (this.isMobile()) {
@@ -171,17 +225,14 @@ export class LearningSpaceComponent implements OnInit, OnDestroy {
     });
   }
 
-  /** Kiểm tra bài học đã hoàn thành (có trong CompletedLessonIds). */
   isLessonCompleted(lessonId: string): boolean {
     return this.progress()?.completedLessonIds.includes(lessonId) ?? false;
   }
 
-  /** Kiểm tra bài học đang học dở (CurrentLessonId). */
   isCurrentLesson(lessonId: string): boolean {
     return this.progress()?.currentLessonId === lessonId;
   }
 
-  /** Bấm "Đã hoàn thành bài học này" → gọi API và cập nhật UI. */
   completeCurrentLesson(): void {
     const lesson = this.selectedLesson();
     if (!lesson || this.completing()) return;

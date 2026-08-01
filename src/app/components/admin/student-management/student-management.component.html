@@ -356,6 +356,44 @@
               }
             </div>
 
+            <div>
+              <h3 class="mb-3 text-sm font-semibold text-slate-700">Lịch sử bài kiểm tra</h3>
+              @if (quizHistoryLoading()) {
+                <div class="flex justify-center py-6"><div class="spinner"></div></div>
+              } @else if (quizHistory().length === 0) {
+                <p class="text-sm text-slate-400">Chưa có bài kiểm tra nào đã nộp.</p>
+              } @else {
+                <div class="max-h-64 divide-y divide-slate-100 overflow-y-auto rounded-lg border border-slate-200">
+                  @for (item of quizHistory(); track item.attemptId) {
+                    <div class="flex flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+                      <div class="min-w-0">
+                        <p class="truncate text-sm font-medium text-slate-800">{{ item.quizTitle }}</p>
+                        <p class="text-xs text-slate-500">
+                          {{ item.courseTitle || item.courseId }} · {{ quizTypeLabel(item.quizType) }}
+                          · {{ item.percentage }}%
+                          ·
+                          @if (item.isPassed) {
+                            <span class="text-emerald-600">Đạt</span>
+                          } @else {
+                            <span class="text-red-600">Chưa đạt</span>
+                          }
+                          @if (item.submittedAt) {
+                            · {{ item.submittedAt | date:'dd/MM/yyyy HH:mm' }}
+                          }
+                        </p>
+                      </div>
+                      <a
+                        [routerLink]="['/quiz', item.courseId, item.quizId, 'result', item.attemptId]"
+                        class="shrink-0 text-sm font-medium text-primary-600 hover:underline"
+                        (click)="closeModal()">
+                        Xem chi tiết
+                      </a>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+
             <div class="flex flex-wrap gap-2 border-t border-slate-200 pt-4">
               <button
                 type="button"

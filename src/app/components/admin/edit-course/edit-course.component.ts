@@ -21,6 +21,7 @@ export class EditCourseComponent implements OnInit {
 
   courseId = '';
   loading = false;
+  deleting = false;
   pageLoading = true;
 
   form = this.fb.nonNullable.group({
@@ -90,6 +91,23 @@ export class EditCourseComponent implements OnInit {
 
   removeLesson(index: number): void {
     this.lessons.removeAt(index);
+  }
+
+  deleteCourse(): void {
+    if (!confirm(`Xóa vĩnh viễn khóa học "${this.courseId}"? Bài học, file, bài kiểm tra và tiến độ liên quan cũng sẽ bị xóa.`)) {
+      return;
+    }
+    this.deleting = true;
+    this.courseService.deleteCourse(this.courseId).subscribe({
+      next: () => {
+        this.toast.success('Đã xóa khóa học.');
+        void this.router.navigate(['/courses']);
+      },
+      error: (err) => {
+        this.toast.error(err.error?.message ?? 'Xóa khóa học thất bại.');
+        this.deleting = false;
+      }
+    });
   }
 
   submit(): void {

@@ -1,0 +1,102 @@
+<div class="page-container">
+  <div class="mb-4">
+    <a [routerLink]="['/admin/course-quizzes', courseId]" class="text-sm text-primary-600 hover:underline">← Danh sách bài kiểm tra</a>
+  </div>
+
+  <div class="mb-6 sm:mb-8">
+    <h1 class="page-title">Lịch sử làm bài</h1>
+    <p class="page-subtitle">
+      Khóa học: <strong class="text-primary-600">{{ courseTitle || courseId }}</strong>
+      — tìm theo ngày nộp, bài kiểm tra, học viên
+    </p>
+  </div>
+
+  <div class="card mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+    <div>
+      <label class="mb-1 block text-xs font-medium text-slate-600">Từ ngày</label>
+      <input type="date" class="input-field" [(ngModel)]="dateFrom" />
+    </div>
+    <div>
+      <label class="mb-1 block text-xs font-medium text-slate-600">Đến ngày</label>
+      <input type="date" class="input-field" [(ngModel)]="dateTo" />
+    </div>
+    <div>
+      <label class="mb-1 block text-xs font-medium text-slate-600">Bài kiểm tra</label>
+      <select class="input-field" [(ngModel)]="quizId">
+        <option value="">Tất cả</option>
+        @for (q of quizzes(); track q.id) {
+          <option [value]="q.id">{{ q.title }}</option>
+        }
+      </select>
+    </div>
+    <div>
+      <label class="mb-1 block text-xs font-medium text-slate-600">Học viên</label>
+      <input class="input-field" [(ngModel)]="studentSearch" placeholder="Tên hoặc username" (keyup.enter)="search()" />
+    </div>
+    <div class="flex items-end gap-2">
+      <button type="button" class="btn-primary flex-1" [disabled]="searching()" (click)="search()">
+        {{ searching() ? 'Đang tìm...' : 'Tìm kiếm' }}
+      </button>
+      <button type="button" class="btn-secondary" (click)="clearFilters()">Xóa lọc</button>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="flex justify-center py-20">
+      <div class="spinner spinner-lg"></div>
+    </div>
+  } @else if (attempts().length === 0) {
+    <div class="card py-12 text-center text-slate-500">
+      Không có bài làm nào khớp bộ lọc.
+    </div>
+  } @else {
+    <p class="mb-3 text-sm text-slate-500">
+      {{ attempts().length }} lượt thi · {{ groupedByStudent().length }} học viên
+    </p>
+
+    <div class="space-y-4">
+      @for (group of groupedByStudent(); track group.userId) {
+        <div class="card !p-0 overflow-hidden">
+          <div class="border-b border-slate-100 bg-slate-50 px-4 py-3">
+            <p class="font-semibold text-slate-900">{{ group.userFullName }}</p>
+            <p class="text-xs text-slate-500">{{ group.username }} · {{ group.attempts.length }} bài</p>
+          </div>
+          <div class="divide-y divide-slate-100">
+            @for (a of group.attempts; track a.attemptId) {
+              <div class="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-medium text-slate-800">{{ a.quizTitle }}</span>
+                    <span class="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{{ typeLabel(a.quizType) }}</span>
+                    @if (a.isPassed) {
+                      <span class="rounded bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">Đạt</span>
+                    } @else {
+                      <span class="rounded bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">Chưa đạt</span>
+                    }
+                    @if (a.status === 'TimedOut') {
+                      <span class="rounded bg-amber-50 px-2 py-0.5 text-xs text-amber-700">Hết giờ</span>
+                    }
+                  </div>
+                  <p class="mt-1 text-sm text-slate-500">
+                    {{ a.percentage }}% ({{ a.score }}/{{ a.maxScore }})
+                    ·
+                    @if (a.submittedAt) {
+                      Nộp {{ a.submittedAt | date:'dd/MM/yyyy HH:mm' }}
+                    } @else {
+                      Bắt đầu {{ a.startedAt | date:'dd/MM/yyyy HH:mm' }}
+                    }
+                  </p>
+                </div>
+                <a
+                  [routerLink]="['/quiz', a.courseId, a.quizId, 'result', a.attemptId]"
+                  class="btn-secondary w-full text-center sm:w-auto">
+                  Xem chi tiết
+                </a>
+              </div>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>

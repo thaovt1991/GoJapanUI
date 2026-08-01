@@ -31,6 +31,10 @@ export class CourseService {
     return this.http.put<CourseDetail>(`${this.baseUrl}/courses/${courseId}`, request);
   }
 
+  deleteCourse(courseId: string): Observable<{ message: string }> {
+    return this.http.delete<{ message: string }>(`${this.baseUrl}/courses/${courseId}`);
+  }
+
   /** Admin ẩn/hiện khóa học khỏi danh sách công khai. */
   setCourseVisibility(courseId: string, isHidden: boolean): Observable<CourseDetail> {
     return this.http.patch<CourseDetail>(`${this.baseUrl}/courses/${courseId}/visibility`, { isHidden });

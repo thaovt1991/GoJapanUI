@@ -123,12 +123,14 @@ export class NavbarComponent {
       case 'courses':
         return path === '/courses'
           || path.startsWith('/course-overview')
-          || path.startsWith('/learning-space');
+          || path.startsWith('/learning-space')
+          || path.startsWith('/quiz');
       case 'dashboard':
         return path === '/dashboard';
       case 'admin-create':
         return path.startsWith('/admin/create-course')
-          || path.startsWith('/admin/edit-course');
+          || path.startsWith('/admin/edit-course')
+          || path.startsWith('/admin/course-quizzes');
       case 'admin-students':
         return path.startsWith('/admin/students')
           || path.startsWith('/admin/course-approvals');

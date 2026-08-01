@@ -53,6 +53,12 @@
               <a [routerLink]="['/admin/edit-course', course.courseId]" class="btn-secondary w-full text-center">
                 Chỉnh sửa
               </a>
+              <a [routerLink]="['/admin/course-quizzes', course.courseId]" class="btn-secondary w-full text-center">
+                Bài kiểm tra
+              </a>
+              <a [routerLink]="['/admin/course-quizzes', course.courseId, 'history']" class="btn-secondary w-full text-center">
+                Lịch sử thi
+              </a>
               <a [routerLink]="['/admin/course-files', course.courseId]" class="btn-secondary w-full text-center">
                 Quản lý file
               </a>

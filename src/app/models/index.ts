@@ -346,3 +346,199 @@ export interface StudentCourseProgress {
   completedLessons: number;
   updatedAt?: string;
 }
+
+// ── Quiz / Bài kiểm tra ──
+
+export type QuizType = 'MultipleChoice' | 'Listening' | 'ReadingWriting';
+export type QuizAttemptStatus = 'InProgress' | 'Submitted' | 'TimedOut';
+
+export const QuizTypeLabels: Record<QuizType, string> = {
+  MultipleChoice: 'Trắc nghiệm',
+  Listening: 'Nghe',
+  ReadingWriting: 'Đọc viết'
+};
+
+export interface QuizOption {
+  optionId: string;
+  text: string;
+}
+
+export interface QuizQuestionAdmin {
+  questionId: string;
+  content: string;
+  audioUrl?: string | null;
+  passage?: string | null;
+  isWriting: boolean;
+  options: QuizOption[];
+  correctOptionId?: string | null;
+  correctTextAnswer?: string | null;
+  points: number;
+  order: number;
+}
+
+export interface QuizSummaryAdmin {
+  id: string;
+  courseId: string;
+  title: string;
+  description: string;
+  quizType: QuizType | string;
+  timeLimitMinutes: number;
+  passingScorePercent: number;
+  order: number;
+  isPublished: boolean;
+  questionCount: number;
+  updatedAt: string;
+}
+
+export interface QuizAdmin extends QuizSummaryAdmin {
+  questions: QuizQuestionAdmin[];
+  createdAt: string;
+}
+
+export interface UpsertQuizOptionRequest {
+  optionId?: string;
+  text: string;
+}
+
+export interface UpsertQuizQuestionRequest {
+  questionId?: string;
+  content: string;
+  audioUrl?: string | null;
+  passage?: string | null;
+  isWriting: boolean;
+  options: UpsertQuizOptionRequest[];
+  correctOptionId?: string | null;
+  correctTextAnswer?: string | null;
+  points: number;
+  order: number;
+}
+
+export interface UpsertQuizRequest {
+  title: string;
+  description: string;
+  quizType: QuizType | string;
+  timeLimitMinutes: number;
+  passingScorePercent: number;
+  order: number;
+  isPublished: boolean;
+  questions: UpsertQuizQuestionRequest[];
+}
+
+export interface QuizAttemptSummary {
+  attemptId: string;
+  status: QuizAttemptStatus | string;
+  startedAt: string;
+  submittedAt?: string | null;
+  percentage: number;
+  isPassed: boolean;
+}
+
+export interface QuizAttemptHistoryItem {
+  attemptId: string;
+  quizId: string;
+  quizTitle: string;
+  courseId: string;
+  courseTitle?: string | null;
+  quizType: QuizType | string;
+  userId: string;
+  userFullName?: string | null;
+  username?: string | null;
+  status: QuizAttemptStatus | string;
+  startedAt: string;
+  submittedAt?: string | null;
+  score: number;
+  maxScore: number;
+  percentage: number;
+  isPassed: boolean;
+}
+
+export interface AdminCourseAttemptsQuery {
+  dateFrom?: string;
+  dateTo?: string;
+  quizId?: string;
+  studentSearch?: string;
+}
+
+export interface QuizSummaryStudent {
+  id: string;
+  courseId: string;
+  title: string;
+  description: string;
+  quizType: QuizType | string;
+  timeLimitMinutes: number;
+  passingScorePercent: number;
+  order: number;
+  questionCount: number;
+  latestAttempt?: QuizAttemptSummary | null;
+}
+
+export interface QuizQuestionStudent {
+  questionId: string;
+  content: string;
+  audioUrl?: string | null;
+  passage?: string | null;
+  isWriting: boolean;
+  options: QuizOption[];
+  points: number;
+  order: number;
+}
+
+export interface QuizTake {
+  attemptId: string;
+  quizId: string;
+  courseId: string;
+  title: string;
+  description: string;
+  quizType: QuizType | string;
+  timeLimitMinutes: number;
+  passingScorePercent: number;
+  startedAt: string;
+  expiresAt?: string | null;
+  remainingSeconds: number;
+  questions: QuizQuestionStudent[];
+}
+
+export interface SubmitQuizAnswerItem {
+  questionId: string;
+  selectedOptionId?: string | null;
+  textAnswer?: string | null;
+}
+
+export interface SubmitQuizRequest {
+  answers: SubmitQuizAnswerItem[];
+}
+
+export interface QuizAnswerResult {
+  questionId: string;
+  content: string;
+  audioUrl?: string | null;
+  passage?: string | null;
+  isWriting: boolean;
+  options: QuizOption[];
+  selectedOptionId?: string | null;
+  textAnswer?: string | null;
+  correctOptionId?: string | null;
+  correctTextAnswer?: string | null;
+  isCorrect: boolean;
+  pointsEarned: number;
+  points: number;
+  order: number;
+}
+
+export interface QuizResult {
+  attemptId: string;
+  quizId: string;
+  courseId: string;
+  title: string;
+  quizType: QuizType | string;
+  status: QuizAttemptStatus | string;
+  startedAt: string;
+  submittedAt?: string | null;
+  timeLimitMinutes: number;
+  score: number;
+  maxScore: number;
+  percentage: number;
+  isPassed: boolean;
+  passingScorePercent: number;
+  answers: QuizAnswerResult[];
+}

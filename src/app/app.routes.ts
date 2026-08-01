@@ -66,6 +66,31 @@ export const routes: Routes = [
     loadComponent: () => import('./components/admin/course-files/course-files.component').then(m => m.CourseFilesComponent)
   },
   {
+    path: 'admin/course-quizzes/:courseId',
+    canActivate: [authGuard, roleGuard(['Admin'])],
+    loadComponent: () => import('./components/admin/course-quizzes/course-quizzes.component').then(m => m.CourseQuizzesComponent)
+  },
+  {
+    path: 'admin/course-quizzes/:courseId/history',
+    canActivate: [authGuard, roleGuard(['Admin'])],
+    loadComponent: () => import('./components/admin/course-quiz-history/course-quiz-history.component').then(m => m.CourseQuizHistoryComponent)
+  },
+  {
+    path: 'admin/course-quizzes/:courseId/:quizId',
+    canActivate: [authGuard, roleGuard(['Admin'])],
+    loadComponent: () => import('./components/admin/quiz-editor/quiz-editor.component').then(m => m.QuizEditorComponent)
+  },
+  {
+    path: 'quiz/:courseId/:quizId',
+    canActivate: [authGuard, roleGuard(['Student'])],
+    loadComponent: () => import('./components/quiz-take/quiz-take.component').then(m => m.QuizTakeComponent)
+  },
+  {
+    path: 'quiz/:courseId/:quizId/result/:attemptId',
+    canActivate: [authGuard],
+    loadComponent: () => import('./components/quiz-result/quiz-result.component').then(m => m.QuizResultComponent)
+  },
+  {
     path: 'share/file/:token',
     loadComponent: () => import('./components/shared-file-view/shared-file-view.component').then(m => m.SharedFileViewComponent)
   },

@@ -1,0 +1,124 @@
+<div class="page-container page-container-md">
+  <div class="mb-4">
+    @if (auth.isAdmin()) {
+      <a [routerLink]="['/admin/course-quizzes', courseId, 'history']" class="text-sm text-primary-600 hover:underline">
+        ← Quay lại lịch sử thi
+      </a>
+    } @else {
+      <a [routerLink]="['/learning-space', courseId]" [queryParams]="{ tab: 'quizzes' }" class="text-sm text-primary-600 hover:underline">
+        ← Quay lại bài kiểm tra
+      </a>
+    }
+  </div>
+
+  @if (loading()) {
+    <div class="flex justify-center py-20">
+      <div class="spinner spinner-lg"></div>
+    </div>
+  }
+
+  @if (!loading()) {
+    @if (result(); as res) {
+      <div class="card mb-6 text-center">
+        <p class="text-sm font-medium text-slate-500">{{ res.title }} · {{ typeLabel(res.quizType) }}</p>
+        <div
+          class="mt-3 text-5xl font-bold tabular-nums"
+          [class]="res.isPassed ? 'text-emerald-600' : 'text-red-600'">
+          {{ res.percentage }}%
+        </div>
+        <p class="mt-2 text-sm text-slate-600">
+          {{ res.score }}/{{ res.maxScore }} điểm
+          ·
+          @if (res.isPassed) {
+            <span class="font-semibold text-emerald-600">Đạt</span>
+          } @else {
+            <span class="font-semibold text-red-600">Chưa đạt</span>
+          }
+          (cần {{ res.passingScorePercent }}%)
+        </p>
+        @if (res.status === 'TimedOut') {
+          <p class="mt-1 text-xs text-amber-600">Bài được nộp tự động vì hết giờ.</p>
+        }
+        @if (res.submittedAt) {
+          <p class="mt-1 text-xs text-slate-400">Nộp lúc {{ res.submittedAt | date:'dd/MM/yyyy HH:mm' }}</p>
+        }
+      </div>
+
+      <h2 class="mb-3 text-lg font-semibold text-slate-900">Đáp án chi tiết</h2>
+      <div class="space-y-4">
+        @for (a of res.answers; track a.questionId; let i = $index) {
+          <div
+            class="card border-l-4"
+            [class]="a.isCorrect ? '!border-l-emerald-500' : '!border-l-red-500'">
+            <div class="mb-2 flex items-center justify-between gap-2">
+              <span class="text-sm font-semibold text-slate-800">Câu {{ i + 1 }}</span>
+              <span class="text-xs font-medium" [class]="a.isCorrect ? 'text-emerald-600' : 'text-red-600'">
+                {{ a.isCorrect ? 'Đúng' : 'Sai' }} · {{ a.pointsEarned }}/{{ a.points }} điểm
+              </span>
+            </div>
+
+            @if (a.passage) {
+              <div class="mb-2 whitespace-pre-wrap rounded bg-slate-50 p-2 text-xs text-slate-600">{{ a.passage }}</div>
+            }
+
+            @if (a.audioUrl) {
+              <div class="mb-2">
+                @if (isVideoUrl(a.audioUrl)) {
+                  <div class="aspect-video overflow-hidden rounded-lg bg-black">
+                    <iframe [src]="safeVideoUrl(a.audioUrl)" class="h-full w-full" allowfullscreen></iframe>
+                  </div>
+                } @else if (isAudioFile(a.audioUrl)) {
+                  <audio [src]="a.audioUrl" controls class="w-full"></audio>
+                }
+              </div>
+            }
+
+            <p class="mb-3 whitespace-pre-wrap text-sm text-slate-800">{{ a.content }}</p>
+
+            @if (a.isWriting) {
+              <div class="space-y-1 text-sm">
+                <p><span class="text-slate-500">Bạn trả lời:</span> <strong>{{ a.textAnswer || '—' }}</strong></p>
+                <p><span class="text-slate-500">Đáp án đúng:</span> <strong class="text-emerald-700">{{ a.correctTextAnswer }}</strong></p>
+              </div>
+            } @else {
+              <div class="space-y-1.5">
+                @for (opt of a.options; track opt.optionId) {
+                  <div
+                    class="rounded-lg px-3 py-2 text-sm"
+                    [class]="opt.optionId === a.correctOptionId
+                      ? 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200'
+                      : opt.optionId === a.selectedOptionId
+                        ? 'bg-red-50 text-red-800 ring-1 ring-red-200'
+                        : 'bg-slate-50 text-slate-600'">
+                    {{ opt.text }}
+                    @if (opt.optionId === a.correctOptionId) {
+                      <span class="ml-2 text-xs font-semibold">✓ Đáp án đúng</span>
+                    }
+                    @if (opt.optionId === a.selectedOptionId && opt.optionId !== a.correctOptionId) {
+                      <span class="ml-2 text-xs font-semibold">Bạn chọn</span>
+                    }
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-between">
+        @if (auth.isAdmin()) {
+          <a [routerLink]="['/admin/course-quizzes', courseId, 'history']" class="btn-secondary w-full text-center sm:w-auto">
+            Về lịch sử thi
+          </a>
+        } @else {
+          <a [routerLink]="['/learning-space', courseId]" [queryParams]="{ tab: 'quizzes' }" class="btn-secondary w-full text-center sm:w-auto">
+            Về danh sách kiểm tra
+          </a>
+          <a [routerLink]="['/quiz', courseId, quizId]" class="btn-primary w-full text-center sm:w-auto">
+            Làm lại
+          </a>
+        }
+      </div>
+    }
+  }
+</div>

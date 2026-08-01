@@ -1,0 +1,147 @@
+<div class="page-container page-container-md">
+  <div class="mb-4">
+    <a [routerLink]="['/admin/course-quizzes', courseId]" class="text-sm text-primary-600 hover:underline">← Danh sách bài kiểm tra</a>
+  </div>
+
+  <div class="mb-6 sm:mb-8">
+    <h1 class="page-title">{{ isNew ? 'Tạo bài kiểm tra' : 'Sửa bài kiểm tra' }}</h1>
+    <p class="page-subtitle">Trắc nghiệm · Nghe · Đọc viết — có thể đặt thời gian làm bài</p>
+  </div>
+
+  @if (pageLoading()) {
+    <div class="flex justify-center py-20">
+      <div class="spinner spinner-lg"></div>
+    </div>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="submit()" class="space-y-6">
+      <div class="card grid gap-4 sm:grid-cols-2">
+        <div class="sm:col-span-2">
+          <label class="mb-1 block text-sm font-medium">Tiêu đề</label>
+          <input formControlName="title" class="input-field" placeholder="VD: Kiểm tra Unit 1" />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="mb-1 block text-sm font-medium">Mô tả</label>
+          <textarea formControlName="description" rows="2" class="input-field" placeholder="Hướng dẫn ngắn cho học viên..."></textarea>
+        </div>
+        <div>
+          <label class="mb-1 block text-sm font-medium">Loại bài</label>
+          <select formControlName="quizType" class="input-field" (change)="onQuizTypeChange()">
+            @for (t of quizTypes; track t.value) {
+              <option [value]="t.value">{{ t.label }}</option>
+            }
+          </select>
+        </div>
+        <div>
+          <label class="mb-1 block text-sm font-medium">Thời gian (phút)</label>
+          <input type="number" formControlName="timeLimitMinutes" class="input-field" min="0" />
+          <p class="mt-1 text-xs text-slate-500">0 = không giới hạn</p>
+        </div>
+        <div>
+          <label class="mb-1 block text-sm font-medium">Điểm đạt (%)</label>
+          <input type="number" formControlName="passingScorePercent" class="input-field" min="0" max="100" />
+        </div>
+        <div>
+          <label class="mb-1 block text-sm font-medium">Thứ tự</label>
+          <input type="number" formControlName="order" class="input-field" min="1" />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="flex cursor-pointer items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
+            <input type="checkbox" formControlName="isPublished" class="h-4 w-4 rounded border-slate-300 text-primary-600" />
+            <span>
+              <span class="block text-sm font-medium text-slate-800">Công bố cho học viên</span>
+              <span class="block text-xs text-slate-500">Chỉ bài đã công bố mới hiện trong không gian học.</span>
+            </span>
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <h2 class="text-lg font-semibold text-slate-900">Câu hỏi</h2>
+          <button type="button" class="btn-secondary w-full !py-2 !px-3 sm:w-auto" (click)="addQuestion()">+ Thêm câu</button>
+        </div>
+
+        <div formArrayName="questions" class="space-y-5">
+          @for (q of questions.controls; track $index; let i = $index) {
+            <div [formGroupName]="i" class="rounded-lg border border-slate-200 bg-slate-50 p-4">
+              <div class="mb-3 flex items-center justify-between">
+                <span class="text-sm font-semibold text-slate-700">Câu {{ i + 1 }}</span>
+                @if (questions.length > 1) {
+                  <button type="button" class="text-sm text-red-500 hover:underline" (click)="removeQuestion(i)">Xóa</button>
+                }
+              </div>
+
+              <div class="grid gap-3 sm:grid-cols-2">
+                <div class="sm:col-span-2">
+                  <label class="mb-1 block text-xs font-medium text-slate-600">Nội dung câu hỏi</label>
+                  <textarea formControlName="content" rows="2" class="input-field"></textarea>
+                </div>
+
+                @if (form.controls.quizType.value === 'Listening') {
+                  <div class="sm:col-span-2">
+                    <label class="mb-1 block text-xs font-medium text-slate-600">URL audio / video nghe</label>
+                    <input formControlName="audioUrl" class="input-field" placeholder="https://... (YouTube hoặc file audio)" />
+                  </div>
+                }
+
+                @if (form.controls.quizType.value === 'ReadingWriting') {
+                  <div class="sm:col-span-2">
+                    <label class="mb-1 block text-xs font-medium text-slate-600">Đoạn văn đọc hiểu (tuỳ chọn)</label>
+                    <textarea formControlName="passage" rows="3" class="input-field"></textarea>
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label class="flex items-center gap-2 text-sm text-slate-700">
+                      <input type="checkbox" formControlName="isWriting" class="h-4 w-4 rounded border-slate-300 text-primary-600" />
+                      Câu trả lời viết (không phải trắc nghiệm)
+                    </label>
+                  </div>
+                }
+
+                <div>
+                  <label class="mb-1 block text-xs font-medium text-slate-600">Điểm</label>
+                  <input type="number" formControlName="points" class="input-field" min="1" />
+                </div>
+                <div>
+                  <label class="mb-1 block text-xs font-medium text-slate-600">Thứ tự</label>
+                  <input type="number" formControlName="order" class="input-field" min="1" />
+                </div>
+
+                @if (q.get('isWriting')?.value && form.controls.quizType.value === 'ReadingWriting') {
+                  <div class="sm:col-span-2">
+                    <label class="mb-1 block text-xs font-medium text-slate-600">Đáp án đúng (chữ)</label>
+                    <input formControlName="correctTextAnswer" class="input-field" placeholder="So khớp không phân biệt hoa thường" />
+                  </div>
+                } @else {
+                  <div class="sm:col-span-2" formArrayName="options">
+                    <label class="mb-2 block text-xs font-medium text-slate-600">Lựa chọn (chọn đáp án đúng)</label>
+                    <div class="space-y-2">
+                      @for (opt of optionsOf(i).controls; track $index; let oi = $index) {
+                        <div [formGroupName]="oi" class="flex items-center gap-2">
+                          <input
+                            type="radio"
+                            class="h-4 w-4 text-primary-600"
+                            [name]="'correct-' + i"
+                            [checked]="q.get('correctOptionId')?.value === opt.get('optionId')?.value"
+                            (change)="q.patchValue({ correctOptionId: opt.get('optionId')?.value })" />
+                          <input formControlName="text" class="input-field flex-1" [placeholder]="'Lựa chọn ' + (oi + 1)" />
+                        </div>
+                      }
+                    </div>
+                    <p class="mt-1 text-xs text-slate-400">Chỉ cần điền ít nhất 2 lựa chọn. Radio = đáp án đúng.</p>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+        <a [routerLink]="['/admin/course-quizzes', courseId]" class="btn-secondary w-full text-center sm:w-auto">Hủy</a>
+        <button type="submit" class="btn-primary w-full sm:w-auto" [disabled]="saving()">
+          {{ saving() ? 'Đang lưu...' : (isNew ? 'Tạo bài kiểm tra' : 'Lưu thay đổi') }}
+        </button>
+      </div>
+    </form>
+  }
+</div>
