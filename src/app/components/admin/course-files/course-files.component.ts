@@ -1,10 +1,12 @@
-import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
 import { CourseFileService } from '../../../services/course-file.service';
 import { CourseService } from '../../../services/course.service';
 import { ToastService } from '../../../services/toast.service';
 import { Course, CourseFileItem } from '../../../models';
+import { isOfficeFile, officeViewerUrl } from '../../../utils/office-viewer';
 
 @Component({
   selector: 'app-course-files',
@@ -18,6 +20,7 @@ export class CourseFilesComponent implements OnInit, OnDestroy {
   private readonly courseService = inject(CourseService);
   private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
+  private readonly sanitizer = inject(DomSanitizer);
 
   courses = signal<Course[]>([]);
   selectedCourseId = signal('');
@@ -26,7 +29,16 @@ export class CourseFilesComponent implements OnInit, OnDestroy {
   uploading = signal(false);
   viewFile = signal<CourseFileItem | null>(null);
   viewBlobUrl = signal<string | null>(null);
+  /** Blob URL đã được trust cho <iframe> — Angular chặn chuỗi blob: thô trong resource URL context. */
+  viewSafeUrl = computed<SafeResourceUrl | null>(() => {
+    const url = this.viewBlobUrl();
+    return url ? this.sanitizer.bypassSecurityTrustResourceUrl(url) : null;
+  });
   viewLoading = signal(false);
+  /** Link Office Online Viewer cho file Word/Excel/PowerPoint đang xem. */
+  officeViewUrl = signal<SafeResourceUrl | null>(null);
+  /** Popup xem file đang ở chế độ toàn màn hình. */
+  viewExpanded = signal(false);
 
   ngOnDestroy(): void {
     this.revokeBlobUrl();
@@ -103,6 +115,17 @@ export class CourseFilesComponent implements OnInit, OnDestroy {
   openView(file: CourseFileItem): void {
     this.viewFile.set(file);
     this.revokeBlobUrl();
+    this.officeViewUrl.set(null);
+
+    // Word/Excel/PowerPoint: trình duyệt không tự hiển thị được → nhúng Office Online Viewer
+    if (this.isOffice(file) && file.fileUrl) {
+      this.officeViewUrl.set(
+        this.sanitizer.bypassSecurityTrustResourceUrl(officeViewerUrl(file.fileUrl, file.fileName))
+      );
+      this.viewLoading.set(false);
+      return;
+    }
+
     this.viewLoading.set(true);
 
     this.courseFileService.viewFileBlob(this.selectedCourseId(), file.id).subscribe({
@@ -120,8 +143,18 @@ export class CourseFilesComponent implements OnInit, OnDestroy {
 
   closeView(): void {
     this.revokeBlobUrl();
+    this.officeViewUrl.set(null);
+    this.viewExpanded.set(false);
     this.viewFile.set(null);
     this.viewLoading.set(false);
+  }
+
+  toggleExpand(): void {
+    this.viewExpanded.update(v => !v);
+  }
+
+  isOffice(file: CourseFileItem): boolean {
+    return isOfficeFile(file.fileName);
   }
 
   private revokeBlobUrl(): void {
@@ -161,12 +194,22 @@ export class CourseFilesComponent implements OnInit, OnDestroy {
     });
   }
 
+  /**
+   * Link chia sẻ theo domain đang chạy (localhost, Netlify...) thay vì FrontendUrl cấu hình cứng ở backend.
+   * Dùng document.baseURI để giữ đúng <base href> nếu app deploy dưới thư mục con.
+   */
+  shareLink(file: CourseFileItem): string | null {
+    if (!file.isShared || !file.shareToken) return null;
+    return new URL(`share/file/${file.shareToken}`, document.baseURI).href;
+  }
+
   copyShareLink(file: CourseFileItem): void {
-    if (!file.shareUrl) {
+    const link = this.shareLink(file);
+    if (!link) {
       this.toast.error('File chưa được bật chia sẻ.');
       return;
     }
-    navigator.clipboard.writeText(file.shareUrl).then(() => {
+    navigator.clipboard.writeText(link).then(() => {
       this.toast.success('Đã copy link chia sẻ!');
     }).catch(() => this.toast.error('Không thể copy link.'));
   }

@@ -114,3 +114,49 @@
     @apply flex min-h-dvh items-center justify-center px-3 py-8 sm:px-4 sm:py-12;
   }
 }
+
+/* ── Popup xem file: chế độ phóng to toàn màn hình (nút ⤢ trong modal-header) ── */
+.modal-overlay.modal-overlay-full {
+  padding: 0 !important;
+  align-items: stretch !important;
+}
+
+.modal-panel.modal-panel-full {
+  width: 100vw !important;
+  max-width: none !important;
+  height: 100dvh !important;
+  max-height: none !important;
+  border-radius: 0 !important;
+}
+
+/* Khung xem file chiếm gần hết chiều cao màn hình (trừ header + nút bên dưới) */
+.modal-panel-full .preview-box iframe,
+.modal-panel-full .preview-box video {
+  height: calc(100dvh - 11rem) !important;
+  max-height: none !important;
+}
+
+.modal-panel-full .preview-box img {
+  max-height: calc(100dvh - 11rem) !important;
+}
+
+.modal-expand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.375rem;
+  padding: 0.25rem;
+  color: rgb(148 163 184);
+  transition: color 0.15s, background-color 0.15s;
+}
+
+.modal-expand:hover {
+  color: rgb(51 65 85);
+  background-color: rgb(241 245 249);
+}
+/* ── Popup xem file: rộng hơn modal-panel-lg mặc định (4xl → 6xl) ── */
+@media (min-width: 640px) {
+  .modal-panel.modal-panel-file {
+    max-width: 72rem !important;
+  }
+}

@@ -15,6 +15,9 @@
           <p class="text-sm text-slate-500 mt-1">{{ formatSize(f.fileSizeBytes) }} · {{ f.resourceType }}</p>
         </div>
 
+        @if (officeViewUrl()) {
+          <iframe [src]="officeViewUrl()!" class="h-[50dvh] w-full rounded-lg border border-slate-200 sm:h-[70vh]" [title]="f.fileName"></iframe>
+        } @else {
         @if (viewUrl(); as url) {
           @if (isImage(f)) {
             <img [src]="url" [alt]="f.fileName" class="w-full rounded-lg" />
@@ -28,6 +31,7 @@
               <a [href]="url" target="_blank" rel="noopener" class="btn-primary">Tải / Mở file</a>
             </div>
           }
+        }
         }
       </div>
     }

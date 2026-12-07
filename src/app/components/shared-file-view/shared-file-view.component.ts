@@ -3,6 +3,7 @@ import { ActivatedRoute } from '@angular/router';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { CourseFileService } from '../../services/course-file.service';
 import { SharedFileInfo } from '../../models';
+import { isOfficeFile, officeViewerUrl } from '../../utils/office-viewer';
 
 @Component({
   selector: 'app-shared-file-view',
@@ -19,6 +20,8 @@ export class SharedFileViewComponent implements OnInit, OnDestroy {
   loading = signal(true);
   error = signal('');
   viewUrl = signal<SafeResourceUrl | null>(null);
+  /** Link Office Online Viewer cho file Word/Excel/PowerPoint. */
+  officeViewUrl = signal<SafeResourceUrl | null>(null);
   shareToken = '';
 
   ngOnInit(): void {
@@ -34,6 +37,11 @@ export class SharedFileViewComponent implements OnInit, OnDestroy {
         this.file.set(data);
         const url = this.courseFileService.getSharedViewUrl(this.shareToken);
         this.viewUrl.set(this.sanitizer.bypassSecurityTrustResourceUrl(url));
+        if (isOfficeFile(data.fileName) && data.fileUrl) {
+          this.officeViewUrl.set(
+            this.sanitizer.bypassSecurityTrustResourceUrl(officeViewerUrl(data.fileUrl, data.fileName))
+          );
+        }
         this.loading.set(false);
       },
       error: () => {

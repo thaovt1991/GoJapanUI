@@ -310,6 +310,8 @@ export interface StudentCourseFile {
   contentType: string;
   fileSizeBytes: number;
   uploadedAt: string;
+  /** URL Cloudinary công khai — backend chỉ trả cho file Word/Excel/PowerPoint. */
+  officeFileUrl?: string | null;
 }
 
 // ── Course Progress Tracker ──

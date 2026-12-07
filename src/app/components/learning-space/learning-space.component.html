@@ -281,11 +281,22 @@
 </div>
 
 @if (viewFile(); as file) {
-  <div class="modal-overlay" (click)="closeView()">
-    <div class="modal-panel modal-panel-lg" (click)="$event.stopPropagation()">
+  <div class="modal-overlay" [class.modal-overlay-full]="viewExpanded()" (click)="closeView()">
+    <div class="modal-panel modal-panel-lg modal-panel-file" [class.modal-panel-full]="viewExpanded()" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <h2 class="truncate pr-4 text-base font-bold text-slate-900 sm:text-lg">{{ file.fileName }}</h2>
-        <button type="button" class="modal-close" (click)="closeView()">&times;</button>
+        <div class="flex shrink-0 items-center gap-2">
+          <button type="button" class="modal-expand" (click)="toggleExpand()"
+                  [title]="viewExpanded() ? 'Thu nhỏ' : 'Phóng to toàn màn hình'"
+                  [attr.aria-label]="viewExpanded() ? 'Thu nhỏ' : 'Phóng to toàn màn hình'">
+            @if (viewExpanded()) {
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
+            } @else {
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+            }
+          </button>
+          <button type="button" class="modal-close" (click)="closeView()">&times;</button>
+        </div>
       </div>
       <div class="modal-body space-y-4">
         <div class="preview-box">
@@ -293,13 +304,15 @@
             <div class="flex justify-center py-12">
               <div class="spinner"></div>
             </div>
+          } @else if (officeViewUrl()) {
+            <iframe [src]="officeViewUrl()!" class="h-[60dvh] w-full rounded-lg border border-slate-200 sm:h-[70vh]" [title]="file.fileName"></iframe>
           } @else if (viewBlobUrl()) {
             @if (isImage(file)) {
-              <img [src]="viewBlobUrl()!" [alt]="file.fileName" class="mx-auto max-h-[50dvh] w-full rounded-lg object-contain sm:max-h-[28rem]" />
+              <img [src]="viewBlobUrl()!" [alt]="file.fileName" class="mx-auto max-h-[60dvh] w-full rounded-lg object-contain sm:max-h-[70vh]" />
             } @else if (isVideo(file)) {
-              <video [src]="viewBlobUrl()!" controls class="w-full max-h-[50dvh] rounded-lg sm:max-h-[28rem]"></video>
+              <video [src]="viewBlobUrl()!" controls class="w-full max-h-[60dvh] rounded-lg sm:max-h-[70vh]"></video>
             } @else if (isPdf(file)) {
-              <iframe [src]="viewBlobUrl()!" class="h-[50dvh] w-full rounded-lg border border-slate-200 sm:h-[28rem]" [title]="file.fileName"></iframe>
+              <iframe [src]="viewSafeUrl()!" class="h-[60dvh] w-full rounded-lg border border-slate-200 sm:h-[70vh]" [title]="file.fileName"></iframe>
             } @else {
               <div class="flex flex-col items-center gap-3 py-8">
                 <span class="text-5xl">📄</span>

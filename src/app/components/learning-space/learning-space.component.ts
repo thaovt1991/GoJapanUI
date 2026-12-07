@@ -11,6 +11,7 @@ import { UserService } from '../../services/user.service';
 import { AuthService } from '../../services/auth.service';
 import { ToastService } from '../../services/toast.service';
 import { LearningProgress, Lesson, QuizAttemptHistoryItem, QuizSummaryStudent, QuizTypeLabels, StudentCourseFile } from '../../models';
+import { isOfficeFile, officeViewerUrl } from '../../utils/office-viewer';
 
 type LearningTab = 'lessons' | 'files' | 'quizzes';
 type QuizPanel = 'list' | 'history';
@@ -53,7 +54,16 @@ export class LearningSpaceComponent implements OnInit, OnDestroy {
 
   viewFile = signal<StudentCourseFile | null>(null);
   viewBlobUrl = signal<string | null>(null);
+  /** Blob URL đã được trust cho <iframe> — Angular chặn chuỗi blob: thô trong resource URL context. */
+  viewSafeUrl = computed<SafeResourceUrl | null>(() => {
+    const url = this.viewBlobUrl();
+    return url ? this.sanitizer.bypassSecurityTrustResourceUrl(url) : null;
+  });
   viewLoading = signal(false);
+  /** Link Office Online Viewer cho file Word/Excel/PowerPoint đang xem. */
+  officeViewUrl = signal<SafeResourceUrl | null>(null);
+  /** Popup xem file đang ở chế độ toàn màn hình. */
+  viewExpanded = signal(false);
 
   courseId = '';
 
@@ -283,6 +293,17 @@ export class LearningSpaceComponent implements OnInit, OnDestroy {
   openView(file: StudentCourseFile): void {
     this.viewFile.set(file);
     this.revokeBlobUrl();
+    this.officeViewUrl.set(null);
+
+    // Word/Excel/PowerPoint: trình duyệt không tự hiển thị được → nhúng Office Online Viewer
+    if (this.isOffice(file) && file.officeFileUrl) {
+      this.officeViewUrl.set(
+        this.sanitizer.bypassSecurityTrustResourceUrl(officeViewerUrl(file.officeFileUrl, file.fileName))
+      );
+      this.viewLoading.set(false);
+      return;
+    }
+
     this.viewLoading.set(true);
 
     this.courseFileService.viewStudentSharedFileBlob(this.courseId, file.id).subscribe({
@@ -315,8 +336,18 @@ export class LearningSpaceComponent implements OnInit, OnDestroy {
 
   closeView(): void {
     this.revokeBlobUrl();
+    this.officeViewUrl.set(null);
+    this.viewExpanded.set(false);
     this.viewFile.set(null);
     this.viewLoading.set(false);
+  }
+
+  toggleExpand(): void {
+    this.viewExpanded.update(v => !v);
+  }
+
+  isOffice(file: StudentCourseFile): boolean {
+    return isOfficeFile(file.fileName);
   }
 
   private revokeBlobUrl(): void {
