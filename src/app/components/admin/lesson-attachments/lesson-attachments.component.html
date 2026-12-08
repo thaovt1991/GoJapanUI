@@ -1,0 +1,50 @@
+<div class="rounded-lg border border-slate-200 bg-white p-3">
+  <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+    <span class="text-xs font-medium text-slate-600">📎 Tệp đính kèm (ảnh, video, tài liệu)</span>
+    <label class="btn-secondary cursor-pointer !px-3 !py-1.5 text-xs">
+      📤 Tải lên
+      <input type="file" class="hidden" multiple (change)="onFilesSelected($event)" />
+    </label>
+  </div>
+
+  @for (u of uploading(); track u.id) {
+    <div class="mb-2 rounded border border-slate-200 px-2 py-1.5">
+      <div class="flex justify-between gap-2 text-xs text-slate-700">
+        <span class="truncate">{{ u.fileName }}</span>
+        <span class="shrink-0">{{ u.progress < 100 ? u.progress + '%' : 'Đang xử lý...' }}</span>
+      </div>
+      <div class="mt-1 h-1 overflow-hidden rounded bg-slate-100">
+        <div class="h-full bg-primary-500 transition-all" [style.width.%]="u.progress"></div>
+      </div>
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="flex justify-center py-3"><div class="spinner"></div></div>
+  } @else if (files().length === 0 && uploading().length === 0) {
+    <p class="py-2 text-xs text-slate-400">Chưa có file nào. Tối đa 100 MB / file.</p>
+  } @else {
+    <ul class="grid gap-2 sm:grid-cols-2">
+      @for (f of files(); track f.id) {
+        <li class="flex items-center gap-2 rounded border border-slate-200 p-2">
+          @if (f.resourceType === 'image' && f.mediaUrl) {
+            <img [src]="f.mediaUrl" [alt]="f.fileName" class="h-10 w-10 shrink-0 rounded object-cover" loading="lazy" />
+          } @else {
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-slate-100 text-xl">{{ icon(f) }}</span>
+          }
+          <div class="min-w-0 flex-1">
+            <p class="truncate text-xs font-medium text-slate-800" [title]="f.fileName">{{ f.fileName }}</p>
+            <p class="text-[11px] text-slate-400">{{ formatSize(f.fileSizeBytes) }}</p>
+          </div>
+          <button
+            type="button"
+            class="shrink-0 text-xs text-red-500 hover:underline disabled:opacity-50"
+            [disabled]="deletingId() === f.id"
+            (click)="remove(f)">
+            {{ deletingId() === f.id ? 'Đang xóa...' : 'Xóa' }}
+          </button>
+        </li>
+      }
+    </ul>
+  }
+</div>

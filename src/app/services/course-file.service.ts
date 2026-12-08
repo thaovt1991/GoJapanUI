@@ -1,8 +1,8 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpEvent } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { CourseFileItem, SharedFileInfo, StudentCourseFile } from '../models';
+import { CourseFileItem, FileObjectTypes, LessonFile, SharedFileInfo, StudentCourseFile } from '../models';
 
 @Injectable({ providedIn: 'root' })
 export class CourseFileService {
@@ -83,5 +83,37 @@ export class CourseFileService {
       `${this.baseUrl}/courses/${courseId}/shared-files/${fileId}/download`,
       { responseType: 'blob' }
     );
+  }
+
+  // ── File đính kèm bài học (Admin + học viên đã đăng ký) ──
+
+  getLessonFiles(courseId: string, lessonId: string): Observable<LessonFile[]> {
+    return this.http.get<LessonFile[]>(`${this.baseUrl}/courses/${courseId}/lessons/${lessonId}/files`);
+  }
+
+  viewLessonFileBlob(courseId: string, lessonId: string, fileId: string): Observable<Blob> {
+    return this.http.get(
+      `${this.baseUrl}/courses/${courseId}/lessons/${lessonId}/files/${fileId}/view`,
+      { responseType: 'blob' }
+    );
+  }
+
+  downloadLessonFile(courseId: string, lessonId: string, fileId: string): Observable<Blob> {
+    return this.http.get(
+      `${this.baseUrl}/courses/${courseId}/lessons/${lessonId}/files/${fileId}/download`,
+      { responseType: 'blob' }
+    );
+  }
+
+  /** Admin upload file gắn vào bài học — trả HttpEvent để hiển thị tiến độ. */
+  uploadLessonFile(courseId: string, lessonId: string, file: File): Observable<HttpEvent<CourseFileItem>> {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('objectId', lessonId);
+    formData.append('objectType', FileObjectTypes.Lesson);
+    return this.http.post<CourseFileItem>(`${this.baseUrl}/admin/courses/${courseId}/files`, formData, {
+      reportProgress: true,
+      observe: 'events'
+    });
   }
 }

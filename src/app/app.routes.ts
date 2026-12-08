@@ -1,8 +1,15 @@
+import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
+import { AuthService } from './services/auth.service';
 import { authGuard, roleGuard } from './guards/auth.guard';
 
 export const routes: Routes = [
-  { path: '', redirectTo: 'courses', pathMatch: 'full' },
+  {
+    path: '',
+    pathMatch: 'full',
+    // Admin mặc định vào Quản lý học viên, còn lại vào danh sách khóa học
+    redirectTo: () => (inject(AuthService).isAdmin() ? 'admin/students' : 'courses')
+  },
   {
     path: 'login',
     loadComponent: () => import('./components/login/login.component').then(m => m.LoginComponent)

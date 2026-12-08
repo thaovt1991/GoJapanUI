@@ -39,10 +39,12 @@
         </a>
       }
       @if (auth.isAdmin()) {
-        <a routerLink="/admin/create-course" class="sidebar-link" [class.sidebar-link-active]="isActive('admin-create')" (click)="closeMenu()" [attr.title]="layout.sidebarCollapsed() ? 'Tạo khóa học' : null">
-          <span class="sidebar-icon" aria-hidden="true">➕</span>
-          <span class="sidebar-label">Tạo khóa học</span>
-        </a>
+        @if (showCreateCourseMenu) {
+          <a routerLink="/admin/create-course" class="sidebar-link" [class.sidebar-link-active]="isActive('admin-create')" (click)="closeMenu()" [attr.title]="layout.sidebarCollapsed() ? 'Tạo khóa học' : null">
+            <span class="sidebar-icon" aria-hidden="true">➕</span>
+            <span class="sidebar-label">Tạo khóa học</span>
+          </a>
+        }
         <a routerLink="/admin/students" class="sidebar-link" [class.sidebar-link-active]="isActive('admin-students')" (click)="closeMenu()" [attr.title]="layout.sidebarCollapsed() ? 'Quản lý học viên' : null">
           <span class="sidebar-icon" aria-hidden="true">👥</span>
           <span class="sidebar-label">Quản lý học viên</span>

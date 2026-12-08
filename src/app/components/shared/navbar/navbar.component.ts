@@ -32,6 +32,8 @@ export class NavbarComponent {
   readonly theme = inject(ThemeService);
   readonly layout = inject(LayoutService);
   readonly backgroundPresets = BACKGROUND_PRESETS;
+  /** Ẩn mục "Tạo khóa học" trên sidebar (đã có nút ở trang Khóa học). Đổi thành true để hiện lại. */
+  readonly showCreateCourseMenu = false;
 
   readonly currentPath = signal(this.router.url.split('?')[0]);
   readonly menuOpen = signal(false);
@@ -160,7 +162,9 @@ export class NavbarComponent {
         return path === '/courses'
           || path.startsWith('/course-overview')
           || path.startsWith('/learning-space')
-          || path.startsWith('/quiz');
+          || path.startsWith('/quiz')
+          // Khi ẩn menu Tạo khóa học thì các trang tạo/sửa khóa học tô sáng mục Khóa học
+          || (!this.showCreateCourseMenu && this.isActive('admin-create'));
       case 'dashboard':
         return path === '/dashboard';
       case 'speaking':

@@ -6,12 +6,13 @@ import { ToastService } from '../../../services/toast.service';
 import { ConfirmDialogService } from '../../../services/confirm-dialog.service';
 import { Lesson } from '../../../models';
 import { CourseImagePickerComponent } from '../../shared/course-image-picker/course-image-picker.component';
+import { LessonAttachmentsComponent } from '../lesson-attachments/lesson-attachments.component';
 import { discountPercent, normalizeSalePrice, salePriceLowerThanPrice } from '../../../utils/course-price';
 
 @Component({
   selector: 'app-edit-course',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, CourseImagePickerComponent],
+  imports: [ReactiveFormsModule, RouterLink, CourseImagePickerComponent, LessonAttachmentsComponent],
   templateUrl: './edit-course.component.html',
   styleUrls: ['./edit-course.component.css']
 })
@@ -100,15 +101,27 @@ export class EditCourseComponent implements OnInit {
     });
   }
 
-  addLesson(): void {
+  /** Thêm bài học; focus = true thì cuộn tới bài mới và đặt con trỏ vào ô Tiêu đề */
+  addLesson(focus = false): void {
     this.lessons.push(this.createLessonGroup({ order: this.lessons.length + 1 }));
+    if (focus) this.focusLesson(this.lessons.length - 1);
+  }
+
+  private focusLesson(index: number): void {
+    // Chờ Angular render khung bài học mới rồi mới cuộn tới
+    setTimeout(() => {
+      const el = document.getElementById(`lesson-${index}`);
+      if (!el) return;
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.querySelector<HTMLInputElement>('input[formControlName="title"]')?.focus({ preventScroll: true });
+    });
   }
 
   async removeLesson(index: number): Promise<void> {
     const title = String(this.lessons.at(index).get('title')?.value ?? '').trim();
     const ok = await this.confirmDialog.confirm({
       title: 'Xóa bài học',
-      message: `Xóa bài học ${title ? `"${title}"` : `số ${index + 1}`} khỏi khóa học? Thay đổi có hiệu lực khi bạn lưu khóa học.`
+      message: `Xóa bài học ${title ? `"${title}"` : `số ${index + 1}`} khỏi khóa học? Ảnh, video và tài liệu đính kèm của bài cũng sẽ bị xóa vĩnh viễn. Thay đổi có hiệu lực khi bạn lưu khóa học.`
     });
     if (!ok) return;
     this.lessons.removeAt(index);

@@ -327,6 +327,21 @@ export interface StudentCourseFile {
   officeFileUrl?: string | null;
 }
 
+/** File đính kèm bài học — Admin và học viên đã đăng ký đều xem được. */
+export interface LessonFile {
+  id: string;
+  lessonId: string;
+  fileName: string;
+  resourceType: string;
+  contentType: string;
+  fileSizeBytes: number;
+  uploadedAt: string;
+  /** URL Cloudinary trực tiếp — chỉ có với ảnh/video. */
+  mediaUrl?: string | null;
+  /** URL Cloudinary công khai — chỉ có với file Word/Excel/PowerPoint. */
+  officeFileUrl?: string | null;
+}
+
 // ── Course Progress Tracker ──
 
 export interface LearningProgress {

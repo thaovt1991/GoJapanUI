@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, OnDestroy, OnInit, signal, untracked } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
@@ -10,11 +10,17 @@ import { QuizService } from '../../services/quiz.service';
 import { UserService } from '../../services/user.service';
 import { AuthService } from '../../services/auth.service';
 import { ToastService } from '../../services/toast.service';
-import { CourseDetail, LearningProgress, Lesson, QuizAttemptHistoryItem, QuizSummaryStudent, QuizTypeLabels, StudentCourseFile } from '../../models';
+import { CourseDetail, LearningProgress, Lesson, LessonFile, QuizAttemptHistoryItem, QuizSummaryStudent, QuizTypeLabels, StudentCourseFile } from '../../models';
 import { isOfficeFile, officeViewerUrl } from '../../utils/office-viewer';
 
 type LearningTab = 'lessons' | 'files' | 'quizzes';
 type QuizPanel = 'list' | 'history';
+
+/** File xem được trong popup: file chia sẻ của khóa, hoặc file đính kèm bài học (có lessonId). */
+type ViewableFile = Pick<StudentCourseFile, 'id' | 'fileName' | 'resourceType' | 'contentType'> & {
+  officeFileUrl?: string | null;
+  lessonId?: string;
+};
 
 @Component({
   selector: 'app-learning-space',
@@ -64,7 +70,7 @@ export class LearningSpaceComponent implements OnInit, OnDestroy {
   forbidden = signal(false);
   activeTab = signal<LearningTab>('lessons');
 
-  viewFile = signal<StudentCourseFile | null>(null);
+  viewFile = signal<ViewableFile | null>(null);
   viewBlobUrl = signal<string | null>(null);
   /** Blob URL đã được trust cho <iframe> — Angular chặn chuỗi blob: thô trong resource URL context. */
   viewSafeUrl = computed<SafeResourceUrl | null>(() => {
@@ -80,6 +86,29 @@ export class LearningSpaceComponent implements OnInit, OnDestroy {
   courseId = '';
 
   selectedLesson = () => this.lessons()[this.selectedIndex()] ?? null;
+
+  // ── File đính kèm bài học (ảnh / video / tài liệu), cache theo lessonId ──
+  readonly lessonFiles = signal<Record<string, LessonFile[]>>({});
+  readonly lessonFilesLoading = signal(false);
+  private readonly lessonFilesRequested = new Set<string>();
+  readonly currentLessonFiles = computed(() => {
+    const lesson = this.selectedLesson();
+    return lesson ? this.lessonFiles()[lesson.lessonId] ?? [] : [];
+  });
+  readonly currentLessonImages = computed(() => this.currentLessonFiles().filter(f => f.resourceType === 'image' && f.mediaUrl));
+  readonly currentLessonVideos = computed(() => this.currentLessonFiles().filter(f => f.resourceType === 'video' && f.mediaUrl));
+  readonly currentLessonDocs = computed(() => this.currentLessonFiles().filter(f => !f.mediaUrl));
+  /** Ảnh đang phóng to (index trong currentLessonImages). */
+  readonly lightboxIndex = signal<number | null>(null);
+  readonly lightboxImage = computed(() => {
+    const i = this.lightboxIndex();
+    return i === null ? null : this.currentLessonImages()[i] ?? null;
+  });
+
+  private readonly loadLessonFilesEffect = effect(() => {
+    const lesson = this.selectedLesson();
+    if (lesson) untracked(() => this.loadLessonFiles(lesson.lessonId));
+  });
 
   readonly hideLessonSidebar = computed(() => this.isMobile() && this.mobileShowLesson());
   readonly hideLessonContent = computed(() => this.isMobile() && !this.mobileShowLesson());
@@ -308,7 +337,48 @@ export class LearningSpaceComponent implements OnInit, OnDestroy {
     return this.sanitizer.bypassSecurityTrustResourceUrl(embedUrl);
   }
 
-  openView(file: StudentCourseFile): void {
+  private loadLessonFiles(lessonId: string): void {
+    if (!this.courseId || this.lessonFilesRequested.has(lessonId)) return;
+    this.lessonFilesRequested.add(lessonId);
+    this.lessonFilesLoading.set(true);
+
+    this.courseFileService.getLessonFiles(this.courseId, lessonId).subscribe({
+      next: files => {
+        this.lessonFiles.update(map => ({ ...map, [lessonId]: files }));
+        this.lessonFilesLoading.set(false);
+      },
+      error: () => {
+        this.lessonFilesRequested.delete(lessonId);
+        this.lessonFilesLoading.set(false);
+      }
+    });
+  }
+
+  openLessonFile(file: LessonFile): void {
+    this.openView(file);
+  }
+
+  downloadLessonFile(file: LessonFile): void {
+    this.downloadFile(file);
+  }
+
+  openLightbox(index: number): void {
+    this.lightboxIndex.set(index);
+  }
+
+  closeLightbox(): void {
+    this.lightboxIndex.set(null);
+  }
+
+  stepLightbox(delta: number, event: Event): void {
+    event.stopPropagation();
+    const count = this.currentLessonImages().length;
+    const i = this.lightboxIndex();
+    if (i === null || count === 0) return;
+    this.lightboxIndex.set((i + delta + count) % count);
+  }
+
+  openView(file: ViewableFile): void {
     this.viewFile.set(file);
     this.revokeBlobUrl();
     this.officeViewUrl.set(null);
@@ -324,7 +394,11 @@ export class LearningSpaceComponent implements OnInit, OnDestroy {
 
     this.viewLoading.set(true);
 
-    this.courseFileService.viewStudentSharedFileBlob(this.courseId, file.id).subscribe({
+    const blob$ = file.lessonId
+      ? this.courseFileService.viewLessonFileBlob(this.courseId, file.lessonId, file.id)
+      : this.courseFileService.viewStudentSharedFileBlob(this.courseId, file.id);
+
+    blob$.subscribe({
       next: (blob) => {
         this.viewBlobUrl.set(URL.createObjectURL(blob));
         this.viewLoading.set(false);
@@ -337,8 +411,12 @@ export class LearningSpaceComponent implements OnInit, OnDestroy {
     });
   }
 
-  downloadFile(file: StudentCourseFile): void {
-    this.courseFileService.downloadStudentSharedFile(this.courseId, file.id).subscribe({
+  downloadFile(file: ViewableFile): void {
+    const blob$ = file.lessonId
+      ? this.courseFileService.downloadLessonFile(this.courseId, file.lessonId, file.id)
+      : this.courseFileService.downloadStudentSharedFile(this.courseId, file.id);
+
+    blob$.subscribe({
       next: (blob) => {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -369,7 +447,7 @@ export class LearningSpaceComponent implements OnInit, OnDestroy {
     this.filePage.set(page);
   }
 
-  isOffice(file: StudentCourseFile): boolean {
+  isOffice(file: ViewableFile): boolean {
     return isOfficeFile(file.fileName);
   }
 
@@ -377,6 +455,16 @@ export class LearningSpaceComponent implements OnInit, OnDestroy {
     const url = this.viewBlobUrl();
     if (url) URL.revokeObjectURL(url);
     this.viewBlobUrl.set(null);
+  }
+
+  docIcon(fileName: string): string {
+    const name = fileName.toLowerCase();
+    if (name.endsWith('.pdf')) return '📕';
+    if (/\.(docx?|txt)$/.test(name)) return '📘';
+    if (/\.(xlsx?|csv)$/.test(name)) return '📗';
+    if (/\.pptx?$/.test(name)) return '📙';
+    if (/\.(mp3|wav|m4a|ogg)$/.test(name)) return '🎧';
+    return '📄';
   }
 
   formatSize(bytes: number): string {
@@ -391,15 +479,15 @@ export class LearningSpaceComponent implements OnInit, OnDestroy {
     return '📄';
   }
 
-  isPdf(file: StudentCourseFile): boolean {
+  isPdf(file: ViewableFile): boolean {
     return file.fileName.toLowerCase().endsWith('.pdf') || file.contentType === 'application/pdf';
   }
 
-  isImage(file: StudentCourseFile): boolean {
+  isImage(file: ViewableFile): boolean {
     return file.resourceType === 'image' || file.contentType.startsWith('image/');
   }
 
-  isVideo(file: StudentCourseFile): boolean {
+  isVideo(file: ViewableFile): boolean {
     return file.resourceType === 'video' || file.contentType.startsWith('video/');
   }
 }

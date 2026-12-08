@@ -113,6 +113,60 @@
               }
             </div>
 
+            @if (currentLessonFiles().length > 0) {
+              <div class="mt-6 space-y-6 sm:mt-8">
+                @if (currentLessonVideos().length > 0) {
+                  <section class="space-y-3">
+                    <h2 class="text-base font-semibold text-slate-900">🎬 Video</h2>
+                    @for (v of currentLessonVideos(); track v.id) {
+                      <div>
+                        <video [src]="v.mediaUrl!" controls preload="metadata" class="aspect-video w-full rounded-xl bg-black"></video>
+                        <p class="mt-1 truncate text-xs text-slate-500">{{ v.fileName }}</p>
+                      </div>
+                    }
+                  </section>
+                }
+
+                @if (currentLessonImages().length > 0) {
+                  <section>
+                    <h2 class="mb-3 text-base font-semibold text-slate-900">🖼️ Hình ảnh</h2>
+                    <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                      @for (img of currentLessonImages(); track img.id; let i = $index) {
+                        <button type="button" class="aspect-square overflow-hidden rounded-lg bg-slate-100" (click)="openLightbox(i)">
+                          <img [src]="img.mediaUrl!" [alt]="img.fileName" class="h-full w-full object-cover transition hover:scale-105" loading="lazy" />
+                        </button>
+                      }
+                    </div>
+                  </section>
+                }
+
+                @if (currentLessonDocs().length > 0) {
+                  <section>
+                    <h2 class="mb-3 text-base font-semibold text-slate-900">📎 Tài liệu đính kèm</h2>
+                    <ul class="divide-y divide-slate-100 rounded-lg border border-slate-200">
+                      @for (doc of currentLessonDocs(); track doc.id) {
+                        <li class="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between">
+                          <div class="flex min-w-0 items-center gap-3">
+                            <span class="shrink-0 text-2xl">{{ docIcon(doc.fileName) }}</span>
+                            <div class="min-w-0">
+                              <p class="truncate text-sm font-medium text-slate-800">{{ doc.fileName }}</p>
+                              <p class="text-xs text-slate-500">{{ formatSize(doc.fileSizeBytes) }}</p>
+                            </div>
+                          </div>
+                          <div class="flex shrink-0 gap-2">
+                            <button type="button" class="btn-secondary flex-1 !py-1.5 !px-3 text-sm sm:flex-none" (click)="openLessonFile(doc)">Xem</button>
+                            <button type="button" class="btn-primary flex-1 !py-1.5 !px-3 text-sm sm:flex-none" (click)="downloadLessonFile(doc)">Tải xuống</button>
+                          </div>
+                        </li>
+                      }
+                    </ul>
+                  </section>
+                }
+              </div>
+            } @else if (lessonFilesLoading()) {
+              <div class="mt-6 flex justify-center"><div class="spinner"></div></div>
+            }
+
             @if (auth.isStudent()) {
               <div class="mt-6 border-t border-slate-100 pt-6 sm:mt-8">
                 @if (isLessonCompleted(lesson.lessonId)) {
@@ -360,5 +414,16 @@
         </div>
       </div>
     </div>
+  </div>
+}
+
+@if (lightboxImage(); as img) {
+  <div class="fixed inset-0 z-[110] flex items-center justify-center bg-black/85 p-4" (click)="closeLightbox()">
+    <button type="button" class="absolute right-4 top-4 text-3xl leading-none text-white/80 hover:text-white" aria-label="Đóng" (click)="closeLightbox()">×</button>
+    @if (currentLessonImages().length > 1) {
+      <button type="button" class="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-white/10 px-3 py-2 text-2xl text-white hover:bg-white/20 sm:left-6" aria-label="Ảnh trước" (click)="stepLightbox(-1, $event)">‹</button>
+      <button type="button" class="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-white/10 px-3 py-2 text-2xl text-white hover:bg-white/20 sm:right-6" aria-label="Ảnh sau" (click)="stepLightbox(1, $event)">›</button>
+    }
+    <img [src]="img.mediaUrl!" [alt]="img.fileName" class="max-h-[90vh] max-w-full rounded-lg object-contain" (click)="$event.stopPropagation()" />
   </div>
 }

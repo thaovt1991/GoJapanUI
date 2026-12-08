@@ -50,7 +50,7 @@ export class LoginComponent implements OnInit {
     this.auth.login(username, password).subscribe({
       next: (res) => {
         this.toast.success('Đăng nhập thành công!');
-        this.router.navigate([res.role === 'Admin' ? '/admin/create-course' : '/courses']);
+        this.router.navigate([res.role === 'Admin' ? '/admin/students' : '/courses']);
       },
       error: (err) => {
         const msg = err.error?.message ?? err.message ?? 'Đăng nhập thất bại.';

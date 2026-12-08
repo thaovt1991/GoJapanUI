@@ -53,12 +53,12 @@
     <div class="card">
       <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h2 class="text-lg font-semibold text-slate-900">Danh sách bài học</h2>
-        <button type="button" class="btn-secondary w-full !py-2 !px-3 sm:w-auto" (click)="addLesson()">+ Thêm bài học</button>
+        <button type="button" class="btn-secondary w-full !py-2 !px-3 sm:w-auto" (click)="addLesson(true)">+ Thêm bài học</button>
       </div>
 
       <div formArrayName="lessons" class="space-y-4">
-        @for (lesson of lessons.controls; track $index; let i = $index) {
-          <div [formGroupName]="i" class="rounded-lg border border-slate-200 bg-slate-50 p-4">
+        @for (lesson of lessons.controls; track lesson; let i = $index) {
+          <div [formGroupName]="i" [id]="'lesson-' + i" class="scroll-mt-24 rounded-lg border border-slate-200 bg-slate-50 p-4">
             <div class="mb-3 flex items-center justify-between">
               <span class="text-sm font-semibold text-slate-700">Bài học #{{ i + 1 }}</span>
               @if (lessons.length > 1) {
@@ -79,16 +79,62 @@
                 <textarea formControlName="content" rows="4" class="input-field" placeholder="Dán link YouTube để tạo bài học video, hoặc nhập nội dung văn bản..."></textarea>
                 <p class="mt-1 text-xs text-slate-400">Học viên sẽ xem video nhúng nếu nội dung là link YouTube/Vimeo.</p>
               </div>
+              <div class="sm:col-span-2">
+                <div class="rounded-lg border border-slate-200 bg-white p-3">
+                  <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs font-medium text-slate-600">📎 Tệp đính kèm (ảnh, video, tài liệu)</span>
+                    <label class="btn-secondary cursor-pointer !px-3 !py-1.5 text-xs" [class.pointer-events-none]="loading" [class.opacity-50]="loading">
+                      📎 Chọn file
+                      <input type="file" class="hidden" multiple [disabled]="loading" (change)="onLessonFilesSelected(lesson, $event)" />
+                    </label>
+                  </div>
+                  @if (filesOf(lesson).length === 0) {
+                    <p class="py-1 text-xs text-slate-400">Chưa chọn file. File sẽ được tải lên khi bấm "Tạo khóa học". Tối đa 100 MB / file.</p>
+                  } @else {
+                    <ul class="grid gap-2 sm:grid-cols-2">
+                      @for (p of filesOf(lesson); track p.id) {
+                        <li class="flex items-center gap-2 rounded border border-slate-200 p-2">
+                          @if (p.previewUrl) {
+                            <img [src]="p.previewUrl" [alt]="p.file.name" class="h-10 w-10 shrink-0 rounded object-cover" />
+                          } @else {
+                            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-slate-100 text-xl">{{ fileIcon(p.file) }}</span>
+                          }
+                          <div class="min-w-0 flex-1">
+                            <p class="truncate text-xs font-medium text-slate-800" [title]="p.file.name">{{ p.file.name }}</p>
+                            <p class="text-[11px] text-slate-400">{{ formatSize(p.file.size) }} · chờ tải lên</p>
+                          </div>
+                          <button type="button" class="shrink-0 text-xs text-red-500 hover:underline disabled:opacity-50" [disabled]="loading" (click)="removePendingFile(lesson, p)">Bỏ</button>
+                        </li>
+                      }
+                    </ul>
+                  }
+                </div>
+              </div>
             </div>
           </div>
         }
       </div>
+
+      <button type="button" class="mt-4 w-full rounded-lg border-2 border-dashed border-slate-300 py-3 text-sm font-medium text-slate-600 transition hover:border-primary-400 hover:bg-primary-50 hover:text-primary-700" (click)="addLesson(true)">+ Thêm bài học</button>
     </div>
 
+    @if (uploadState(); as u) {
+      <div class="card !py-3">
+        <div class="flex justify-between gap-3 text-sm text-slate-700">
+          <span class="truncate">Đang tải file {{ u.current }}/{{ u.total }}: {{ u.fileName }}</span>
+          <span class="shrink-0">{{ u.percent < 100 ? u.percent + '%' : 'Đang xử lý...' }}</span>
+        </div>
+        <div class="mt-2 h-2 overflow-hidden rounded bg-slate-100">
+          <div class="h-full bg-primary-500 transition-all" [style.width.%]="u.percent"></div>
+        </div>
+        <p class="mt-2 text-xs text-slate-500">Vui lòng không đóng trang cho đến khi tải xong.</p>
+      </div>
+    }
+
     <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-      <button type="button" class="btn-secondary w-full sm:w-auto" (click)="router.navigate(['/courses'])">Hủy</button>
+      <button type="button" class="btn-secondary w-full sm:w-auto" [disabled]="loading" (click)="router.navigate(['/courses'])">Hủy</button>
       <button type="submit" class="btn-primary w-full sm:w-auto" [disabled]="form.invalid || loading">
-        {{ loading ? 'Đang tạo...' : 'Tạo khóa học' }}
+        {{ uploadState() ? 'Đang tải file ' + uploadState()!.current + '/' + uploadState()!.total + '...' : (loading ? 'Đang tạo...' : 'Tạo khóa học') }}
       </button>
     </div>
   </form>

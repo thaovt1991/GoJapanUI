@@ -72,12 +72,12 @@
       <div class="card">
         <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <h2 class="text-lg font-semibold text-slate-900">Danh sách bài học</h2>
-          <button type="button" class="btn-secondary w-full !py-2 !px-3 sm:w-auto" (click)="addLesson()">+ Thêm bài học</button>
+          <button type="button" class="btn-secondary w-full !py-2 !px-3 sm:w-auto" (click)="addLesson(true)">+ Thêm bài học</button>
         </div>
 
         <div formArrayName="lessons" class="space-y-4">
-          @for (lesson of lessons.controls; track $index; let i = $index) {
-            <div [formGroupName]="i" class="rounded-lg border border-slate-200 bg-slate-50 p-4">
+          @for (lesson of lessons.controls; track lesson; let i = $index) {
+            <div [formGroupName]="i" [id]="'lesson-' + i" class="scroll-mt-24 rounded-lg border border-slate-200 bg-slate-50 p-4">
               <input type="hidden" formControlName="lessonId" />
               <div class="mb-3 flex items-center justify-between">
                 <span class="text-sm font-semibold text-slate-700">Bài học #{{ i + 1 }}</span>
@@ -99,10 +99,24 @@
                   <textarea formControlName="content" rows="4" class="input-field" placeholder="Dán link YouTube để tạo bài học video, hoặc nhập nội dung văn bản..."></textarea>
                   <p class="mt-1 text-xs text-slate-400">Học viên sẽ xem video nhúng nếu nội dung là link YouTube/Vimeo.</p>
                 </div>
+                <div class="sm:col-span-2">
+                  @if (lesson.get('lessonId')?.value; as lessonId) {
+                    <app-lesson-attachments
+                      [courseId]="courseId"
+                      [lessonId]="lessonId"
+                      [lessonTitle]="lesson.get('title')?.value ?? ''" />
+                  } @else {
+                    <p class="rounded-lg border border-dashed border-slate-300 bg-white px-3 py-2 text-xs text-slate-500">
+                      📎 Lưu khóa học trước để đính kèm ảnh, video hoặc tài liệu cho bài học này.
+                    </p>
+                  }
+                </div>
               </div>
             </div>
           }
         </div>
+
+        <button type="button" class="mt-4 w-full rounded-lg border-2 border-dashed border-slate-300 py-3 text-sm font-medium text-slate-600 transition hover:border-primary-400 hover:bg-primary-50 hover:text-primary-700" (click)="addLesson(true)">+ Thêm bài học</button>
       </div>
 
       <div class="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
