@@ -1,6 +1,7 @@
 import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
+import { CoursePriceComponent } from '../shared/course-price/course-price.component';
 import { forkJoin, Subscription } from 'rxjs';
 import { CourseService } from '../../services/course.service';
 import { ProgressService } from '../../services/progress.service';
@@ -13,7 +14,7 @@ import { Course, CourseDetail, LearningProgress, StudentNotification } from '../
 @Component({
   selector: 'app-course-list',
   standalone: true,
-  imports: [RouterLink, CurrencyPipe],
+  imports: [RouterLink, CoursePriceComponent],
   templateUrl: './course-list.component.html',
   styleUrls: ['./course-list.component.css']
 })

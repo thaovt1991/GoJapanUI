@@ -20,11 +20,15 @@
   } @else {
     <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
       @for (course of courses(); track course.courseId) {
-        <article class="card flex flex-col transition hover:shadow-md" [class.opacity-75]="course.isHidden && auth.isAdmin()">
-          <div class="mb-3 flex items-start justify-between gap-2">
-            <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-primary-50 text-2xl">📚</div>
+        <article class="card flex flex-col overflow-hidden transition hover:shadow-md" [class.opacity-75]="course.isHidden && auth.isAdmin()">
+          <div class="relative -mx-4 -mt-4 mb-4 aspect-video sm:-mx-6 sm:-mt-6">
+            @if (course.imageBase64) {
+              <img [src]="course.imageBase64" [alt]="course.title" class="h-full w-full object-cover" loading="lazy" />
+            } @else {
+              <div class="course-cover-placeholder h-full w-full text-4xl">日本語</div>
+            }
             @if (auth.isAdmin() && course.isHidden) {
-              <span class="badge badge-warning shrink-0">Đã ẩn</span>
+              <span class="badge badge-warning absolute right-3 top-3 shadow">Đã ẩn</span>
             }
           </div>
           <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-primary-600">{{ course.courseId }}</p>
@@ -34,7 +38,7 @@
             <p>👨‍🏫 {{ course.lecturer }}</p>
             <p>⏱️ {{ course.duration }}</p>
             <p>📖 {{ course.lessons.length }} bài học</p>
-            <p class="font-semibold text-primary-600">{{ course.price | currency:'VND':'symbol':'1.0-0' }}</p>
+            <app-course-price class="block pt-1" [price]="course.price" [salePrice]="course.salePrice" />
           </div>
           <div class="mt-6 space-y-2">
             @if (auth.isAdmin()) {

@@ -3,7 +3,10 @@ import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { QuizService } from '../../../services/quiz.service';
 import { ToastService } from '../../../services/toast.service';
+import { ConfirmDialogService } from '../../../services/confirm-dialog.service';
 import { QuizType, QuizTypeLabels, UpsertQuizRequest } from '../../../models';
+import { QUIZ_IMPORT_ACCEPT, QuizImportService } from '../../../services/quiz-import.service';
+import { QuizImportResult } from '../../../utils/quiz-import-parser';
 
 @Component({
   selector: 'app-quiz-editor',
@@ -18,12 +21,23 @@ export class QuizEditorComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly quizService = inject(QuizService);
   private readonly toast = inject(ToastService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
+  private readonly importService = inject(QuizImportService);
 
   courseId = '';
   quizId: string | null = null;
   isNew = true;
   pageLoading = signal(true);
   saving = signal(false);
+
+  // ── Import câu hỏi từ file ──
+  readonly importAccept = QUIZ_IMPORT_ACCEPT;
+  readonly optionLetters = ['A', 'B', 'C', 'D'];
+  importing = signal(false);
+  importFileName = signal('');
+  importResult = signal<QuizImportResult | null>(null);
+  importMode = signal<'replace' | 'append'>('replace');
+  showImportGuide = signal(false);
 
   readonly quizTypes: { value: QuizType; label: string }[] = [
     { value: 'MultipleChoice', label: QuizTypeLabels.MultipleChoice },
@@ -127,7 +141,7 @@ export class QuizEditorComponent implements OnInit {
       })
     ]);
 
-    return this.fb.nonNullable.group({
+    const group = this.fb.nonNullable.group({
       questionId: [q?.questionId ?? ''],
       content: [q?.content ?? '', Validators.required],
       audioUrl: [q?.audioUrl ?? ''],
@@ -139,6 +153,19 @@ export class QuizEditorComponent implements OnInit {
       order: [q?.order ?? this.questions.length + 1, [Validators.required, Validators.min(1)]],
       options
     });
+
+    // Câu viết không có lựa chọn → bỏ bắt buộc ở lựa chọn A/B để form vẫn hợp lệ
+    const syncOptionValidators = (isWriting: boolean) => {
+      [0, 1].forEach(i => {
+        const ctrl = options.at(i).controls.text;
+        ctrl.setValidators(isWriting ? [] : [Validators.required]);
+        ctrl.updateValueAndValidity({ emitEvent: false });
+      });
+    };
+    syncOptionValidators(group.controls.isWriting.value);
+    group.controls.isWriting.valueChanges.subscribe(syncOptionValidators);
+
+    return group;
   }
 
   optionsOf(questionIndex: number): FormArray {
@@ -154,8 +181,13 @@ export class QuizEditorComponent implements OnInit {
     this.questions.push(group);
   }
 
-  removeQuestion(index: number): void {
+  async removeQuestion(index: number): Promise<void> {
     if (this.questions.length <= 1) return;
+    const ok = await this.confirmDialog.confirm({
+      title: 'Xóa câu hỏi',
+      message: `Xóa câu hỏi số ${index + 1}? Nội dung câu hỏi và các đáp án đã nhập sẽ bị mất.`
+    });
+    if (!ok) return;
     this.questions.removeAt(index);
   }
 
@@ -243,6 +275,94 @@ export class QuizEditorComponent implements OnInit {
         this.saving.set(false);
       },
       complete: () => this.saving.set(false)
+    });
+  }
+
+  // ───────────────────────── Import từ file ─────────────────────────
+
+  async onImportFileSelected(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = ''; // cho phép chọn lại cùng file
+    if (!file) return;
+
+    this.importing.set(true);
+    try {
+      const result = await this.importService.parseFile(file);
+      if (result.questions.length === 0) {
+        this.toast.error(result.warnings[0] ?? 'Không tìm thấy câu hỏi nào trong file.');
+        return;
+      }
+      this.importFileName.set(file.name);
+      // Nếu đang chỉ có 1 câu trống thì mặc định thay thế, ngược lại thêm vào cuối
+      this.importMode.set(this.hasOnlyEmptyQuestions() ? 'replace' : 'append');
+      this.importResult.set(result);
+    } catch (err) {
+      console.error(err);
+      this.toast.error(err instanceof Error && err.message ? err.message : 'Không đọc được file.');
+    } finally {
+      this.importing.set(false);
+    }
+  }
+
+  importWarningCount(result: QuizImportResult): number {
+    return result.questions.filter(q => q.warnings.length > 0).length;
+  }
+
+  cancelImport(): void {
+    this.importResult.set(null);
+  }
+
+  downloadImportTemplate(): void {
+    this.importService.downloadExcelTemplate().catch(() => this.toast.error('Không tạo được file mẫu.'));
+  }
+
+  applyImport(): void {
+    const result = this.importResult();
+    if (!result) return;
+
+    const hasWriting = result.questions.some(q => q.isWriting);
+    const hasPassage = result.questions.some(q => !!q.passage);
+    const hasAudio = result.questions.some(q => !!q.audioUrl);
+    const currentType = this.form.controls.quizType.value;
+    if ((hasWriting || hasPassage) && currentType !== 'ReadingWriting') {
+      this.form.controls.quizType.setValue('ReadingWriting');
+      this.toast.show('Đã chuyển loại bài sang "Đọc viết" vì file có câu viết / đoạn văn.');
+    } else if (hasAudio && !hasWriting && !hasPassage && currentType === 'MultipleChoice') {
+      this.form.controls.quizType.setValue('Listening');
+      this.toast.show('Đã chuyển loại bài sang "Nghe" vì file có link audio.');
+    }
+
+    if (this.importMode() === 'replace') this.questions.clear();
+
+    for (const q of result.questions) {
+      const options = q.options.map(text => ({ optionId: this.newId(), text }));
+      this.questions.push(this.createQuestionGroup({
+        content: q.content,
+        audioUrl: q.audioUrl,
+        passage: q.passage,
+        isWriting: q.isWriting,
+        options,
+        correctOptionId: q.isWriting ? null : (options[q.correctIndex ?? 0]?.optionId ?? null),
+        correctTextAnswer: q.correctText,
+        points: q.points,
+        order: this.questions.length + 1
+      }));
+    }
+
+    const { meta } = result;
+    if (meta.title && !this.form.controls.title.value.trim()) this.form.controls.title.setValue(meta.title);
+    if (meta.description && !this.form.controls.description.value.trim()) this.form.controls.description.setValue(meta.description);
+    if (meta.timeLimitMinutes !== undefined) this.form.controls.timeLimitMinutes.setValue(meta.timeLimitMinutes);
+
+    this.toast.success(`Đã nhập ${result.questions.length} câu hỏi. Kiểm tra lại rồi bấm Lưu.`);
+    this.importResult.set(null);
+  }
+
+  private hasOnlyEmptyQuestions(): boolean {
+    return this.questions.controls.every(c => {
+      const v = c.getRawValue() as { content: string; options: { text: string }[] };
+      return !v.content.trim() && v.options.every(o => !o.text.trim());
     });
   }
 

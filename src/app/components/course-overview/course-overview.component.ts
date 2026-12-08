@@ -1,6 +1,6 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { CurrencyPipe } from '@angular/common';
+import { CoursePriceComponent } from '../shared/course-price/course-price.component';
 import { forkJoin } from 'rxjs';
 import { CourseService } from '../../services/course.service';
 import { ProgressService } from '../../services/progress.service';
@@ -11,7 +11,7 @@ import { CourseDetail, LearningProgress } from '../../models';
 @Component({
   selector: 'app-course-overview',
   standalone: true,
-  imports: [RouterLink, CurrencyPipe],
+  imports: [RouterLink, CoursePriceComponent],
   templateUrl: './course-overview.component.html',
   styleUrls: ['./course-overview.component.css']
 })

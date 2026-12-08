@@ -30,8 +30,23 @@
         <input formControlName="duration" class="input-field" placeholder="VD: 8 tuần" />
       </div>
       <div>
-        <label class="mb-1 block text-sm font-medium">Giá (VND)</label>
+        <label class="mb-1 block text-sm font-medium">Giá gốc (VND)</label>
         <input type="number" formControlName="price" class="input-field" min="0" />
+      </div>
+      <div>
+        <label class="mb-1 block text-sm font-medium">Giá khuyến mãi (VND)</label>
+        <input type="number" formControlName="salePrice" class="input-field" min="0" placeholder="Để trống nếu không giảm giá" />
+        @if (form.hasError('saleNotLower') || form.controls.salePrice.hasError('min')) {
+          <p class="mt-1 text-xs text-red-500">Giá khuyến mãi phải từ 0 và nhỏ hơn giá gốc</p>
+        } @else if (previewDiscount > 0) {
+          <p class="mt-1 text-xs font-semibold text-red-600">Giảm {{ previewDiscount }}% so với giá gốc</p>
+        } @else {
+          <p class="mt-1 text-xs text-slate-400">Để trống nếu không giảm giá</p>
+        }
+      </div>
+      <div class="sm:col-span-2">
+        <label class="mb-2 block text-sm font-medium">Ảnh đại diện</label>
+        <app-course-image-picker [value]="imageBase64" (valueChange)="imageBase64 = $event" />
       </div>
     </div>
 

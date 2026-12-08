@@ -10,7 +10,7 @@ import { QuizService } from '../../services/quiz.service';
 import { UserService } from '../../services/user.service';
 import { AuthService } from '../../services/auth.service';
 import { ToastService } from '../../services/toast.service';
-import { LearningProgress, Lesson, QuizAttemptHistoryItem, QuizSummaryStudent, QuizTypeLabels, StudentCourseFile } from '../../models';
+import { CourseDetail, LearningProgress, Lesson, QuizAttemptHistoryItem, QuizSummaryStudent, QuizTypeLabels, StudentCourseFile } from '../../models';
 import { isOfficeFile, officeViewerUrl } from '../../utils/office-viewer';
 
 type LearningTab = 'lessons' | 'files' | 'quizzes';
@@ -38,8 +38,20 @@ export class LearningSpaceComponent implements OnInit, OnDestroy {
   isMobile = signal(false);
   mobileShowLesson = signal(false);
   lessons = signal<Lesson[]>([]);
+  /** Thông tin khóa học (tiêu đề, ảnh đại diện) cho phần đầu trang */
+  course = signal<CourseDetail | null>(null);
   progress = signal<LearningProgress | null>(null);
   sharedFiles = signal<StudentCourseFile[]>([]);
+
+  // ── Phân trang phía client cho tab Tài liệu: 10 file / trang ──
+  readonly filePageSize = 10;
+  filePage = signal(1);
+  fileTotalPages = computed(() => Math.max(1, Math.ceil(this.sharedFiles().length / this.filePageSize)));
+  fileCurrentPage = computed(() => Math.min(this.filePage(), this.fileTotalPages()));
+  pagedSharedFiles = computed(() => {
+    const start = (this.fileCurrentPage() - 1) * this.filePageSize;
+    return this.sharedFiles().slice(start, start + this.filePageSize);
+  });
   quizzes = signal<QuizSummaryStudent[]>([]);
   quizzesLoading = signal(false);
   quizHistory = signal<QuizAttemptHistoryItem[]>([]);
@@ -85,6 +97,12 @@ export class LearningSpaceComponent implements OnInit, OnDestroy {
     const queryLessonId = this.route.snapshot.queryParamMap.get('lessonId');
 
     this.trackCurrentCourse(this.courseId);
+
+    // Tải riêng thông tin khóa học cho phần đầu trang — lỗi thì bỏ qua, không chặn việc học
+    this.courseService.getCourseDetail(this.courseId).subscribe({
+      next: (course) => this.course.set(course),
+      error: () => this.course.set(null)
+    });
 
     const requests: {
       lessons: ReturnType<CourseService['getLessons']>;
@@ -344,6 +362,11 @@ export class LearningSpaceComponent implements OnInit, OnDestroy {
 
   toggleExpand(): void {
     this.viewExpanded.update(v => !v);
+  }
+
+  goToFilePage(page: number): void {
+    if (page < 1 || page > this.fileTotalPages()) return;
+    this.filePage.set(page);
   }
 
   isOffice(file: StudentCourseFile): boolean {

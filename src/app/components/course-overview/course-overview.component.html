@@ -1,6 +1,6 @@
 <div class="page-container page-container-sm">
   <div class="mb-4 sm:mb-6">
-    <a routerLink="/courses" class="text-sm text-primary-600 hover:underline">← Quay lại danh sách khóa học</a>
+    <a routerLink="/courses" class="on-bg-link">← Quay lại danh sách khóa học</a>
   </div>
 
   @if (forbidden()) {
@@ -15,7 +15,14 @@
     </div>
   } @else {
     @if (course(); as c) {
-    <article class="card">
+    <article class="card overflow-hidden">
+      <div class="-mx-4 -mt-4 mb-5 aspect-[21/9] sm:-mx-6 sm:-mt-6">
+        @if (c.imageBase64) {
+          <img [src]="c.imageBase64" [alt]="c.title" class="h-full w-full object-cover" />
+        } @else {
+          <div class="course-cover-placeholder h-full w-full text-5xl">日本語</div>
+        }
+      </div>
       <p class="text-xs font-semibold uppercase tracking-wide text-primary-600">{{ c.courseId }}</p>
       <h1 class="mt-1 text-2xl font-bold text-slate-900 sm:text-3xl">{{ c.title }}</h1>
       <p class="mt-4 text-slate-600 leading-relaxed">{{ c.description }}</p>
@@ -24,7 +31,7 @@
         <p>👨‍🏫 {{ c.lecturer }}</p>
         <p>⏱️ {{ c.duration }}</p>
         <p>📖 {{ c.lessons.length }} bài học</p>
-        <p class="font-semibold text-primary-600">{{ c.price | currency:'VND':'symbol':'1.0-0' }}</p>
+        <app-course-price [price]="c.price" [salePrice]="c.salePrice" />
       </div>
 
       <!-- Thanh tiến độ trực quan -->

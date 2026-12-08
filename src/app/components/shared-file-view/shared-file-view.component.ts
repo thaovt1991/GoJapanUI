@@ -4,6 +4,7 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { CourseFileService } from '../../services/course-file.service';
 import { SharedFileInfo } from '../../models';
 import { isOfficeFile, officeViewerUrl } from '../../utils/office-viewer';
+import { fileTypeLabel } from '../../utils/file-type';
 
 @Component({
   selector: 'app-shared-file-view',
@@ -57,6 +58,10 @@ export class SharedFileViewComponent implements OnInit, OnDestroy {
     if (bytes < 1024) return `${bytes} B`;
     if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  }
+
+  fileType(fileName: string): string {
+    return fileTypeLabel(fileName);
   }
 
   isPdf(f: SharedFileInfo): boolean {

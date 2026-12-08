@@ -1,6 +1,6 @@
 <div class="page-container page-container-md">
   <div class="mb-4">
-    <a [routerLink]="['/admin/course-quizzes', courseId]" class="text-sm text-primary-600 hover:underline">← Danh sách bài kiểm tra</a>
+    <a [routerLink]="['/admin/course-quizzes', courseId]" class="on-bg-link">← Danh sách bài kiểm tra</a>
   </div>
 
   <div class="mb-6 sm:mb-8">
@@ -57,9 +57,62 @@
 
       <div class="card">
         <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <h2 class="text-lg font-semibold text-slate-900">Câu hỏi</h2>
-          <button type="button" class="btn-secondary w-full !py-2 !px-3 sm:w-auto" (click)="addQuestion()">+ Thêm câu</button>
+          <h2 class="text-lg font-semibold text-slate-900">Câu hỏi <span class="text-sm font-normal text-slate-500">({{ questions.length }})</span></h2>
+          <div class="flex flex-col gap-2 sm:flex-row">
+            <input #importInput type="file" class="hidden" [accept]="importAccept" (change)="onImportFileSelected($event)" />
+            <button type="button" class="btn-secondary w-full !py-2 !px-3 sm:w-auto" [disabled]="importing()" (click)="importInput.click()"
+                    title="Tự tạo câu hỏi từ file Word (.docx), Excel (.xlsx, .xls, .csv) hoặc PDF">
+              @if (importing()) {
+                <span class="inline-flex items-center gap-2"><span class="spinner"></span> Đang đọc file...</span>
+              } @else {
+                📄 Nhập từ file
+              }
+            </button>
+            <button type="button" class="btn-secondary w-full !py-2 !px-3 sm:w-auto" (click)="addQuestion()">+ Thêm câu</button>
+          </div>
         </div>
+        <p class="-mt-2 mb-4 text-xs text-slate-500">
+          Có thể nhập nhanh từ file Word, Excel hoặc PDF.
+          <button type="button" class="text-primary-600 hover:underline" (click)="showImportGuide.set(!showImportGuide())">
+            {{ showImportGuide() ? 'Ẩn hướng dẫn' : 'Xem định dạng file' }}
+          </button>
+          ·
+          <button type="button" class="text-primary-600 hover:underline" (click)="downloadImportTemplate()">Tải file Excel mẫu</button>
+        </p>
+
+        @if (showImportGuide()) {
+          <div class="mb-5 grid gap-4 rounded-lg border border-primary-100 bg-primary-50/50 p-4 text-sm text-slate-700 md:grid-cols-2">
+            <div>
+              <p class="mb-2 font-semibold text-slate-800">Word / PDF / TXT</p>
+              <pre class="overflow-x-auto whitespace-pre rounded-md bg-white p-3 text-xs leading-relaxed text-slate-700 border border-slate-200">Tiêu đề: Kiểm tra Unit 1   (tuỳ chọn)
+Thời gian: 30              (tuỳ chọn)
+
+Câu 1: 「ありがとう」の意味は？
+A. Xin chào
+B. Cảm ơn
+C. Xin lỗi
+D. Tạm biệt
+Đáp án: B
+
+Câu 2: 「水」の読み方は？
+*A. みず   B. みち   C. みせ   D. みみ
+
+Câu 3: Viết hiragana của "nước"
+Đáp án: みず
+Điểm: 2</pre>
+            </div>
+            <ul class="list-disc space-y-1.5 pl-5 text-xs leading-relaxed">
+              <li>Câu hỏi bắt đầu bằng <b>Câu 1:</b>, <b>Question 1.</b>, <b>問題1</b> hoặc <b>1.</b></li>
+              <li>Lựa chọn: <b>A. B. C. D.</b> (mỗi dòng một lựa chọn hoặc cùng một dòng), hoặc <b>① ② ③ ④</b>. Tối đa 4 lựa chọn.</li>
+              <li>Đáp án đúng: dòng <b>Đáp án: B</b>, hoặc thêm dấu <b>*</b> trước / sau lựa chọn đúng, hoặc bảng <b>Đáp án</b> ở cuối file (VD: <i>1-B 2-A 3-C</i>).</li>
+              <li>Với file <b>Word (.docx)</b>: chỉ cần <span class="text-red-600">tô màu đỏ</span>, <u>gạch chân</u> hoặc <b>in đậm</b> lựa chọn đúng (hoặc chữ cái A/B/C/D của nó). Ưu tiên: đỏ → gạch chân → in đậm; kiểu nào áp cho mọi lựa chọn (trang trí) sẽ được bỏ qua.</li>
+              <li>Câu không có lựa chọn nhưng có <b>Đáp án: &lt;chữ&gt;</b> → câu viết (loại bài Đọc viết).</li>
+              <li><b>Đoạn văn: ...</b> áp dụng cho các câu phía sau (kết thúc bằng dòng <b>---</b>). <b>Audio: https://...</b> gắn link nghe cho câu.</li>
+              <li><b>Excel</b>: các cột <b>Câu hỏi | A | B | C | D | Đáp án | Điểm | Đoạn văn | Audio</b> — tải file mẫu ở trên.</li>
+              <li>Word cần lưu dạng <b>.docx</b>; nếu dùng danh sách đánh số tự động, hãy gõ chữ <b>A. B. C. D.</b> thủ công. PDF phải có chữ (không phải bản scan).</li>
+            </ul>
+          </div>
+        }
 
         <div formArrayName="questions" class="space-y-5">
           @for (q of questions.controls; track $index; let i = $index) {
@@ -145,3 +198,88 @@
     </form>
   }
 </div>
+
+@if (importResult(); as result) {
+  <div class="modal-overlay" (click)="cancelImport()">
+    <div class="modal-panel modal-panel-lg" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="min-w-0 pr-4">
+          <h2 class="text-lg font-bold text-slate-900 sm:text-xl">Xem trước câu hỏi từ file</h2>
+          <p class="truncate text-sm text-slate-500">{{ importFileName() }} · {{ result.questions.length }} câu hỏi</p>
+        </div>
+        <button type="button" class="modal-close" (click)="cancelImport()" aria-label="Đóng">&times;</button>
+      </div>
+
+      <div class="modal-body space-y-4">
+        @if (result.warnings.length > 0 || importWarningCount(result) > 0) {
+          <div class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            @for (w of result.warnings; track $index) {
+              <p>⚠ {{ w }}</p>
+            }
+            @if (importWarningCount(result) > 0) {
+              <p>⚠ {{ importWarningCount(result) }} câu cần kiểm tra lại (đánh dấu vàng bên dưới). Bạn vẫn có thể nhập rồi sửa trong form.</p>
+            }
+          </div>
+        }
+
+        @if (result.meta.title || result.meta.timeLimitMinutes !== undefined) {
+          <div class="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">
+            @if (result.meta.title) { <p><b>Tiêu đề:</b> {{ result.meta.title }} <span class="text-xs text-slate-500">(chỉ điền nếu tiêu đề đang trống)</span></p> }
+            @if (result.meta.timeLimitMinutes !== undefined) { <p><b>Thời gian:</b> {{ result.meta.timeLimitMinutes }} phút</p> }
+          </div>
+        }
+
+        <ol class="max-h-[50vh] space-y-3 overflow-y-auto pr-1">
+          @for (q of result.questions; track $index; let i = $index) {
+            <li class="rounded-lg border p-3 text-sm"
+                [class.border-amber-300]="q.warnings.length > 0" [class.bg-amber-50]="q.warnings.length > 0"
+                [class.border-slate-200]="q.warnings.length === 0">
+              <div class="mb-1 flex items-start justify-between gap-3">
+                <p class="whitespace-pre-line font-medium text-slate-900"><span class="text-slate-500">Câu {{ i + 1 }}.</span> {{ q.content }}</p>
+                <span class="shrink-0 rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{{ q.points }} điểm</span>
+              </div>
+              @if (q.passage) {
+                <p class="mb-1 line-clamp-2 text-xs italic text-slate-500">Đoạn văn: {{ q.passage }}</p>
+              }
+              @if (q.audioUrl) {
+                <p class="mb-1 truncate text-xs text-slate-500">Audio: {{ q.audioUrl }}</p>
+              }
+              @if (q.isWriting) {
+                <p class="text-slate-700">✍ Câu viết — đáp án: <b class="text-emerald-700">{{ q.correctText }}</b></p>
+              } @else {
+                <ul class="grid gap-1 sm:grid-cols-2">
+                  @for (o of q.options; track $index; let oi = $index) {
+                    <li [class.font-semibold]="oi === q.correctIndex" [class.text-emerald-700]="oi === q.correctIndex">
+                      {{ optionLetters[oi] }}. {{ o }} @if (oi === q.correctIndex) { ✓ }
+                    </li>
+                  }
+                </ul>
+              }
+              @for (w of q.warnings; track $index) {
+                <p class="mt-1 text-xs text-amber-700">⚠ {{ w }}</p>
+              }
+            </li>
+          }
+        </ol>
+
+        <div class="flex flex-col gap-2 rounded-lg border border-slate-200 p-3 text-sm sm:flex-row sm:gap-6">
+          <label class="flex cursor-pointer items-center gap-2">
+            <input type="radio" name="importMode" class="h-4 w-4 text-primary-600"
+                   [checked]="importMode() === 'replace'" (change)="importMode.set('replace')" />
+            Thay thế toàn bộ câu hỏi hiện có
+          </label>
+          <label class="flex cursor-pointer items-center gap-2">
+            <input type="radio" name="importMode" class="h-4 w-4 text-primary-600"
+                   [checked]="importMode() === 'append'" (change)="importMode.set('append')" />
+            Thêm vào sau {{ questions.length }} câu hiện có
+          </label>
+        </div>
+
+        <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+          <button type="button" class="btn-secondary w-full sm:w-auto" (click)="cancelImport()">Hủy</button>
+          <button type="button" class="btn-primary w-full sm:w-auto" (click)="applyImport()">Nhập {{ result.questions.length }} câu hỏi</button>
+        </div>
+      </div>
+    </div>
+  </div>
+}

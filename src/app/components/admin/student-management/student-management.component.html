@@ -144,6 +144,10 @@
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                       </button>
                     }
+                    <!-- Đặt lại mật khẩu -->
+                    <button type="button" class="action-btn text-violet-600" title="Đặt lại mật khẩu" (click)="openResetPasswordModal(student)">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+                    </button>
                     <!-- Nhắn tin -->
                     <button type="button" class="action-btn text-sky-600" title="Nhắn tin" (click)="openChatWithStudent(student.id, student.fullName)">
                       <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
@@ -218,8 +222,8 @@
                   <p class="font-medium text-slate-800">{{ item.courseName }}</p>
                   <p class="text-xs text-slate-500">{{ item.courseId }}</p>
                 </td>
-                <td class="px-4 py-3 font-semibold text-primary-600">
-                  {{ item.price | currency:'VND':'symbol':'1.0-0' }}
+                <td class="px-4 py-3">
+                  <app-course-price [price]="item.originalPrice ?? item.price" [salePrice]="item.price" />
                 </td>
                 <td class="px-4 py-3 text-slate-600">{{ item.createdAt | date:'dd/MM/yyyy HH:mm' }}</td>
                 <td class="px-4 py-3">
@@ -306,17 +310,34 @@
               @if (s.enrolledCourses.length === 0) {
                 <p class="text-sm text-slate-400">Chưa đăng ký khóa học nào.</p>
               } @else {
-                <ul class="divide-y divide-slate-100 rounded-lg border border-slate-200">
-                  @for (course of s.enrolledCourses; track course.courseId) {
-                    <li class="flex items-center justify-between px-3 py-2 text-sm">
-                      <div>
-                        <p class="font-medium text-slate-800">{{ course.title }}</p>
-                        <p class="text-xs text-slate-500">{{ course.courseId }} · {{ course.lecturer }} · {{ course.duration }}</p>
+                <div class="overflow-hidden rounded-lg border border-slate-200">
+                  <ul class="divide-y divide-slate-100">
+                    @for (course of pagedEnrolledCourses(); track course.courseId) {
+                      <li class="flex items-center justify-between px-3 py-2 text-sm">
+                        <div>
+                          <p class="font-medium text-slate-800">{{ course.title }}</p>
+                          <p class="text-xs text-slate-500">{{ course.courseId }} · {{ course.lecturer }} · {{ course.duration }}</p>
+                        </div>
+                        <app-course-price class="shrink-0 text-right" [price]="course.price" [salePrice]="course.salePrice" />
+                      </li>
+                    }
+                  </ul>
+                  @if (enrolledTotalPages() > 1) {
+                    <div class="pagination-bar">
+                      <p class="text-sm text-slate-500">
+                        Tổng <strong>{{ enrolledCourses().length }}</strong> khóa — Trang {{ enrolledCurrentPage() }}/{{ enrolledTotalPages() }}
+                      </p>
+                      <div class="flex gap-2">
+                        <button type="button" class="btn-secondary !py-1.5 !px-3 text-sm" [disabled]="enrolledCurrentPage() <= 1" (click)="goToEnrolledPage(enrolledCurrentPage() - 1)">
+                          ← Trước
+                        </button>
+                        <button type="button" class="btn-secondary !py-1.5 !px-3 text-sm" [disabled]="enrolledCurrentPage() >= enrolledTotalPages()" (click)="goToEnrolledPage(enrolledCurrentPage() + 1)">
+                          Sau →
+                        </button>
                       </div>
-                      <span class="text-sm font-semibold text-primary-600">{{ course.price | currency:'VND':'symbol':'1.0-0' }}</span>
-                    </li>
+                    </div>
                   }
-                </ul>
+                </div>
               }
             </div>
 
@@ -327,7 +348,7 @@
                 <p class="text-sm text-slate-400">Học viên chưa có dữ liệu tiến độ.</p>
               } @else {
                 <div class="grid gap-3 sm:grid-cols-2">
-                  @for (prog of s.courseProgresses; track prog.courseId) {
+                  @for (prog of pagedCourseProgresses(); track prog.courseId) {
                     <div class="rounded-lg border border-slate-200 p-4">
                       <p class="font-semibold text-slate-900">{{ prog.courseTitle }}</p>
                       <p class="mt-1 text-xs text-slate-500">{{ prog.courseId }}</p>
@@ -353,6 +374,21 @@
                     </div>
                   }
                 </div>
+                @if (progressTotalPages() > 1) {
+                  <div class="pagination-bar mt-3 !px-0">
+                    <p class="text-sm text-slate-500">
+                      Tổng <strong>{{ courseProgresses().length }}</strong> khóa — Trang {{ progressCurrentPage() }}/{{ progressTotalPages() }}
+                    </p>
+                    <div class="flex gap-2">
+                      <button type="button" class="btn-secondary !py-1.5 !px-3 text-sm" [disabled]="progressCurrentPage() <= 1" (click)="goToProgressPage(progressCurrentPage() - 1)">
+                        ← Trước
+                      </button>
+                      <button type="button" class="btn-secondary !py-1.5 !px-3 text-sm" [disabled]="progressCurrentPage() >= progressTotalPages()" (click)="goToProgressPage(progressCurrentPage() + 1)">
+                        Sau →
+                      </button>
+                    </div>
+                  </div>
+                }
               }
             </div>
 
@@ -363,8 +399,9 @@
               } @else if (quizHistory().length === 0) {
                 <p class="text-sm text-slate-400">Chưa có bài kiểm tra nào đã nộp.</p>
               } @else {
-                <div class="max-h-64 divide-y divide-slate-100 overflow-y-auto rounded-lg border border-slate-200">
-                  @for (item of quizHistory(); track item.attemptId) {
+                <div class="overflow-hidden rounded-lg border border-slate-200">
+                <div class="divide-y divide-slate-100">
+                  @for (item of pagedQuizHistory(); track item.attemptId) {
                     <div class="flex flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
                       <div class="min-w-0">
                         <p class="truncate text-sm font-medium text-slate-800">{{ item.quizTitle }}</p>
@@ -390,6 +427,22 @@
                       </a>
                     </div>
                   }
+                </div>
+                @if (quizHistoryTotalPages() > 1) {
+                  <div class="pagination-bar">
+                    <p class="text-sm text-slate-500">
+                      Tổng <strong>{{ quizHistory().length }}</strong> bài — Trang {{ quizHistoryCurrentPage() }}/{{ quizHistoryTotalPages() }}
+                    </p>
+                    <div class="flex gap-2">
+                      <button type="button" class="btn-secondary !py-1.5 !px-3 text-sm" [disabled]="quizHistoryCurrentPage() <= 1" (click)="goToQuizHistoryPage(quizHistoryCurrentPage() - 1)">
+                        ← Trước
+                      </button>
+                      <button type="button" class="btn-secondary !py-1.5 !px-3 text-sm" [disabled]="quizHistoryCurrentPage() >= quizHistoryTotalPages()" (click)="goToQuizHistoryPage(quizHistoryCurrentPage() + 1)">
+                        Sau →
+                      </button>
+                    </div>
+                  </div>
+                }
                 </div>
               }
             </div>
@@ -459,6 +512,65 @@
         }
       }
 
+      <!-- Modal: Đặt lại mật khẩu -->
+      @if (activeModal() === 'reset-password' && resetTarget(); as target) {
+        <div class="modal-header">
+          <h2 class="text-xl font-bold text-slate-900">Đặt lại mật khẩu</h2>
+          <button type="button" class="modal-close" (click)="closeModal()">&times;</button>
+        </div>
+        <div class="modal-body space-y-4">
+          <p class="text-sm text-slate-500">
+            Học viên: <strong class="text-slate-800">{{ target.fullName }}</strong>
+            <span class="text-slate-400">({{ target.username }})</span>
+          </p>
+
+          @if (resetDonePassword()) {
+            <div class="rounded-lg border border-emerald-200 bg-emerald-50 p-4">
+              <p class="text-sm font-medium text-emerald-700">✅ Đã đặt lại mật khẩu. Hãy gửi mật khẩu mới cho học viên:</p>
+              <div class="mt-3 flex items-center gap-2">
+                <code class="flex-1 rounded-md bg-white px-3 py-2 font-mono text-base text-slate-900 select-all">{{ resetDonePassword() }}</code>
+                <button type="button" class="btn-secondary" (click)="copyResetPassword()">📋 Sao chép</button>
+              </div>
+            </div>
+            <div class="flex justify-end">
+              <button type="button" class="btn-primary" (click)="closeModal()">Đóng</button>
+            </div>
+          } @else {
+            <div>
+              <label class="mb-1 block text-sm font-medium">Mật khẩu mới</label>
+              <div class="flex gap-2">
+                <div class="relative flex-1">
+                  <input
+                    [type]="resetPasswordVisible ? 'text' : 'password'"
+                    class="input-field pr-10"
+                    placeholder="Tối thiểu 6 ký tự"
+                    autocomplete="new-password"
+                    [(ngModel)]="resetPasswordValue" />
+                  <button type="button"
+                    class="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-slate-400 hover:text-slate-600"
+                    (click)="resetPasswordVisible = !resetPasswordVisible"
+                    [attr.aria-label]="resetPasswordVisible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'">
+                    {{ resetPasswordVisible ? '🙈' : '👁️' }}
+                  </button>
+                </div>
+                <button type="button" class="btn-secondary whitespace-nowrap" (click)="generateRandomPassword()">🎲 Tạo ngẫu nhiên</button>
+              </div>
+              @if (resetPasswordValue && resetPasswordValue.trim().length < 6) {
+                <p class="mt-1 text-xs text-red-500">Mật khẩu phải có tối thiểu 6 ký tự</p>
+              }
+            </div>
+            <div class="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end sm:gap-3">
+              <button type="button" class="btn-secondary" (click)="closeModal()">Hủy</button>
+              <button type="button" class="btn-primary"
+                [disabled]="resetPasswordValue.trim().length < 6 || resetLoading()"
+                (click)="submitResetPassword()">
+                {{ resetLoading() ? 'Đang cập nhật...' : 'Đặt lại mật khẩu' }}
+              </button>
+            </div>
+          }
+        </div>
+      }
+
       <!-- Modal: Gán khóa học -->
       @if (activeModal() === 'assign') {
         <div class="modal-header">
@@ -472,7 +584,14 @@
             <select class="input-field" [(ngModel)]="selectedCourseId">
               <option value="">-- Chọn khóa học --</option>
               @for (course of allCourses(); track course.courseId) {
-                <option [value]="course.courseId">{{ course.courseId }} — {{ course.title }} ({{ course.price | currency:'VND':'symbol':'1.0-0' }})</option>
+                <option [value]="course.courseId">
+                  {{ course.courseId }} — {{ course.title }}
+                  @if (hasDiscount(course.price, course.salePrice)) {
+                    ({{ course.salePrice | currency:'VND':'symbol':'1.0-0' }} · giảm {{ discountPercent(course.price, course.salePrice) }}%, gốc {{ course.price | currency:'VND':'symbol':'1.0-0' }})
+                  } @else {
+                    ({{ course.price | currency:'VND':'symbol':'1.0-0' }})
+                  }
+                </option>
               }
             </select>
           </div>

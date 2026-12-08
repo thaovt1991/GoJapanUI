@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { DatePipe, CurrencyPipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -8,6 +8,9 @@ import { QuizService } from '../../../services/quiz.service';
 import { RegistrationService } from '../../../services/registration.service';
 import { ChatService } from '../../../services/chat.service';
 import { ToastService } from '../../../services/toast.service';
+import { ConfirmDialogService } from '../../../services/confirm-dialog.service';
+import { CoursePriceComponent } from '../../shared/course-price/course-price.component';
+import { discountPercent, hasDiscount } from '../../../utils/course-price';
 import {
   Course,
   CourseRegistrationItem,
@@ -21,22 +24,27 @@ import {
 type ManagementTab = 'students' | 'approvals';
 
 /** Loại modal đang mở trên UI */
-type ModalType = 'detail' | 'edit' | 'assign' | null;
+type ModalType = 'detail' | 'edit' | 'assign' | 'reset-password' | null;
 
 @Component({
   selector: 'app-student-management',
   standalone: true,
-  imports: [ReactiveFormsModule, FormsModule, DatePipe, CurrencyPipe, RouterLink],
+  imports: [ReactiveFormsModule, FormsModule, DatePipe, CurrencyPipe, RouterLink, CoursePriceComponent],
   templateUrl: './student-management.component.html',
   styleUrls: ['./student-management.component.css']
 })
 export class StudentManagementComponent implements OnInit {
+  /** Helper giá khuyến mãi dùng trong template (dropdown gán khóa học) */
+  readonly hasDiscount = hasDiscount;
+  readonly discountPercent = discountPercent;
+
   private readonly adminUserService = inject(AdminUserService);
   private readonly courseService = inject(CourseService);
   private readonly quizService = inject(QuizService);
   private readonly registrationService = inject(RegistrationService);
   private readonly chat = inject(ChatService);
   private readonly toast = inject(ToastService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -62,10 +70,47 @@ export class StudentManagementComponent implements OnInit {
   modalLoading = signal(false);
   saveLoading = signal(false);
   assignLoading = signal(false);
+
+  // ── Modal đặt lại mật khẩu ──
+  resetTarget = signal<StudentSummary | null>(null);
+  resetPasswordValue = '';
+  resetPasswordVisible = false;
+  resetLoading = signal(false);
+  /** Mật khẩu vừa đặt thành công — hiển thị để Admin sao chép gửi học viên */
+  resetDonePassword = signal('');
   quizHistory = signal<QuizAttemptHistoryItem[]>([]);
   quizHistoryLoading = signal(false);
 
   readonly quizTypeLabels = QuizTypeLabels;
+
+  // ── Phân trang client cho các danh sách trong modal chi tiết ──
+  readonly detailPageSize = 10;
+
+  enrolledPage = signal(1);
+  enrolledCourses = computed(() => this.selectedStudent()?.enrolledCourses ?? []);
+  enrolledTotalPages = computed(() => Math.max(1, Math.ceil(this.enrolledCourses().length / this.detailPageSize)));
+  enrolledCurrentPage = computed(() => Math.min(this.enrolledPage(), this.enrolledTotalPages()));
+  pagedEnrolledCourses = computed(() => {
+    const start = (this.enrolledCurrentPage() - 1) * this.detailPageSize;
+    return this.enrolledCourses().slice(start, start + this.detailPageSize);
+  });
+
+  progressPage = signal(1);
+  courseProgresses = computed(() => this.selectedStudent()?.courseProgresses ?? []);
+  progressTotalPages = computed(() => Math.max(1, Math.ceil(this.courseProgresses().length / this.detailPageSize)));
+  progressCurrentPage = computed(() => Math.min(this.progressPage(), this.progressTotalPages()));
+  pagedCourseProgresses = computed(() => {
+    const start = (this.progressCurrentPage() - 1) * this.detailPageSize;
+    return this.courseProgresses().slice(start, start + this.detailPageSize);
+  });
+
+  quizHistoryPage = signal(1);
+  quizHistoryTotalPages = computed(() => Math.max(1, Math.ceil(this.quizHistory().length / this.detailPageSize)));
+  quizHistoryCurrentPage = computed(() => Math.min(this.quizHistoryPage(), this.quizHistoryTotalPages()));
+  pagedQuizHistory = computed(() => {
+    const start = (this.quizHistoryCurrentPage() - 1) * this.detailPageSize;
+    return this.quizHistory().slice(start, start + this.detailPageSize);
+  });
 
   // ── Danh sách khóa học (cho modal gán khóa) ──
   allCourses = signal<Course[]>([]);
@@ -167,8 +212,37 @@ export class StudentManagementComponent implements OnInit {
     this.loadStudents();
   }
 
+  /** Chuyển trang danh sách khóa học đã đăng ký (modal chi tiết) */
+  goToEnrolledPage(page: number): void {
+    if (page < 1 || page > this.enrolledTotalPages()) return;
+    this.enrolledPage.set(page);
+  }
+
+  /** Chuyển trang tiến độ học tập (modal chi tiết) */
+  goToProgressPage(page: number): void {
+    if (page < 1 || page > this.progressTotalPages()) return;
+    this.progressPage.set(page);
+  }
+
+  /** Chuyển trang lịch sử bài kiểm tra (modal chi tiết) */
+  goToQuizHistoryPage(page: number): void {
+    if (page < 1 || page > this.quizHistoryTotalPages()) return;
+    this.quizHistoryPage.set(page);
+  }
+
+  /** Reset phân trang các danh sách trong modal chi tiết về trang 1 */
+  private resetDetailPages(): void {
+    this.enrolledPage.set(1);
+    this.progressPage.set(1);
+    this.quizHistoryPage.set(1);
+  }
+
   /** Mở modal xem chi tiết học viên */
   openDetailModal(studentId: string): void {
+    // Mở học viên khác thì về trang 1; reload cùng học viên (sau toggle status) thì giữ trang
+    if (this.selectedStudentId() !== studentId) {
+      this.resetDetailPages();
+    }
     this.selectedStudentId.set(studentId);
     this.modalLoading.set(true);
     this.quizHistory.set([]);
@@ -242,10 +316,70 @@ export class StudentManagementComponent implements OnInit {
     this.selectedStudent.set(null);
     this.selectedStudentId.set('');
     this.quizHistory.set([]);
+    this.resetDetailPages();
     this.modalLoading.set(false);
     this.saveLoading.set(false);
     this.assignLoading.set(false);
     this.editForm.reset();
+    this.resetTarget.set(null);
+    this.resetPasswordValue = '';
+    this.resetPasswordVisible = false;
+    this.resetLoading.set(false);
+    this.resetDonePassword.set('');
+  }
+
+  /** Mở modal đặt lại mật khẩu cho học viên */
+  openResetPasswordModal(student: StudentSummary): void {
+    this.closeModal();
+    this.resetTarget.set(student);
+    this.selectedStudentId.set(student.id);
+    this.activeModal.set('reset-password');
+  }
+
+  /** Tạo mật khẩu ngẫu nhiên 8 ký tự (bỏ các ký tự dễ nhầm như 0/O, 1/l/I) */
+  generateRandomPassword(): void {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+    const values = new Uint32Array(8);
+    crypto.getRandomValues(values);
+    this.resetPasswordValue = Array.from(values, v => chars[v % chars.length]).join('');
+    this.resetPasswordVisible = true;
+  }
+
+  /** Đặt lại mật khẩu — hỏi xác nhận trước vì mật khẩu cũ sẽ mất hiệu lực */
+  async submitResetPassword(): Promise<void> {
+    const student = this.resetTarget();
+    const newPassword = this.resetPasswordValue.trim();
+    if (!student || newPassword.length < 6) return;
+
+    const ok = await this.confirmDialog.confirm({
+      title: 'Đặt lại mật khẩu',
+      message: `Đặt lại mật khẩu cho học viên "${student.fullName}" (${student.username})? Mật khẩu cũ sẽ không dùng được nữa.`,
+      confirmText: 'Đặt lại'
+    });
+    if (!ok) return;
+
+    this.resetLoading.set(true);
+    this.adminUserService.resetPassword(student.id, newPassword).subscribe({
+      next: (res) => {
+        this.toast.success(res.message ?? 'Đặt lại mật khẩu thành công.');
+        this.resetDonePassword.set(newPassword);
+        this.resetLoading.set(false);
+      },
+      error: (err) => {
+        this.toast.error(err.error?.message ?? err.message ?? 'Đặt lại mật khẩu thất bại.');
+        this.resetLoading.set(false);
+      }
+    });
+  }
+
+  /** Sao chép mật khẩu mới vào clipboard */
+  copyResetPassword(): void {
+    const value = this.resetDonePassword();
+    if (!value) return;
+    navigator.clipboard.writeText(value).then(
+      () => this.toast.success('Đã sao chép mật khẩu.'),
+      () => this.toast.error('Không thể sao chép. Hãy sao chép thủ công.')
+    );
   }
 
   /** Lưu thông tin chỉnh sửa học viên */

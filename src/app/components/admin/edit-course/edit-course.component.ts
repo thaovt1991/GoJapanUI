@@ -1,14 +1,17 @@
 import { Component, inject, OnInit } from '@angular/core';
-import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormArray, FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CourseService } from '../../../services/course.service';
 import { ToastService } from '../../../services/toast.service';
+import { ConfirmDialogService } from '../../../services/confirm-dialog.service';
 import { Lesson } from '../../../models';
+import { CourseImagePickerComponent } from '../../shared/course-image-picker/course-image-picker.component';
+import { discountPercent, normalizeSalePrice, salePriceLowerThanPrice } from '../../../utils/course-price';
 
 @Component({
   selector: 'app-edit-course',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, CourseImagePickerComponent],
   templateUrl: './edit-course.component.html',
   styleUrls: ['./edit-course.component.css']
 })
@@ -16,6 +19,7 @@ export class EditCourseComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly courseService = inject(CourseService);
   private readonly toast = inject(ToastService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly route = inject(ActivatedRoute);
   readonly router = inject(Router);
 
@@ -23,6 +27,8 @@ export class EditCourseComponent implements OnInit {
   loading = false;
   deleting = false;
   pageLoading = true;
+  /** Ảnh đại diện khóa học (data URL base64) */
+  imageBase64 = '';
 
   form = this.fb.nonNullable.group({
     title: ['', Validators.required],
@@ -30,9 +36,16 @@ export class EditCourseComponent implements OnInit {
     lecturer: ['', Validators.required],
     duration: ['', Validators.required],
     price: [0, [Validators.required, Validators.min(0)]],
+    salePrice: new FormControl<number | null>(null, Validators.min(0)),
     isHidden: [false],
     lessons: this.fb.array([] as ReturnType<typeof this.createLessonGroup>[])
-  });
+  }, { validators: salePriceLowerThanPrice });
+
+  /** % giảm giá xem trước, 0 nếu không giảm */
+  get previewDiscount(): number {
+    const { price, salePrice } = this.form.getRawValue();
+    return discountPercent(Number(price), normalizeSalePrice(salePrice));
+  }
 
   get lessons(): FormArray {
     return this.form.get('lessons') as FormArray;
@@ -57,8 +70,10 @@ export class EditCourseComponent implements OnInit {
           lecturer: course.lecturer,
           duration: course.duration,
           price: course.price,
+          salePrice: course.salePrice ?? null,
           isHidden: course.isHidden
         });
+        this.imageBase64 = course.imageBase64 ?? '';
 
         this.lessons.clear();
         const sorted = [...course.lessons].sort((a, b) => a.order - b.order);
@@ -89,14 +104,23 @@ export class EditCourseComponent implements OnInit {
     this.lessons.push(this.createLessonGroup({ order: this.lessons.length + 1 }));
   }
 
-  removeLesson(index: number): void {
+  async removeLesson(index: number): Promise<void> {
+    const title = String(this.lessons.at(index).get('title')?.value ?? '').trim();
+    const ok = await this.confirmDialog.confirm({
+      title: 'Xóa bài học',
+      message: `Xóa bài học ${title ? `"${title}"` : `số ${index + 1}`} khỏi khóa học? Thay đổi có hiệu lực khi bạn lưu khóa học.`
+    });
+    if (!ok) return;
     this.lessons.removeAt(index);
   }
 
-  deleteCourse(): void {
-    if (!confirm(`Xóa vĩnh viễn khóa học "${this.courseId}"? Bài học, file, bài kiểm tra và tiến độ liên quan cũng sẽ bị xóa.`)) {
-      return;
-    }
+  async deleteCourse(): Promise<void> {
+    const ok = await this.confirmDialog.confirm({
+      title: 'Xóa vĩnh viễn khóa học',
+      message: `Xóa vĩnh viễn khóa học "${this.courseId}"? Bài học, file, bài kiểm tra và tiến độ liên quan cũng sẽ bị xóa và không thể khôi phục.`,
+      confirmText: 'Xóa vĩnh viễn'
+    });
+    if (!ok) return;
     this.deleting = true;
     this.courseService.deleteCourse(this.courseId).subscribe({
       next: () => {
@@ -125,7 +149,9 @@ export class EditCourseComponent implements OnInit {
       lecturer: raw.lecturer,
       duration: raw.duration,
       price: raw.price,
+      salePrice: normalizeSalePrice(raw.salePrice),
       isHidden: raw.isHidden,
+      imageBase64: this.imageBase64,
       lessons: raw.lessons.map(l => ({
         lessonId: l.lessonId || undefined,
         title: l.title,

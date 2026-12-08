@@ -58,6 +58,33 @@ export class AuthService {
     );
   }
 
+  /** Đổi mật khẩu cho user đang đăng nhập (cả 2 mật khẩu được mã hóa RSA). */
+  changePassword(currentPassword: string, newPassword: string): Observable<{ message: string }> {
+    return this.getPublicKeyCached().pipe(
+      switchMap(publicKey => {
+        const encryptedCurrent = this.encryptPassword(currentPassword, publicKey);
+        const encryptedNew = this.encryptPassword(newPassword, publicKey);
+        if (!encryptedCurrent || !encryptedNew) {
+          return throwError(() => new Error('Mã hóa mật khẩu RSA thất bại.'));
+        }
+        return this.http.post<{ message: string }>(`${this.baseUrl}/auth/change-password`, {
+          currentPassword: encryptedCurrent,
+          newPassword: encryptedNew
+        });
+      })
+    );
+  }
+
+  /** Mã hóa một chuỗi mật khẩu bằng RSA Public Key của Backend (dùng chung cho các service khác). */
+  encryptWithPublicKey(password: string): Observable<string> {
+    return this.getPublicKeyCached().pipe(
+      switchMap(publicKey => {
+        const encrypted = this.encryptPassword(password, publicKey);
+        return encrypted ? [encrypted] : throwError(() => new Error('Mã hóa mật khẩu RSA thất bại.'));
+      })
+    );
+  }
+
   setToken(token: string): void {
     localStorage.setItem(TOKEN_KEY, token);
     this.tokenSignal.set(token);

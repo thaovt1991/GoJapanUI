@@ -61,7 +61,7 @@
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
-            @for (file of files(); track file.id) {
+            @for (file of pagedFiles(); track file.id) {
               <tr class="hover:bg-slate-50">
                 <td class="px-4 py-3">
                   <div class="flex items-center gap-2">
@@ -75,7 +75,7 @@
                     <code class="text-xs truncate max-w-[120px]" [title]="file.objectId">{{ file.objectId }}</code>
                   </span>
                 </td>
-                <td class="px-4 py-3 text-slate-600 capitalize">{{ file.resourceType }}</td>
+                <td class="px-4 py-3 text-slate-600">{{ fileType(file.fileName) }}</td>
                 <td class="px-4 py-3 text-slate-600">{{ formatSize(file.fileSizeBytes) }}</td>
                 <td class="px-4 py-3">
                   @if (file.isShared) {
@@ -112,6 +112,20 @@
           </tbody>
         </table>
       </div>
+
+      <div class="pagination-bar">
+        <p class="text-sm text-slate-500">
+          Tổng <strong>{{ files().length }}</strong> file — Trang {{ fileCurrentPage() }}/{{ fileTotalPages() }}
+        </p>
+        <div class="flex gap-2">
+          <button type="button" class="btn-secondary !py-1.5 !px-3 text-sm" [disabled]="fileCurrentPage() <= 1" (click)="goToFilePage(fileCurrentPage() - 1)">
+            ← Trước
+          </button>
+          <button type="button" class="btn-secondary !py-1.5 !px-3 text-sm" [disabled]="fileCurrentPage() >= fileTotalPages()" (click)="goToFilePage(fileCurrentPage() + 1)">
+            Sau →
+          </button>
+        </div>
+      </div>
     }
   </div>
 </div>
@@ -139,7 +153,7 @@
         <div class="flex flex-wrap gap-2 text-sm text-slate-500">
           <span>{{ formatSize(file.fileSizeBytes) }}</span>
           <span>·</span>
-          <span class="capitalize">{{ file.resourceType }}</span>
+          <span>{{ fileType(file.fileName) }}</span>
           <span>·</span>
           <span>{{ file.objectType }}: {{ file.objectId }}</span>
           <span>·</span>

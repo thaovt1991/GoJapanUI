@@ -20,6 +20,7 @@ export class LoginComponent implements OnInit {
   loading = false;
   rsaLoading = false;
   rsaError = '';
+  showPassword = false;
 
   ngOnInit(): void {
     this.rsaLoading = true;

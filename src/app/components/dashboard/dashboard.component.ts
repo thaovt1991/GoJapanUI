@@ -1,6 +1,7 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
+import { CoursePriceComponent } from '../shared/course-price/course-price.component';
 import { forkJoin } from 'rxjs';
 import { CourseService } from '../../services/course.service';
 import { ProgressService } from '../../services/progress.service';
@@ -12,7 +13,7 @@ import { CourseDetail, LearningProgress, UserProfile } from '../../models';
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [RouterLink, CurrencyPipe, DatePipe],
+  imports: [RouterLink, CoursePriceComponent, DatePipe],
   templateUrl: './dashboard.component.html',
   styleUrls: ['./dashboard.component.css']
 })
@@ -28,6 +29,12 @@ export class DashboardComponent implements OnInit {
   /** Map courseId → tiến độ học tập */
   progressMap = signal<Map<string, LearningProgress>>(new Map());
   loading = signal(true);
+
+  /** Khóa học đang học (tra trong danh sách đã tải theo currentCourseId) — dùng để lấy ảnh đại diện */
+  currentCourse = computed(() => {
+    const id = this.profile()?.currentCourseId;
+    return id ? this.courses().find(c => c.courseId === id) ?? null : null;
+  });
 
   getProgress(courseId: string): LearningProgress | undefined {
     return this.progressMap().get(courseId);

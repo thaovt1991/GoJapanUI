@@ -31,6 +31,8 @@ export class RegisterComponent implements OnInit, OnDestroy {
   otpLoading = false;
   rsaLoading = false;
   rsaError = '';
+  showPassword = false;
+  showConfirmPassword = false;
 
   /** Subscription cho valueChanges — cần unsubscribe khi destroy */
   private verificationSub?: Subscription;

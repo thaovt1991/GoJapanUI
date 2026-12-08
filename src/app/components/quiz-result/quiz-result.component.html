@@ -1,11 +1,11 @@
 <div class="page-container page-container-md">
   <div class="mb-4">
     @if (auth.isAdmin()) {
-      <a [routerLink]="['/admin/course-quizzes', courseId, 'history']" class="text-sm text-primary-600 hover:underline">
+      <a [routerLink]="['/admin/course-quizzes', courseId, 'history']" class="on-bg-link">
         ← Quay lại lịch sử thi
       </a>
     } @else {
-      <a [routerLink]="['/learning-space', courseId]" [queryParams]="{ tab: 'quizzes' }" class="text-sm text-primary-600 hover:underline">
+      <a [routerLink]="['/learning-space', courseId]" [queryParams]="{ tab: 'quizzes' }" class="on-bg-link">
         ← Quay lại bài kiểm tra
       </a>
     }

@@ -1,7 +1,8 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, switchMap } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { AuthService } from './auth.service';
 import {
   AssignCourseRequest,
   PagedResult,
@@ -15,6 +16,7 @@ import {
 @Injectable({ providedIn: 'root' })
 export class AdminUserService {
   private readonly http = inject(HttpClient);
+  private readonly auth = inject(AuthService);
   private readonly baseUrl = `${environment.apiUrl}/admin/students`;
 
   /** GET /api/admin/students — danh sách học viên có phân trang và lọc. */
@@ -49,6 +51,15 @@ export class AdminUserService {
   /** PATCH /api/admin/students/{id}/toggle-status — khóa / mở khóa / kích hoạt. */
   toggleStatus(id: string, request: ToggleStudentStatusRequest): Observable<{ message: string }> {
     return this.http.patch<{ message: string }>(`${this.baseUrl}/${id}/toggle-status`, request);
+  }
+
+  /** PATCH /api/admin/students/{id}/reset-password — đặt lại mật khẩu (mã hóa RSA trước khi gửi). */
+  resetPassword(id: string, newPassword: string): Observable<{ message: string }> {
+    return this.auth.encryptWithPublicKey(newPassword).pipe(
+      switchMap(encrypted =>
+        this.http.patch<{ message: string }>(`${this.baseUrl}/${id}/reset-password`, { newPassword: encrypted })
+      )
+    );
   }
 
   /** POST /api/admin/students/{id}/assign-course — gán khóa học cho học viên. */

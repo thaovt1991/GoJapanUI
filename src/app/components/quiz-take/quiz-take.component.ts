@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { QuizService } from '../../services/quiz.service';
 import { ToastService } from '../../services/toast.service';
+import { ConfirmDialogService } from '../../services/confirm-dialog.service';
 import { QuizTake, SubmitQuizAnswerItem, QuizTypeLabels } from '../../models';
 
 @Component({
@@ -19,6 +20,7 @@ export class QuizTakeComponent implements OnInit, OnDestroy {
   private readonly quizService = inject(QuizService);
   private readonly toast = inject(ToastService);
   private readonly sanitizer = inject(DomSanitizer);
+  private readonly confirmDialog = inject(ConfirmDialogService);
 
   courseId = '';
   quizId = '';
@@ -66,7 +68,9 @@ export class QuizTakeComponent implements OnInit, OnDestroy {
       if (left <= 0) {
         this.clearTimer();
         this.toast.show('Hết giờ — hệ thống đang nộp bài.');
-        this.submit(true);
+        // Đóng popup "Nộp bài?" nếu đang mở, tránh nộp hai lần.
+        this.confirmDialog.close(false);
+        void this.submit(true);
         return;
       }
       this.remainingSeconds.set(left - 1);
@@ -125,11 +129,26 @@ export class QuizTakeComponent implements OnInit, OnDestroy {
     return (this.typeLabels as Record<string, string>)[type] ?? type;
   }
 
-  submit(auto = false): void {
+  async submit(auto = false): Promise<void> {
     const data = this.quizData();
     if (!data || this.submitting()) return;
 
-    if (!auto && !confirm('Nộp bài kiểm tra? Bạn sẽ xem điểm và đáp án ngay sau khi nộp.')) return;
+    if (!auto) {
+      const unanswered = data.questions.filter(q => {
+        const a = this.answers()[q.questionId];
+        return !a?.selectedOptionId && !a?.textAnswer?.trim();
+      }).length;
+      const ok = await this.confirmDialog.confirm({
+        title: 'Nộp bài kiểm tra',
+        message: (unanswered > 0 ? `Bạn còn ${unanswered} câu chưa trả lời. ` : '')
+          + 'Bạn sẽ xem điểm và đáp án ngay sau khi nộp, không thể sửa lại.',
+        confirmText: 'Nộp bài',
+        cancelText: 'Làm tiếp',
+        danger: false
+      });
+      // Trong lúc chờ, bài có thể đã tự nộp do hết giờ.
+      if (!ok || this.submitting()) return;
+    }
 
     this.submitting.set(true);
     this.clearTimer();

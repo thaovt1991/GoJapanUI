@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { QuizService } from '../../../services/quiz.service';
 import { CourseService } from '../../../services/course.service';
 import { ToastService } from '../../../services/toast.service';
+import { ConfirmDialogService } from '../../../services/confirm-dialog.service';
 import { QuizSummaryAdmin, QuizTypeLabels } from '../../../models';
 
 @Component({
@@ -19,6 +20,7 @@ export class CourseQuizzesComponent implements OnInit {
   private readonly quizService = inject(QuizService);
   private readonly courseService = inject(CourseService);
   private readonly toast = inject(ToastService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
 
   courseId = '';
   courseTitle = '';
@@ -58,8 +60,12 @@ export class CourseQuizzesComponent implements OnInit {
     });
   }
 
-  deleteQuiz(quiz: QuizSummaryAdmin): void {
-    if (!confirm(`Xóa bài kiểm tra "${quiz.title}"? Toàn bộ lịch sử làm bài cũng sẽ bị xóa.`)) return;
+  async deleteQuiz(quiz: QuizSummaryAdmin): Promise<void> {
+    const ok = await this.confirmDialog.confirm({
+      title: 'Xóa bài kiểm tra',
+      message: `Xóa bài kiểm tra "${quiz.title}"? Toàn bộ lịch sử làm bài cũng sẽ bị xóa và không thể khôi phục.`
+    });
+    if (!ok) return;
 
     this.deletingId.set(quiz.id);
     this.quizService.delete(this.courseId, quiz.id).subscribe({

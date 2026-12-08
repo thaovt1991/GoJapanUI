@@ -1,0 +1,24 @@
+<div class="flex flex-col gap-4 sm:flex-row sm:items-start">
+  <div class="aspect-video w-full overflow-hidden rounded-lg border border-slate-200 bg-slate-50 sm:w-64 sm:shrink-0">
+    @if (value) {
+      <img [src]="value" alt="Ảnh đại diện khóa học" class="h-full w-full object-cover" />
+    } @else {
+      <div class="course-cover-placeholder h-full w-full text-3xl">日本語</div>
+    }
+  </div>
+
+  <div class="flex-1 space-y-2">
+    <div class="flex flex-wrap gap-2">
+      <label class="btn-secondary cursor-pointer !py-2 !px-3" [class.pointer-events-none]="processing" [class.opacity-60]="processing">
+        {{ processing ? 'Đang xử lý...' : (value ? '🖼️ Đổi ảnh' : '🖼️ Chọn ảnh') }}
+        <input type="file" accept="image/jpeg,image/png,image/webp" class="hidden" (change)="onFileSelected($event)" />
+      </label>
+      @if (value) {
+        <button type="button" class="rounded-lg border border-red-200 px-3 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50" (click)="removeImage()">
+          Gỡ ảnh
+        </button>
+      }
+    </div>
+    <p class="text-xs text-slate-400">JPG, PNG hoặc WEBP, tối đa 5 MB. Ảnh sẽ được tự động thu nhỏ (rộng tối đa 800px) trước khi lưu.</p>
+  </div>
+</div>

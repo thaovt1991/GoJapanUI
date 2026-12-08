@@ -16,6 +16,16 @@ export const routes: Routes = [
     loadComponent: () => import('./components/course-list/course-list.component').then(m => m.CourseListComponent)
   },
   {
+    path: 'change-password',
+    canActivate: [authGuard],
+    loadComponent: () => import('./components/change-password/change-password.component').then(m => m.ChangePasswordComponent)
+  },
+  {
+    path: 'speaking',
+    canActivate: [authGuard],
+    loadComponent: () => import('./components/speaking-practice/speaking-practice.component').then(m => m.SpeakingPracticeComponent)
+  },
+  {
     path: 'course-overview/:courseId',
     canActivate: [authGuard],
     loadComponent: () => import('./components/course-overview/course-overview.component').then(m => m.CourseOverviewComponent)
@@ -29,6 +39,24 @@ export const routes: Routes = [
     path: 'learning-space/:courseId',
     canActivate: [authGuard],
     loadComponent: () => import('./components/learning-space/learning-space.component').then(m => m.LearningSpaceComponent)
+  },
+  {
+    path: 'knowledge',
+    loadComponent: () => import('./components/knowledge/knowledge-list/knowledge-list.component').then(m => m.KnowledgeListComponent)
+  },
+  {
+    path: 'knowledge/:id',
+    loadComponent: () => import('./components/knowledge/knowledge-detail/knowledge-detail.component').then(m => m.KnowledgeDetailComponent)
+  },
+  {
+    path: 'admin/knowledge/new',
+    canActivate: [authGuard, roleGuard(['Admin'])],
+    loadComponent: () => import('./components/admin/knowledge-editor/knowledge-editor.component').then(m => m.KnowledgeEditorComponent)
+  },
+  {
+    path: 'admin/knowledge/:id/edit',
+    canActivate: [authGuard, roleGuard(['Admin'])],
+    loadComponent: () => import('./components/admin/knowledge-editor/knowledge-editor.component').then(m => m.KnowledgeEditorComponent)
   },
   {
     path: 'admin/create-course',

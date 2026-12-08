@@ -1,0 +1,147 @@
+.mic-button {
+  position: relative;
+  width: 8.5rem;
+  height: 8.5rem;
+  border: 0;
+  border-radius: 50%;
+  color: #fff;
+  background: radial-gradient(circle at 30% 25%, #fda4af, #e11d48 55%, #9f1239);
+  cursor: pointer;
+  box-shadow: 0 16px 40px rgb(225 29 72 / 25%);
+  transition: transform 0.15s ease;
+}
+
+.mic-button:hover:not(:disabled) {
+  transform: scale(1.03);
+}
+
+.mic-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.mic-button.listening {
+  background: radial-gradient(circle at 30% 25%, #94a3b8, #334155 55%, #0f172a);
+  box-shadow: 0 16px 40px rgb(15 23 42 / 25%);
+}
+
+.mic-rings,
+.mic-icon {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.mic-icon svg {
+  width: 2.4rem;
+  height: 2.4rem;
+}
+
+.mic-button.listening .mic-rings::before,
+.mic-button.listening .mic-rings::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border: 2px solid rgb(225 29 72 / 40%);
+  border-radius: 50%;
+  animation: pulse 1.6s ease-out infinite;
+}
+
+.mic-button.listening .mic-rings::after {
+  inset: -18px;
+  animation-delay: 0.35s;
+}
+
+.live-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: #e11d48;
+  box-shadow: 0 0 0 5px rgb(225 29 72 / 18%);
+}
+
+.lang-chip {
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  color: #334155;
+  border-radius: 0.75rem;
+  padding: 0.5rem 0.4rem;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.lang-chip-active {
+  background: #e11d48;
+  border-color: #e11d48;
+  color: #fff;
+  font-weight: 700;
+}
+
+.transcript-body {
+  min-height: 180px;
+  padding: 1rem 1.1rem;
+  border-radius: 0.75rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #0f172a;
+  font-size: 1.08rem;
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+
+.transcript-body[lang='ja-JP'],
+.history-text[lang='ja-JP'] {
+  font-family: 'Noto Sans JP', sans-serif;
+  line-height: 1.9;
+}
+
+.history-text {
+  display: -webkit-box;
+  margin-top: 0.25rem;
+  color: #334155;
+  white-space: pre-wrap;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.icon-btn {
+  padding-left: 0.75rem;
+  padding-right: 0.75rem;
+}
+
+.icon-btn svg {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
+.btn-danger-outline {
+  border: 1px solid #fecdd3;
+  background: #fff;
+  color: #e11d48;
+  border-radius: 0.5rem;
+  padding: 0.5rem 1rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.btn-danger-outline:hover {
+  background: #fff1f2;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@keyframes pulse {
+  from {
+    opacity: 0.7;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+}

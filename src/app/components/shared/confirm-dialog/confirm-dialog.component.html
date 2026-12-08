@@ -1,0 +1,40 @@
+@if (dialog.state(); as s) {
+  <div class="fixed inset-0 z-[120] flex items-center justify-center bg-slate-900/50 p-4" (click)="dialog.close(false)">
+    <div
+      class="w-full max-w-md rounded-xl bg-white p-5 shadow-xl sm:p-6"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="confirm-dialog-title"
+      aria-describedby="confirm-dialog-message"
+      (click)="$event.stopPropagation()">
+      <div class="flex items-start gap-3">
+        <span
+          class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-lg"
+          [class]="s.danger ? 'bg-red-100 text-red-600' : 'bg-blue-100 text-blue-600'">
+          {{ s.danger ? '⚠️' : 'ℹ️' }}
+        </span>
+        <div class="min-w-0 flex-1">
+          <h2 id="confirm-dialog-title" class="text-base font-semibold text-slate-900">{{ s.title }}</h2>
+          <p id="confirm-dialog-message" class="mt-1 break-words text-sm text-slate-600">{{ s.message }}</p>
+        </div>
+      </div>
+
+      <div class="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <button
+          #cancelBtn
+          type="button"
+          class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          (click)="dialog.close(false)">
+          {{ s.cancelText }}
+        </button>
+        <button
+          type="button"
+          class="rounded-lg px-4 py-2 text-sm font-medium text-white"
+          [class]="s.danger ? 'bg-red-600 hover:bg-red-700' : 'bg-primary-600 hover:bg-primary-700'"
+          (click)="dialog.close(true)">
+          {{ s.confirmText }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

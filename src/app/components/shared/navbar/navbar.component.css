@@ -3,7 +3,7 @@
 }
 
 .sidebar {
-  @apply fixed inset-y-0 left-0 z-50 flex w-64 -translate-x-full flex-col border-r border-slate-200 bg-white transition-transform duration-200 ease-out lg:translate-x-0;
+  @apply fixed inset-y-0 left-0 z-50 flex w-64 -translate-x-full flex-col border-r border-slate-200 bg-white transition-[transform,width] duration-200 ease-out lg:translate-x-0;
 }
 
 .sidebar-open {
@@ -11,7 +11,7 @@
 }
 
 .sidebar-brand {
-  @apply flex h-14 shrink-0 items-center border-b border-slate-200 px-5;
+  @apply flex h-14 shrink-0 items-center justify-between gap-2 border-b border-slate-200 px-5;
 }
 
 .sidebar-nav {
@@ -36,10 +36,11 @@
 
 .app-topbar {
   @apply fixed left-0 right-0 top-0 z-30 flex h-14 shrink-0 items-center gap-3 border-b border-slate-200 bg-white/95 px-4 backdrop-blur sm:px-6 lg:left-64;
+  transition: left 0.2s ease-out;
 }
 
 .app-topbar-menu {
-  @apply inline-flex items-center justify-center rounded-lg border border-slate-200 p-2 text-slate-700 transition hover:bg-slate-50;
+  @apply inline-flex items-center justify-center rounded-lg border border-slate-200 p-2 text-slate-700 transition hover:bg-slate-50 lg:hidden;
 }
 
 .user-avatar-btn {
@@ -148,4 +149,64 @@
 
 .user-menu-item--danger {
   @apply text-red-600 hover:bg-red-50;
+}
+
+/* ── Popover chọn màu nền ── */
+.theme-menu {
+  @apply fixed left-3 right-3 top-16 z-50 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-72;
+}
+
+.theme-swatches {
+  @apply grid grid-cols-4 gap-2;
+}
+
+.theme-swatch {
+  @apply flex h-10 w-full items-center justify-center rounded-lg border border-slate-300 text-sm font-bold text-slate-700 transition hover:scale-105 focus:outline-none focus:ring-2 focus:ring-primary-500;
+}
+
+.theme-swatch-active {
+  @apply ring-2 ring-primary-500 ring-offset-1;
+}
+
+.theme-custom {
+  @apply mt-3 flex cursor-pointer items-center gap-3 rounded-lg border border-slate-200 px-3 py-2 transition hover:bg-slate-50;
+}
+
+.theme-color-input {
+  @apply h-8 w-8 shrink-0 cursor-pointer rounded border-0 bg-transparent p-0;
+}
+
+/* ── Nút đóng menu trong sidebar (mobile) ── */
+.sidebar-close {
+  @apply inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 lg:hidden;
+}
+
+/* ── Nút thu gọn / mở rộng sidebar (desktop) ── */
+.sidebar-collapse-btn {
+  @apply hidden shrink-0 items-center gap-3 border-t border-slate-200 px-6 py-3 text-sm font-medium text-slate-500 transition hover:bg-slate-50 hover:text-primary-700 lg:flex;
+}
+
+/* ── Trạng thái sidebar thu gọn (chỉ áp dụng từ lg trở lên) ── */
+.sidebar-collapsed {
+  @apply lg:w-[72px];
+}
+
+.sidebar-collapsed .sidebar-label {
+  @apply lg:hidden;
+}
+
+.sidebar-collapsed .sidebar-brand {
+  @apply lg:justify-center lg:px-0;
+}
+
+.sidebar-collapsed .sidebar-link {
+  @apply lg:justify-center lg:px-0;
+}
+
+.sidebar-collapsed .sidebar-collapse-btn {
+  @apply lg:justify-center lg:px-0;
+}
+
+.app-topbar-collapsed {
+  @apply lg:left-[72px];
 }

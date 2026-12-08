@@ -5,6 +5,7 @@ import { AuthService } from '../../../services/auth.service';
 import { AdminUserService } from '../../../services/admin-user.service';
 import { ChatService } from '../../../services/chat.service';
 import { ToastService } from '../../../services/toast.service';
+import { ConfirmDialogService } from '../../../services/confirm-dialog.service';
 import { ChatContact, ChatMessage, StudentSummary, UserOnlineStatus } from '../../../models';
 import { Subscription } from 'rxjs';
 import { DatePipe } from '@angular/common';
@@ -23,6 +24,7 @@ export class AdminChatComponent implements OnInit, OnDestroy, AfterViewChecked {
   private readonly chat = inject(ChatService);
   private readonly adminUsers = inject(AdminUserService);
   private readonly toast = inject(ToastService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
   @ViewChild('messageList') private messageList?: ElementRef<HTMLDivElement>;
@@ -216,11 +218,14 @@ export class AdminChatComponent implements OnInit, OnDestroy, AfterViewChecked {
     this.selectUser(contact);
   }
 
-  removeFromChatList(userId: string, event: Event): void {
+  async removeFromChatList(userId: string, event: Event): Promise<void> {
     event.stopPropagation();
-    if (!confirm('Ẩn học viên khỏi danh sách chat? (Tin nhắn vẫn được lưu, có thể chọn lại sau.)')) {
-      return;
-    }
+    const ok = await this.confirmDialog.confirm({
+      title: 'Ẩn học viên khỏi danh sách chat',
+      message: 'Tin nhắn vẫn được lưu, có thể chọn lại học viên này sau.',
+      confirmText: 'Ẩn'
+    });
+    if (!ok) return;
 
     this.hiddenContactIds.update(set => {
       const next = new Set(set);

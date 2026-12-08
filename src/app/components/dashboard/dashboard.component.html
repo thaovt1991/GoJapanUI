@@ -64,7 +64,16 @@
           <div class="mt-4 rounded-xl bg-primary-50 p-4">
             <p class="text-xs font-semibold uppercase tracking-wide text-primary-600">Khóa học đang học</p>
             @if (p.currentCourseTitle) {
-              <p class="mt-1 text-lg font-bold text-slate-900">{{ p.currentCourseTitle }}</p>
+              <div class="mt-2 flex items-center gap-3">
+                <div class="h-[54px] w-24 shrink-0 overflow-hidden rounded-lg">
+                  @if (currentCourse()?.imageBase64) {
+                    <img [src]="currentCourse()!.imageBase64" [alt]="p.currentCourseTitle" class="h-full w-full object-cover" />
+                  } @else {
+                    <div class="course-cover-placeholder h-full w-full text-xs">日本語</div>
+                  }
+                </div>
+                <p class="min-w-0 text-lg font-bold text-slate-900">{{ p.currentCourseTitle }}</p>
+              </div>
               <a [routerLink]="['/learning-space', p.currentCourseId]" class="btn-primary mt-3 inline-flex text-sm">
                 Tiếp tục học ngay
               </a>
@@ -86,14 +95,21 @@
     } @else {
       <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         @for (course of courses(); track course.courseId) {
-          <article class="card flex flex-col">
+          <article class="card flex flex-col overflow-hidden">
+            <div class="-mx-4 -mt-4 mb-4 aspect-video sm:-mx-6 sm:-mt-6">
+              @if (course.imageBase64) {
+                <img [src]="course.imageBase64" [alt]="course.title" class="h-full w-full object-cover" loading="lazy" />
+              } @else {
+                <div class="course-cover-placeholder h-full w-full text-4xl">日本語</div>
+              }
+            </div>
             <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-primary-600">{{ course.courseId }}</p>
             <h3 class="text-lg font-bold text-slate-900">{{ course.title }}</h3>
             <p class="mt-2 flex-1 text-sm text-slate-500">{{ course.description }}</p>
             <div class="mt-4 text-sm text-slate-600">
               <p>👨‍🏫 {{ course.lecturer }}</p>
               <p>📖 {{ course.lessons.length }} bài học</p>
-              <p class="font-semibold text-primary-600">{{ course.price | currency:'VND':'symbol':'1.0-0' }}</p>
+              <app-course-price class="block pt-1" [price]="course.price" [salePrice]="course.salePrice" />
             </div>
 
             @if (getProgress(course.courseId); as prog) {

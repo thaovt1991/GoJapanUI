@@ -87,9 +87,14 @@ export interface Course {
   description: string;
   lecturer: string;
   duration: string;
+  /** Giá gốc */
   price: number;
+  /** Giá khuyến mãi, null/undefined = không giảm giá */
+  salePrice?: number | null;
   isHidden: boolean;
   lessons: LessonSummary[];
+  /** Ảnh đại diện dạng data URL base64, rỗng = chưa có ảnh */
+  imageBase64?: string;
 }
 
 export interface CourseDetail extends Omit<Course, 'lessons'> {
@@ -109,7 +114,9 @@ export interface CreateCourseRequest {
   lecturer: string;
   duration: string;
   price: number;
+  salePrice?: number | null;
   lessons: CreateLessonRequest[];
+  imageBase64?: string;
 }
 
 export interface UpdateCourseRequest {
@@ -118,8 +125,10 @@ export interface UpdateCourseRequest {
   lecturer: string;
   duration: string;
   price: number;
+  salePrice?: number | null;
   isHidden: boolean;
   lessons: UpdateLessonRequest[];
+  imageBase64?: string;
 }
 
 export interface UpdateLessonRequest {
@@ -172,7 +181,10 @@ export interface CourseRegistrationItem {
   userFullName: string;
   courseId: string;
   courseName: string;
+  /** Giá học viên thực trả tại thời điểm đăng ký */
   price: number;
+  /** Giá gốc tại thời điểm đăng ký (không có với đơn cũ) */
+  originalPrice?: number | null;
   status: 'Pending' | 'Approved' | 'Rejected';
   createdAt: string;
   approvedAt?: string;
@@ -212,6 +224,7 @@ export interface EnrolledCourseSummary {
   lecturer: string;
   duration: string;
   price: number;
+  salePrice?: number | null;
 }
 
 export interface StudentDetail {
@@ -543,4 +556,65 @@ export interface QuizResult {
   isPassed: boolean;
   passingScorePercent: number;
   answers: QuizAnswerResult[];
+}
+
+// ── Kiến thức về Nhật Bản ──
+
+export type KnowledgeMediaType = 'image' | 'video' | 'youtube';
+
+export interface KnowledgeMedia {
+  type: KnowledgeMediaType;
+  url: string;
+  publicId?: string | null;
+  fileName?: string | null;
+}
+
+export interface KnowledgePostSummary {
+  id: string;
+  title: string;
+  summary: string;
+  coverImageUrl?: string | null;
+  authorName: string;
+  commentCount: number;
+  mediaCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface KnowledgePost {
+  id: string;
+  title: string;
+  summary: string;
+  content: string;
+  coverImageUrl?: string | null;
+  media: KnowledgeMedia[];
+  authorName: string;
+  commentCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface KnowledgePostPage {
+  items: KnowledgePostSummary[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface SaveKnowledgePostRequest {
+  title: string;
+  summary: string;
+  content: string;
+  coverImageUrl?: string | null;
+  media: KnowledgeMedia[];
+}
+
+export interface KnowledgeComment {
+  id: string;
+  postId: string;
+  userId: string;
+  userName: string;
+  role: string;
+  content: string;
+  createdAt: string;
 }

@@ -2,75 +2,151 @@
   <div class="sidebar-overlay lg:hidden" (click)="closeMenu()" aria-hidden="true"></div>
 }
 
-<aside class="sidebar" [class.sidebar-open]="menuOpen()" aria-label="Menu điều hướng">
+<aside class="sidebar" [class.sidebar-open]="menuOpen()" [class.sidebar-collapsed]="layout.sidebarCollapsed()" aria-label="Menu điều hướng">
   <div class="sidebar-brand">
     <a routerLink="/" class="flex items-center gap-2.5" (click)="closeMenu()">
-      <span class="text-2xl">🇯🇵</span>
-      <span class="text-lg font-bold text-primary-700">GoJapan</span>
+      <img src="images/logo.jpg" alt="Nihongo no Tane" class="h-10 w-10 rounded-lg object-cover" />
+      <span class="sidebar-label text-lg font-bold text-primary-700">Nihongo no Tane</span>
     </a>
+    <button
+      type="button"
+      class="sidebar-close lg:hidden"
+      (click)="closeMenu()"
+      aria-label="Đóng menu">
+      <span class="text-xl leading-none">✕</span>
+    </button>
   </div>
 
   <nav class="sidebar-nav">
-    <a routerLink="/courses" class="sidebar-link" [class.sidebar-link-active]="isActive('courses')" (click)="closeMenu()">
+    <a routerLink="/courses" class="sidebar-link" [class.sidebar-link-active]="isActive('courses')" (click)="closeMenu()" [attr.title]="layout.sidebarCollapsed() ? 'Khóa học' : null">
       <span class="sidebar-icon" aria-hidden="true">📚</span>
-      <span>Khóa học</span>
+      <span class="sidebar-label">Khóa học</span>
+    </a>
+    <a routerLink="/knowledge" class="sidebar-link" [class.sidebar-link-active]="isActive('knowledge')" (click)="closeMenu()" [attr.title]="layout.sidebarCollapsed() ? 'Kiến thức về Nhật Bản' : null">
+      <span class="sidebar-icon" aria-hidden="true">🗾</span>
+      <span class="sidebar-label">Kiến thức về Nhật Bản</span>
     </a>
 
     @if (auth.isLoggedIn()) {
+      <a routerLink="/speaking" class="sidebar-link" [class.sidebar-link-active]="isActive('speaking')" (click)="closeMenu()" [attr.title]="layout.sidebarCollapsed() ? 'Luyện nói' : null">
+        <span class="sidebar-icon" aria-hidden="true">🎤</span>
+        <span class="sidebar-label">Luyện nói</span>
+      </a>
       @if (auth.isStudent()) {
-        <a routerLink="/dashboard" class="sidebar-link" [class.sidebar-link-active]="isActive('dashboard')" (click)="closeMenu()">
+        <a routerLink="/dashboard" class="sidebar-link" [class.sidebar-link-active]="isActive('dashboard')" (click)="closeMenu()" [attr.title]="layout.sidebarCollapsed() ? 'Dashboard' : null">
           <span class="sidebar-icon" aria-hidden="true">📊</span>
-          <span>Dashboard</span>
+          <span class="sidebar-label">Dashboard</span>
         </a>
       }
       @if (auth.isAdmin()) {
-        <a routerLink="/admin/create-course" class="sidebar-link" [class.sidebar-link-active]="isActive('admin-create')" (click)="closeMenu()">
+        <a routerLink="/admin/create-course" class="sidebar-link" [class.sidebar-link-active]="isActive('admin-create')" (click)="closeMenu()" [attr.title]="layout.sidebarCollapsed() ? 'Tạo khóa học' : null">
           <span class="sidebar-icon" aria-hidden="true">➕</span>
-          <span>Tạo khóa học</span>
+          <span class="sidebar-label">Tạo khóa học</span>
         </a>
-        <a routerLink="/admin/students" class="sidebar-link" [class.sidebar-link-active]="isActive('admin-students')" (click)="closeMenu()">
+        <a routerLink="/admin/students" class="sidebar-link" [class.sidebar-link-active]="isActive('admin-students')" (click)="closeMenu()" [attr.title]="layout.sidebarCollapsed() ? 'Quản lý học viên' : null">
           <span class="sidebar-icon" aria-hidden="true">👥</span>
-          <span>Quản lý học viên</span>
+          <span class="sidebar-label">Quản lý học viên</span>
         </a>
-        <a routerLink="/admin/course-files" class="sidebar-link" [class.sidebar-link-active]="isActive('admin-files')" (click)="closeMenu()">
+        <a routerLink="/admin/course-files" class="sidebar-link" [class.sidebar-link-active]="isActive('admin-files')" (click)="closeMenu()" [attr.title]="layout.sidebarCollapsed() ? 'Quản lý file' : null">
           <span class="sidebar-icon" aria-hidden="true">📁</span>
-          <span>Quản lý file</span>
+          <span class="sidebar-label">Quản lý file</span>
         </a>
-        <a routerLink="/admin/chat" class="sidebar-link" [class.sidebar-link-active]="isActive('admin-chat')" (click)="closeMenu()">
+        <a routerLink="/admin/chat" class="sidebar-link" [class.sidebar-link-active]="isActive('admin-chat')" (click)="closeMenu()" [attr.title]="layout.sidebarCollapsed() ? 'Quản trị Chat' : null">
           <span class="sidebar-icon" aria-hidden="true">💬</span>
-          <span>Quản trị Chat</span>
+          <span class="sidebar-label">Quản trị Chat</span>
         </a>
       }
     } @else {
-      <a routerLink="/login" class="sidebar-link" [class.sidebar-link-active]="isActive('login')" (click)="closeMenu()">
+      <a routerLink="/login" class="sidebar-link" [class.sidebar-link-active]="isActive('login')" (click)="closeMenu()" [attr.title]="layout.sidebarCollapsed() ? 'Đăng nhập' : null">
         <span class="sidebar-icon" aria-hidden="true">🔑</span>
-        <span>Đăng nhập</span>
+        <span class="sidebar-label">Đăng nhập</span>
       </a>
-      <a routerLink="/register" class="sidebar-link" [class.sidebar-link-active]="isActive('register')" (click)="closeMenu()">
+      <a routerLink="/register" class="sidebar-link" [class.sidebar-link-active]="isActive('register')" (click)="closeMenu()" [attr.title]="layout.sidebarCollapsed() ? 'Đăng ký' : null">
         <span class="sidebar-icon" aria-hidden="true">✨</span>
-        <span>Đăng ký</span>
+        <span class="sidebar-label">Đăng ký</span>
       </a>
     }
   </nav>
+
+  <button
+    type="button"
+    class="sidebar-collapse-btn"
+    (click)="layout.toggleSidebar()"
+    [attr.aria-label]="layout.sidebarCollapsed() ? 'Mở rộng menu' : 'Thu gọn menu'"
+    [attr.title]="layout.sidebarCollapsed() ? 'Mở rộng menu' : 'Thu gọn menu'">
+    <span class="text-base leading-none" aria-hidden="true">{{ layout.sidebarCollapsed() ? '»' : '«' }}</span>
+    <span class="sidebar-label">Thu gọn</span>
+  </button>
 </aside>
 
-<header class="app-topbar">
+<header class="app-topbar" [class.app-topbar-collapsed]="layout.sidebarCollapsed()">
   <button
     type="button"
     class="app-topbar-menu lg:hidden"
-    (click)="toggleMenu()"
+    (click)="openMenu()"
     [attr.aria-expanded]="menuOpen()"
     aria-label="Mở menu">
-    @if (menuOpen()) {
-      <span class="text-xl leading-none">✕</span>
-    } @else {
-      <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
-      </svg>
-    }
+    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+    </svg>
   </button>
 
   <div class="flex-1"></div>
+
+  <div class="relative">
+    <button
+      type="button"
+      class="notification-btn"
+      (click)="toggleThemeMenu()"
+      [attr.aria-expanded]="themeMenuOpen()"
+      aria-label="Đổi màu nền"
+      title="Đổi màu nền">
+      <span class="text-lg leading-none">🎨</span>
+    </button>
+
+    @if (themeMenuOpen()) {
+      <div class="user-menu-backdrop" (click)="closeThemeMenu()" aria-hidden="true"></div>
+      <div class="theme-menu" role="dialog" aria-label="Chọn màu nền">
+        <p class="font-bold text-slate-900">Màu nền</p>
+        <p class="mb-3 text-xs text-slate-500">Lưu riêng cho tài khoản của bạn</p>
+
+        <div class="theme-swatches">
+          @for (preset of backgroundPresets; track preset.color) {
+            <button
+              type="button"
+              class="theme-swatch"
+              [class.theme-swatch-active]="theme.background() === preset.color"
+              [style.background-color]="preset.color"
+              [title]="preset.label"
+              [attr.aria-label]="preset.label"
+              (click)="theme.setBackground(preset.color)">
+              @if (theme.background() === preset.color) {
+                <span aria-hidden="true">✓</span>
+              }
+            </button>
+          }
+        </div>
+
+        <label class="theme-custom">
+          <input
+            type="color"
+            class="theme-color-input"
+            [value]="theme.background()"
+            (input)="onCustomColor($event)" />
+          <span class="flex-1 text-sm text-slate-700">Màu tùy chọn</span>
+          <span class="font-mono text-xs uppercase text-slate-500">{{ theme.background() }}</span>
+        </label>
+
+        <button
+          type="button"
+          class="btn-secondary mt-3 w-full !py-2"
+          [disabled]="theme.isDefault()"
+          (click)="theme.reset()">
+          Khôi phục mặc định
+        </button>
+      </div>
+    }
+  </div>
 
   @if (auth.isLoggedIn()) {
     <div class="relative">
@@ -182,6 +258,9 @@
               <p class="text-xs text-slate-500">{{ roleLabel() }}</p>
             </div>
           </div>
+          <a routerLink="/change-password" class="user-menu-item" (click)="closeUserMenu()">
+            🔒 Đổi mật khẩu
+          </a>
           <button type="button" class="user-menu-item user-menu-item--danger" (click)="logout()">
             Đăng xuất
           </button>

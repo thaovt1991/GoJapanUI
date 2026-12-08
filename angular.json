@@ -27,8 +27,19 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              },
+              {
+                "glob": "**/*",
+                "input": "src/app/images",
+                "output": "images"
+              },
+              {
+                "glob": "pdf.worker.min.mjs",
+                "input": "node_modules/pdfjs-dist/legacy/build",
+                "output": "assets/pdfjs"
               }
             ],
+            "allowedCommonJsDependencies": ["jszip"],
             "styles": ["src/styles.css"],
             "scripts": []
           },

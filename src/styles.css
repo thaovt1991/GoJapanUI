@@ -8,8 +8,24 @@
     @apply overflow-x-hidden;
   }
 
+  /* Màu nền + màu chữ nằm trực tiếp trên nền (ngoài card/modal). ThemeService cập nhật các biến này. */
+  :root {
+    --app-bg: #f8fafc;
+    --app-fg: #0f172a;        /* slate-900 */
+    --app-fg-muted: #64748b;  /* slate-500 */
+    --app-link: #dc2626;      /* primary-600 */
+  }
+
+  :root[data-bg-tone='dark'] {
+    --app-fg: #ffffff;
+    --app-fg-muted: #e2e8f0;  /* slate-200 */
+    --app-link: #ffffff;
+  }
+
   body {
     @apply min-h-dvh;
+    background-color: var(--app-bg);
+    transition: background-color 0.2s ease;
   }
 }
 
@@ -30,6 +46,11 @@
     @apply rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6;
   }
 
+  /* Ảnh mặc định khi khóa học chưa có ảnh đại diện */
+  .course-cover-placeholder {
+    @apply flex items-center justify-center bg-gradient-to-br from-primary-500 via-primary-600 to-accent-500 font-bold tracking-widest text-white/90;
+  }
+
   .page-container {
     @apply mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-8 lg:px-8;
   }
@@ -43,11 +64,27 @@
   }
 
   .page-title {
-    @apply text-2xl font-bold text-slate-900 sm:text-3xl;
+    @apply text-2xl font-bold sm:text-3xl;
+    color: var(--app-fg);
   }
 
   .page-subtitle {
-    @apply mt-1 text-sm text-slate-500 sm:mt-2 sm:text-base;
+    @apply mt-1 text-sm sm:mt-2 sm:text-base;
+    color: var(--app-fg-muted);
+  }
+
+  /* Dùng cho chữ / link nằm trực tiếp trên nền trang (ngoài card) để tự đổi màu khi nền tối. */
+  .on-bg {
+    color: var(--app-fg);
+  }
+
+  .on-bg-muted {
+    color: var(--app-fg-muted);
+  }
+
+  .on-bg-link {
+    @apply text-sm hover:underline;
+    color: var(--app-link);
   }
 
   .spinner {

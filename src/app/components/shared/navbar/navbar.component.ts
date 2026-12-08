@@ -1,13 +1,17 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, HostListener, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { AuthService } from '../../../services/auth.service';
 import { AppNotification, NotificationCenterService } from '../../../services/notification-center.service';
+import { BACKGROUND_PRESETS, ThemeService } from '../../../services/theme.service';
+import { LayoutService } from '../../../services/layout.service';
 
 type NavKey =
   | 'courses'
   | 'dashboard'
+  | 'speaking'
+  | 'knowledge'
   | 'admin-create'
   | 'admin-students'
   | 'admin-files'
@@ -25,12 +29,16 @@ type NavKey =
 export class NavbarComponent {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  readonly theme = inject(ThemeService);
+  readonly layout = inject(LayoutService);
+  readonly backgroundPresets = BACKGROUND_PRESETS;
 
   readonly currentPath = signal(this.router.url.split('?')[0]);
   readonly menuOpen = signal(false);
   readonly userMenuOpen = signal(false);
   readonly notificationMenuOpen = signal(false);
   readonly notificationTab = signal<'unread' | 'read'>('unread');
+  readonly themeMenuOpen = signal(false);
 
   readonly userInitial = computed(() => {
     const name = this.auth.username();
@@ -51,6 +59,7 @@ export class NavbarComponent {
         this.menuOpen.set(false);
         this.userMenuOpen.set(false);
         this.notificationMenuOpen.set(false);
+        this.themeMenuOpen.set(false);
       });
   }
 
@@ -61,20 +70,31 @@ export class NavbarComponent {
     return role ?? '';
   }
 
-  toggleMenu(): void {
-    this.menuOpen.update(open => !open);
+  openMenu(): void {
+    this.menuOpen.set(true);
     this.userMenuOpen.set(false);
     this.notificationMenuOpen.set(false);
+    this.themeMenuOpen.set(false);
   }
 
   closeMenu(): void {
     this.menuOpen.set(false);
   }
 
+  /** Esc đóng mọi menu / popover đang mở. */
+  @HostListener('document:keydown.escape')
+  closeAllMenus(): void {
+    this.menuOpen.set(false);
+    this.userMenuOpen.set(false);
+    this.notificationMenuOpen.set(false);
+    this.themeMenuOpen.set(false);
+  }
+
   toggleUserMenu(): void {
     this.userMenuOpen.update(open => !open);
     this.menuOpen.set(false);
     this.notificationMenuOpen.set(false);
+    this.themeMenuOpen.set(false);
   }
 
   closeUserMenu(): void {
@@ -85,6 +105,22 @@ export class NavbarComponent {
     this.notificationMenuOpen.update(open => !open);
     this.menuOpen.set(false);
     this.userMenuOpen.set(false);
+    this.themeMenuOpen.set(false);
+  }
+
+  toggleThemeMenu(): void {
+    this.themeMenuOpen.update(open => !open);
+    this.menuOpen.set(false);
+    this.userMenuOpen.set(false);
+    this.notificationMenuOpen.set(false);
+  }
+
+  closeThemeMenu(): void {
+    this.themeMenuOpen.set(false);
+  }
+
+  onCustomColor(event: Event): void {
+    this.theme.setBackground((event.target as HTMLInputElement).value);
   }
 
   closeNotificationMenu(): void {
@@ -127,6 +163,10 @@ export class NavbarComponent {
           || path.startsWith('/quiz');
       case 'dashboard':
         return path === '/dashboard';
+      case 'speaking':
+        return path === '/speaking';
+      case 'knowledge':
+        return path.startsWith('/knowledge') || path.startsWith('/admin/knowledge');
       case 'admin-create':
         return path.startsWith('/admin/create-course')
           || path.startsWith('/admin/edit-course')

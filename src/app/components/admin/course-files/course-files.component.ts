@@ -5,8 +5,10 @@ import { DatePipe } from '@angular/common';
 import { CourseFileService } from '../../../services/course-file.service';
 import { CourseService } from '../../../services/course.service';
 import { ToastService } from '../../../services/toast.service';
+import { ConfirmDialogService } from '../../../services/confirm-dialog.service';
 import { Course, CourseFileItem } from '../../../models';
 import { isOfficeFile, officeViewerUrl } from '../../../utils/office-viewer';
+import { fileTypeLabel } from '../../../utils/file-type';
 
 @Component({
   selector: 'app-course-files',
@@ -19,12 +21,24 @@ export class CourseFilesComponent implements OnInit, OnDestroy {
   private readonly courseFileService = inject(CourseFileService);
   private readonly courseService = inject(CourseService);
   private readonly toast = inject(ToastService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly route = inject(ActivatedRoute);
   private readonly sanitizer = inject(DomSanitizer);
 
   courses = signal<Course[]>([]);
   selectedCourseId = signal('');
   files = signal<CourseFileItem[]>([]);
+
+  // ── Phân trang phía client: 10 file / trang ──
+  readonly filePageSize = 10;
+  filePage = signal(1);
+  fileTotalPages = computed(() => Math.max(1, Math.ceil(this.files().length / this.filePageSize)));
+  /** Trang hiện tại, tự kẹp lại khi xóa file làm số trang giảm. */
+  fileCurrentPage = computed(() => Math.min(this.filePage(), this.fileTotalPages()));
+  pagedFiles = computed(() => {
+    const start = (this.fileCurrentPage() - 1) * this.filePageSize;
+    return this.files().slice(start, start + this.filePageSize);
+  });
   loading = signal(false);
   uploading = signal(false);
   viewFile = signal<CourseFileItem | null>(null);
@@ -68,7 +82,13 @@ export class CourseFilesComponent implements OnInit, OnDestroy {
   onCourseChange(event: Event): void {
     const select = event.target as HTMLSelectElement;
     this.selectedCourseId.set(select.value);
+    this.filePage.set(1);
     this.loadFiles();
+  }
+
+  goToFilePage(page: number): void {
+    if (page < 1 || page > this.fileTotalPages()) return;
+    this.filePage.set(page);
   }
 
   loadFiles(): void {
@@ -153,6 +173,10 @@ export class CourseFilesComponent implements OnInit, OnDestroy {
     this.viewExpanded.update(v => !v);
   }
 
+  fileType(fileName: string): string {
+    return fileTypeLabel(fileName);
+  }
+
   isOffice(file: CourseFileItem): boolean {
     return isOfficeFile(file.fileName);
   }
@@ -214,8 +238,12 @@ export class CourseFilesComponent implements OnInit, OnDestroy {
     }).catch(() => this.toast.error('Không thể copy link.'));
   }
 
-  deleteFile(file: CourseFileItem): void {
-    if (!confirm(`Xóa file "${file.fileName}"?`)) return;
+  async deleteFile(file: CourseFileItem): Promise<void> {
+    const ok = await this.confirmDialog.confirm({
+      title: 'Xóa file',
+      message: `Xóa file "${file.fileName}"? Không thể khôi phục.`
+    });
+    if (!ok) return;
 
     this.courseFileService.deleteFile(this.selectedCourseId(), file.id).subscribe({
       next: () => {

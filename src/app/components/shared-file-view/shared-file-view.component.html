@@ -12,7 +12,7 @@
         <div class="mb-4">
           <p class="text-xs font-semibold uppercase tracking-wide text-primary-600">{{ f.courseId }}</p>
           <h1 class="text-xl font-bold text-slate-900 mt-1">{{ f.fileName }}</h1>
-          <p class="text-sm text-slate-500 mt-1">{{ formatSize(f.fileSizeBytes) }} · {{ f.resourceType }}</p>
+          <p class="text-sm text-slate-500 mt-1">{{ formatSize(f.fileSizeBytes) }} · {{ fileType(f.fileName) }}</p>
         </div>
 
         @if (officeViewUrl()) {

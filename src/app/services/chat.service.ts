@@ -49,7 +49,26 @@ export class ChatService implements OnDestroy {
   /** Học viên đang được Admin chọn trong trang quản trị chat. */
   private adminSelectedUserId: string | null = null;
 
+  /** Đóng tab / rời trang → ngắt Hub ngay để server chuyển user sang Offline tức thì. */
+  private readonly onPageHide = (): void => {
+    void this.connection?.stop();
+  };
+
+  /** Trang được khôi phục từ bfcache (bấm Back) → kết nối lại nếu vẫn đăng nhập. */
+  private readonly onPageShow = (event: PageTransitionEvent): void => {
+    if (event.persisted && this.auth.isLoggedIn()) {
+      void this.connect().catch(() => undefined);
+    }
+  };
+
+  constructor() {
+    window.addEventListener('pagehide', this.onPageHide);
+    window.addEventListener('pageshow', this.onPageShow);
+  }
+
   ngOnDestroy(): void {
+    window.removeEventListener('pagehide', this.onPageHide);
+    window.removeEventListener('pageshow', this.onPageShow);
     void this.disconnect();
   }
 
