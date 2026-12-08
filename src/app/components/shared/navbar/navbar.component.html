@@ -258,9 +258,12 @@
               <p class="text-xs text-slate-500">{{ roleLabel() }}</p>
             </div>
           </div>
-          <a routerLink="/change-password" class="user-menu-item" (click)="closeUserMenu()">
-            🔒 Đổi mật khẩu
-          </a>
+          <!-- Tạm tắt đổi mật khẩu cho Admin (tránh admin đổi xong quên, chưa có cơ chế khôi phục) -->
+          @if (!auth.isAdmin()) {
+            <a routerLink="/change-password" class="user-menu-item" (click)="closeUserMenu()">
+              🔒 Đổi mật khẩu
+            </a>
+          }
           <button type="button" class="user-menu-item user-menu-item--danger" (click)="logout()">
             Đăng xuất
           </button>

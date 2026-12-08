@@ -17,7 +17,8 @@ export const routes: Routes = [
   },
   {
     path: 'change-password',
-    canActivate: [authGuard],
+    // Tạm tắt đổi mật khẩu cho Admin (tránh admin đổi xong quên, chưa có cơ chế khôi phục)
+    canActivate: [authGuard, roleGuard(['Student'])],
     loadComponent: () => import('./components/change-password/change-password.component').then(m => m.ChangePasswordComponent)
   },
   {
