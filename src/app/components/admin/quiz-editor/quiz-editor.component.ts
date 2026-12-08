@@ -172,13 +172,25 @@ export class QuizEditorComponent implements OnInit {
     return this.questions.at(questionIndex).get('options') as FormArray;
   }
 
-  addQuestion(): void {
+  /** Thêm câu hỏi; focus = true thì cuộn tới câu mới và đặt con trỏ vào ô nội dung */
+  addQuestion(focus = false): void {
     const type = this.form.controls.quizType.value;
     const group = this.createQuestionGroup({
       order: this.questions.length + 1,
       isWriting: type === 'ReadingWriting'
     });
     this.questions.push(group);
+    if (focus) this.focusQuestion(this.questions.length - 1);
+  }
+
+  private focusQuestion(index: number): void {
+    // Chờ Angular render khung câu hỏi mới rồi mới cuộn tới
+    setTimeout(() => {
+      const el = document.getElementById(`question-${index}`);
+      if (!el) return;
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.querySelector<HTMLTextAreaElement>('textarea[formControlName="content"]')?.focus({ preventScroll: true });
+    });
   }
 
   async removeQuestion(index: number): Promise<void> {
