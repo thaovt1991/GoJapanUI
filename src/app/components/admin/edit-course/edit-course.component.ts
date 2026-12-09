@@ -120,11 +120,34 @@ export class EditCourseComponent implements OnInit {
     });
   }
 
+  /** Bài chưa lưu và chưa nhập gì (tiêu đề, nội dung, từ vựng đều trống) */
+  private isLessonEmpty(index: number): boolean {
+    const v = this.lessons.at(index).getRawValue() as {
+      lessonId: string; title: string; content: string;
+      vocabularies: { word: string; reading: string; meaning: string }[];
+    };
+    return !v.lessonId
+      && !v.title.trim()
+      && !v.content.trim()
+      && v.vocabularies.every(w => !w.word.trim() && !w.reading.trim() && !w.meaning.trim());
+  }
+
   async removeLesson(index: number): Promise<void> {
+    if (this.isLessonEmpty(index)) {
+      const ok = await this.confirmDialog.confirm({
+        title: 'Xóa bài học',
+        message: `Xóa bài học số ${index + 1}? Bài học này chưa có nội dung.`
+      });
+      if (ok) this.lessons.removeAt(index);
+      return;
+    }
+
     const title = String(this.lessons.at(index).get('title')?.value ?? '').trim();
     const ok = await this.confirmDialog.confirm({
       title: 'Xóa bài học',
-      message: `Xóa bài học ${title ? `"${title}"` : `số ${index + 1}`} khỏi khóa học? Ảnh, video và tài liệu đính kèm của bài cũng sẽ bị xóa vĩnh viễn. Thay đổi có hiệu lực khi bạn lưu khóa học.`
+      message: `Gỡ bài học ${title ? `"${title}"` : `số ${index + 1}`} khỏi khóa học? Bài học chỉ bị xóa khi bạn bấm Lưu khóa học. Khi đó ảnh, video và tài liệu đính kèm của bài cũng bị xóa vĩnh viễn. Nếu rời trang mà không lưu, bài học và file vẫn được giữ nguyên.`,
+      confirmText: 'Xóa',
+      requireTypedCode: true
     });
     if (!ok) return;
     this.lessons.removeAt(index);

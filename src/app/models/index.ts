@@ -259,6 +259,26 @@ export interface StudentDetail {
   courseProgresses: StudentCourseProgress[];
 }
 
+/** Học viên đã xóa mềm — nằm trong danh sách "Đã xóa" 30 ngày trước khi bị xóa vĩnh viễn. */
+export interface DeletedStudentSummary {
+  id: string;
+  username: string;
+  fullName: string;
+  email: string;
+  phoneNumber: string;
+  enrolledCourseCount: number;
+  /** Thời điểm xóa mềm. */
+  deletedAt: string;
+  /** Thời điểm backend sẽ tự xóa vĩnh viễn (deletedAt + 30 ngày). */
+  permanentDeleteAt: string;
+}
+
+export interface DeletedStudentListQuery {
+  pageNumber?: number;
+  pageSize?: number;
+  searchTerm?: string;
+}
+
 export interface PagedResult<T> {
   items: T[];
   totalCount: number;

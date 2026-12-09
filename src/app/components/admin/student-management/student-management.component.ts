@@ -14,6 +14,7 @@ import { discountPercent, hasDiscount } from '../../../utils/course-price';
 import {
   Course,
   CourseRegistrationItem,
+  DeletedStudentSummary,
   QuizAttemptHistoryItem,
   QuizTypeLabels,
   StudentDetail,
@@ -21,7 +22,11 @@ import {
 } from '../../../models';
 
 /** Tab chính trên trang quản lý học viên */
-type ManagementTab = 'students' | 'approvals';
+type ManagementTab = 'students' | 'approvals' | 'deleted';
+
+/** Số ngày tài khoản nằm trong danh sách đã xóa trước khi bị xóa vĩnh viễn */
+const SOFT_DELETE_RETENTION_DAYS = 30;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Loại modal đang mở trên UI */
 type ModalType = 'detail' | 'edit' | 'assign' | 'reset-password' | null;
@@ -124,6 +129,17 @@ export class StudentManagementComponent implements OnInit {
   pendingPageSize = signal(10);
   processingId = signal<string | null>(null);
 
+  // ── Tab Đã xóa (xóa mềm, giữ 30 ngày) ──
+  readonly retentionDays = SOFT_DELETE_RETENTION_DAYS;
+  deletedItems = signal<DeletedStudentSummary[]>([]);
+  deletedLoading = signal(false);
+  deletedTotalCount = signal(0);
+  deletedPageNumber = signal(1);
+  deletedPageSize = signal(10);
+  deletedSearchTerm = '';
+  /** id học viên đang xóa / khôi phục — khóa nút để tránh bấm 2 lần */
+  deletingId = signal<string | null>(null);
+
   /** Form chỉnh sửa thông tin học viên */
   editForm = this.fb.nonNullable.group({
     fullName: ['', Validators.required],
@@ -135,13 +151,19 @@ export class StudentManagementComponent implements OnInit {
 
   ngOnInit(): void {
     const tab = this.route.snapshot.queryParamMap.get('tab');
-    if (tab === 'approvals') {
-      this.activeTab.set('approvals');
+    if (tab === 'approvals' || tab === 'deleted') {
+      this.activeTab.set(tab);
     }
 
     this.loadStudents();
     this.loadCourses();
     this.loadPendingRegistrations();
+    this.loadDeletedStudents();
+  }
+
+  /** Tính tổng số trang cho pagination danh sách đã xóa */
+  get deletedTotalPages(): number {
+    return Math.max(1, Math.ceil(this.deletedTotalCount() / this.deletedPageSize()));
   }
 
   /** Tính tổng số trang cho pagination học viên */
@@ -158,13 +180,137 @@ export class StudentManagementComponent implements OnInit {
     this.activeTab.set(tab);
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { tab: tab === 'approvals' ? 'approvals' : null },
+      queryParams: { tab: tab === 'students' ? null : tab },
       queryParamsHandling: 'merge',
       replaceUrl: true
     });
     if (tab === 'approvals') {
       this.loadPendingRegistrations();
+    } else if (tab === 'deleted') {
+      this.loadDeletedStudents();
     }
+  }
+
+  // ═══════════════ Xóa mềm / Đã xóa ═══════════════
+
+  /** Tải danh sách tài khoản đã xóa mềm */
+  loadDeletedStudents(): void {
+    this.deletedLoading.set(true);
+    this.adminUserService.getDeletedStudents({
+      pageNumber: this.deletedPageNumber(),
+      pageSize: this.deletedPageSize(),
+      searchTerm: this.deletedSearchTerm || undefined
+    }).subscribe({
+      next: (result) => {
+        this.deletedItems.set(result.items);
+        this.deletedTotalCount.set(result.totalCount);
+        this.deletedPageNumber.set(result.pageNumber);
+        this.deletedLoading.set(false);
+      },
+      error: () => {
+        this.toast.error('Không thể tải danh sách tài khoản đã xóa.');
+        this.deletedLoading.set(false);
+      }
+    });
+  }
+
+  applyDeletedFilters(): void {
+    this.deletedPageNumber.set(1);
+    this.loadDeletedStudents();
+  }
+
+  goToDeletedPage(page: number): void {
+    if (page < 1 || page > this.deletedTotalPages) return;
+    this.deletedPageNumber.set(page);
+    this.loadDeletedStudents();
+  }
+
+  /** Số ngày còn lại trước khi bị xóa vĩnh viễn (làm tròn lên, tối thiểu 0) */
+  daysLeft(item: DeletedStudentSummary): number {
+    const end = item.permanentDeleteAt
+      ? new Date(item.permanentDeleteAt).getTime()
+      : new Date(item.deletedAt).getTime() + SOFT_DELETE_RETENTION_DAYS * DAY_MS;
+    return Math.max(0, Math.ceil((end - Date.now()) / DAY_MS));
+  }
+
+  /** Xóa mềm: chuyển học viên vào danh sách đã xóa */
+  async deleteStudent(student: { id: string; fullName: string; username: string }): Promise<void> {
+    const ok = await this.confirmDialog.confirm({
+      title: 'Xóa tài khoản học viên',
+      message: `Chuyển tài khoản "${student.fullName}" (${student.username}) vào danh sách đã xóa? Học viên sẽ không thể đăng nhập. Có thể khôi phục trong ${SOFT_DELETE_RETENTION_DAYS} ngày, sau đó tài khoản sẽ bị xóa vĩnh viễn.`
+    });
+    if (!ok) return;
+
+    this.deletingId.set(student.id);
+    this.adminUserService.deleteStudent(student.id).subscribe({
+      next: (res) => {
+        this.toast.success(res?.message ?? 'Đã chuyển tài khoản vào danh sách đã xóa.');
+        this.deletingId.set(null);
+        if (this.activeModal() && this.selectedStudentId() === student.id) this.closeModal();
+        if (this.students().length === 1 && this.pageNumber() > 1) {
+          this.pageNumber.update(p => p - 1);
+        }
+        this.loadStudents();
+        this.loadDeletedStudents();
+      },
+      error: (err) => {
+        this.toast.error(err.error?.message ?? 'Xóa tài khoản thất bại.');
+        this.deletingId.set(null);
+      }
+    });
+  }
+
+  /** Khôi phục tài khoản đã xóa mềm */
+  async restoreStudent(item: DeletedStudentSummary): Promise<void> {
+    const ok = await this.confirmDialog.confirm({
+      title: 'Khôi phục tài khoản',
+      message: `Khôi phục tài khoản "${item.fullName}" (${item.username})? Học viên sẽ đăng nhập và học lại được như trước.`,
+      confirmText: 'Khôi phục',
+      danger: false
+    });
+    if (!ok) return;
+
+    this.deletingId.set(item.id);
+    this.adminUserService.restoreStudent(item.id).subscribe({
+      next: (res) => {
+        this.toast.success(res?.message ?? 'Đã khôi phục tài khoản.');
+        this.deletingId.set(null);
+        this.loadDeletedStudents();
+        this.loadStudents();
+      },
+      error: (err) => {
+        this.toast.error(err.error?.message ?? 'Khôi phục tài khoản thất bại.');
+        this.deletingId.set(null);
+      }
+    });
+  }
+
+  /** Xóa vĩnh viễn — bắt nhập mã xác nhận */
+  async permanentDeleteStudent(item: DeletedStudentSummary): Promise<void> {
+    const ok = await this.confirmDialog.confirm({
+      title: 'Xóa vĩnh viễn tài khoản',
+      message: `Xóa vĩnh viễn tài khoản "${item.fullName}" (${item.username})? Khóa học đã gán, tiến độ và lịch sử làm bài của học viên sẽ bị xóa và không thể khôi phục.`,
+      confirmText: 'Xóa vĩnh viễn',
+      requireTypedCode: true
+    });
+    if (!ok) return;
+
+    this.deletingId.set(item.id);
+    this.adminUserService.permanentDeleteStudent(item.id).subscribe({
+      next: (res) => {
+        this.toast.success(res?.message ?? 'Đã xóa vĩnh viễn tài khoản.');
+        this.deletingId.set(null);
+        // Xóa item cuối của trang > 1 thì lùi về trang trước
+        if (this.deletedItems().length === 1 && this.deletedPageNumber() > 1) {
+          this.deletedPageNumber.update(p => p - 1);
+        }
+        this.loadDeletedStudents();
+      },
+      error: (err) => {
+        this.toast.error(err.error?.message ?? 'Xóa vĩnh viễn thất bại.');
+        this.deletingId.set(null);
+      }
+    });
   }
 
   /** Tải danh sách học viên từ API với bộ lọc hiện tại */

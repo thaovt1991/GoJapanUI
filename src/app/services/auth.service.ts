@@ -6,6 +6,10 @@ import { environment } from '../../environments/environment';
 import { AuthResponse, JwtPayload, RegisterPayload, RegisterResponse, VerifyOtpPayload } from '../models';
 
 const TOKEN_KEY = 'gojapan_token';
+/** Lời nhắn chờ hiển thị ở trang đăng nhập sau khi bị đăng xuất tự động (lưu qua lần tải lại trang). */
+const SESSION_NOTICE_KEY = 'gojapan_session_notice';
+const SESSION_EXPIRED_MESSAGE =
+  'Phiên đăng nhập đã hết hạn hoặc tài khoản không còn hoạt động. Vui lòng đăng nhập lại.';
 
 interface PublicKeyResponse {
   publicKey?: string;
@@ -93,6 +97,35 @@ export class AuthService {
   clearToken(): void {
     localStorage.removeItem(TOKEN_KEY);
     this.tokenSignal.set(null);
+  }
+
+  /** Đang xử lý đăng xuất do 401 — chặn chạy lặp khi nhiều request cùng lỗi. */
+  private sessionExpiredHandling = false;
+
+  /**
+   * Gọi khi request có token bị Backend trả 401 (token hết hạn, tài khoản bị khóa / xóa).
+   * Xóa token và tải lại trang /login (giống nút Đăng xuất) để ngắt sạch SignalR và state cũ.
+   */
+  handleSessionExpired(): void {
+    if (this.sessionExpiredHandling) return;
+
+    const path = window.location.pathname;
+    const onAuthPage = path === '/login' || path === '/register';
+
+    this.clearToken();
+    if (onAuthPage) return;
+
+    this.sessionExpiredHandling = true;
+    sessionStorage.setItem(SESSION_NOTICE_KEY, SESSION_EXPIRED_MESSAGE);
+    const returnUrl = path + window.location.search;
+    window.location.href = `/login?returnUrl=${encodeURIComponent(returnUrl)}`;
+  }
+
+  /** Lấy (và xóa) lời nhắn đăng xuất tự động — trang đăng nhập gọi khi mở. */
+  consumeSessionNotice(): string | null {
+    const notice = sessionStorage.getItem(SESSION_NOTICE_KEY);
+    if (notice) sessionStorage.removeItem(SESSION_NOTICE_KEY);
+    return notice;
   }
 
   private getPublicKeyCached(): Observable<string> {

@@ -12,6 +12,9 @@ import {
   UserOnlineStatus
 } from '../models';
 
+/** Nhịp kết nối lại giống mặc định của SignalR; hết mảng thì dừng. */
+const RECONNECT_DELAYS_MS = [0, 2000, 10000, 30000];
+
 @Injectable({ providedIn: 'root' })
 export class ChatService implements OnDestroy {
   private readonly http = inject(HttpClient);
@@ -144,11 +147,33 @@ export class ChatService implements OnDestroy {
       .withUrl(this.hubUrl, {
         accessTokenFactory: () => this.auth.token() ?? ''
       })
-      .withAutomaticReconnect()
+      .withAutomaticReconnect({
+        // Giữ nhịp mặc định (0s, 2s, 10s, 30s) nhưng dừng ngay nếu bị 401 → đăng xuất.
+        nextRetryDelayInMilliseconds: (ctx) => {
+          if (ChatService.isUnauthorized(ctx.retryReason)) {
+            this.auth.handleSessionExpired();
+            return null;
+          }
+          return RECONNECT_DELAYS_MS[ctx.previousRetryCount] ?? null;
+        }
+      })
       .build();
 
     this.registerHandlers();
-    await this.connection.start();
+    try {
+      await this.connection.start();
+    } catch (err) {
+      // Negotiate bị 401: token hết hạn hoặc tài khoản bị khóa / xóa
+      if (ChatService.isUnauthorized(err)) this.auth.handleSessionExpired();
+      throw err;
+    }
+  }
+
+  /** Lỗi SignalR do 401 (HttpError khi negotiate, hoặc thông báo có chứa 401 / Unauthorized). */
+  private static isUnauthorized(err: unknown): boolean {
+    if (err instanceof signalR.HttpError) return err.statusCode === 401;
+    const message = err instanceof Error ? err.message : String(err ?? '');
+    return /\b401\b|unauthorized/i.test(message);
   }
 
   /** Kết nối Hub ngay khi đăng nhập (gọi từ notification listener). */
@@ -178,6 +203,11 @@ export class ChatService implements OnDestroy {
     // ── Học viên nhận tin nhắn mới / cập nhật đơn đăng ký ──
     this.connection.on('ReceiveStudentNotification', (notification: StudentNotification) => {
       this.studentNotificationSubject.next(notification);
+    });
+
+    // ── Admin vừa khóa / xóa tài khoản này → đăng xuất ngay ──
+    this.connection.on('ForceLogout', () => {
+      this.auth.handleSessionExpired();
     });
   }
 

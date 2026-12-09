@@ -1,6 +1,6 @@
 ---
 name: confirm-before-delete
-description: Bắt buộc dùng khi thêm hoặc sửa bất kỳ thao tác xóa / gỡ / ẩn / xóa sạch / hủy dữ liệu nào trong GoJapanUI (nút Xóa, icon ✕ xóa item, removeAt trong FormArray, gọi API delete, clear lịch sử...). Đảm bảo luôn hiện popup xác nhận ConfirmDialogService trước khi thực sự xóa, không dùng window.confirm(); xóa quan trọng (khóa học, tài khoản học viên, xóa hàng loạt) phải bắt nhập mã ngẫu nhiên 6 ký tự (requireTypedCode).
+description: Bắt buộc dùng khi thêm hoặc sửa bất kỳ thao tác xóa / gỡ / ẩn / xóa sạch / hủy dữ liệu nào trong GoJapanUI (nút Xóa, icon ✕ xóa item, removeAt trong FormArray, gọi API delete, clear lịch sử...). Đảm bảo luôn hiện popup xác nhận ConfirmDialogService trước khi thực sự xóa, không dùng window.confirm(); xóa quan trọng (khóa học, bài học đã lưu, xóa vĩnh viễn tài khoản, file khóa học, xóa hàng loạt) phải bắt nhập mã ngẫu nhiên 6 ký tự (requireTypedCode).
 ---
 
 # Xác nhận trước khi xóa
@@ -59,11 +59,14 @@ Với thao tác xóa **quan trọng**, thêm `requireTypedCode: true`. Popup s�
 
 Bắt buộc dùng cho:
 - Xóa vĩnh viễn **khóa học**.
-- Xóa **tài khoản học viên / người dùng** (khi làm tính năng này, API `DELETE` tài khoản).
+- **Xóa vĩnh viễn tài khoản học viên / người dùng** (tab "Đã xóa" ở Quản lý học viên, `DELETE /api/admin/users/{id}/permanent`).
 - Xóa **file trong trang Quản lý file khóa học** (`course-files.component.ts`).
+- Xóa **bài học đã lưu** ở trang Sửa khóa học (`edit-course.component.ts` → `removeLesson`), vì kéo theo xóa vĩnh viễn ảnh/video/tài liệu đính kèm của bài. Riêng trang Tạo khóa học (`create-course.component.ts`) bài chưa lưu lên server nên chỉ dùng popup thường. Ở trang Sửa khóa học, bài **chưa lưu và chưa nhập gì** (tiêu đề, nội dung, từ vựng đều trống — `isLessonEmpty`) cũng chỉ dùng popup thường.
 - Xóa dữ liệu kéo theo xóa hàng loạt dữ liệu khác hoặc ảnh hưởng nhiều người dùng (vd: xóa tất cả, xóa toàn bộ lịch sử của học viên).
 
-Không dùng cho xóa thông thường (file đính kèm bài học, bài kiểm tra, câu hỏi, bài học trong form...) — popup thường là đủ, tránh làm phiền.
+Không dùng cho xóa thông thường (file đính kèm bài học, bài kiểm tra, câu hỏi, bài học chưa lưu ở trang Tạo khóa học...) — popup thường là đủ, tránh làm phiền.
+
+**Xóa mềm (khôi phục được)** dùng popup thường, không bắt nhập mã: vd xóa tài khoản học viên (`DELETE /api/admin/users/{id}`) chỉ chuyển vào tab "Đã xóa", giữ 30 ngày rồi backend tự xóa vĩnh viễn. Message phải nói rõ còn khôi phục được trong bao lâu. Nút "Khôi phục" dùng popup với `danger: false`, `confirmText: 'Khôi phục'`.
 
 ```ts
 async deleteCourse(): Promise<void> {
@@ -77,11 +80,11 @@ async deleteCourse(): Promise<void> {
   // ... gọi API xóa
 }
 
-async deleteStudent(student: StudentSummary): Promise<void> {
+async permanentDeleteStudent(item: DeletedStudentSummary): Promise<void> {
   const ok = await this.confirmDialog.confirm({
-    title: 'Xóa tài khoản học viên',
-    message: `Xóa vĩnh viễn tài khoản "${student.fullName}" (${student.username})? Khóa học đã gán, tiến độ và lịch sử làm bài của học viên sẽ bị xóa và không thể khôi phục.`,
-    confirmText: 'Xóa tài khoản',
+    title: 'Xóa vĩnh viễn tài khoản',
+    message: `Xóa vĩnh viễn tài khoản "${item.fullName}" (${item.username})? Khóa học đã gán, tiến độ và lịch sử làm bài của học viên sẽ bị xóa và không thể khôi phục.`,
+    confirmText: 'Xóa vĩnh viễn',
     requireTypedCode: true
   });
   if (!ok) return;
@@ -95,5 +98,5 @@ Mã do `ConfirmDialogService` tự sinh (`generateConfirmCode()`), component kh�
 - [ ] `grep -rn "[^.a-zA-Z]confirm(" src/app --include=*.ts` không còn chỗ xóa nào dùng `confirm()` gốc.
 - [ ] Mọi nút/icon xóa mới thêm đều đi qua `confirmDialog.confirm(...)` trước khi thay đổi dữ liệu.
 - [ ] Message có tên đối tượng và hậu quả.
-- [ ] Xóa khóa học / tài khoản học viên / file khóa học / xóa hàng loạt có `requireTypedCode: true`.
+- [ ] Xóa khóa học / xóa vĩnh viễn tài khoản / file khóa học / xóa hàng loạt có `requireTypedCode: true`.
 - [ ] `npx ng build` chạy thành công.

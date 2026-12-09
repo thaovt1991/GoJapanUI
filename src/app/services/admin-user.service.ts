@@ -5,6 +5,8 @@ import { environment } from '../../environments/environment';
 import { AuthService } from './auth.service';
 import {
   AssignCourseRequest,
+  DeletedStudentListQuery,
+  DeletedStudentSummary,
   PagedResult,
   StudentDetail,
   StudentListQuery,
@@ -18,6 +20,8 @@ export class AdminUserService {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
   private readonly baseUrl = `${environment.apiUrl}/admin/students`;
+  /** Nhóm API xóa / khôi phục tài khoản. */
+  private readonly usersUrl = `${environment.apiUrl}/admin/users`;
 
   /** GET /api/admin/students — danh sách học viên có phân trang và lọc. */
   getStudents(query: StudentListQuery = {}): Observable<PagedResult<StudentSummary>> {
@@ -65,5 +69,31 @@ export class AdminUserService {
   /** POST /api/admin/students/{id}/assign-course — gán khóa học cho học viên. */
   assignCourse(id: string, request: AssignCourseRequest): Observable<{ message: string }> {
     return this.http.post<{ message: string }>(`${this.baseUrl}/${id}/assign-course`, request);
+  }
+
+  /** DELETE /api/admin/users/{id} — xóa mềm: chuyển vào danh sách đã xóa (giữ 30 ngày). */
+  deleteStudent(id: string): Observable<{ message: string }> {
+    return this.http.delete<{ message: string }>(`${this.usersUrl}/${id}`);
+  }
+
+  /** GET /api/admin/users/deleted — danh sách tài khoản đã xóa mềm, có phân trang. */
+  getDeletedStudents(query: DeletedStudentListQuery = {}): Observable<PagedResult<DeletedStudentSummary>> {
+    let params = new HttpParams()
+      .set('pageNumber', String(query.pageNumber ?? 1))
+      .set('pageSize', String(query.pageSize ?? 10));
+    if (query.searchTerm?.trim()) {
+      params = params.set('searchTerm', query.searchTerm.trim());
+    }
+    return this.http.get<PagedResult<DeletedStudentSummary>>(`${this.usersUrl}/deleted`, { params });
+  }
+
+  /** PATCH /api/admin/users/{id}/restore — khôi phục tài khoản đã xóa mềm. */
+  restoreStudent(id: string): Observable<{ message: string }> {
+    return this.http.patch<{ message: string }>(`${this.usersUrl}/${id}/restore`, {});
+  }
+
+  /** DELETE /api/admin/users/{id}/permanent — xóa vĩnh viễn tài khoản. */
+  permanentDeleteStudent(id: string): Observable<{ message: string }> {
+    return this.http.delete<{ message: string }>(`${this.usersUrl}/${id}/permanent`);
   }
 }

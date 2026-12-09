@@ -102,7 +102,7 @@ export class LessonAttachmentsComponent implements OnInit {
   async remove(file: LessonFile): Promise<void> {
     const ok = await this.confirmDialog.confirm({
       title: 'Xóa file đính kèm',
-      message: `Xóa file "${file.fileName}" khỏi bài học${this.lessonTitle() ? ` "${this.lessonTitle()}"` : ''}? File sẽ bị xóa vĩnh viễn trên kho lưu trữ. Không thể khôi phục.`
+      message: `Xóa file "${file.fileName}" khỏi bài học${this.lessonTitle() ? ` "${this.lessonTitle()}"` : ''}? File bị xóa vĩnh viễn ngay lập tức, kể cả khi bạn không bấm Lưu khóa học. Không thể khôi phục.`
     });
     if (!ok) return;
 

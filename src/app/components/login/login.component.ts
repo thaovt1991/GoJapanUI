@@ -1,6 +1,6 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthBackgroundComponent } from '../shared/auth-background/auth-background.component';
 import { AuthService } from '../../services/auth.service';
 import { ToastService } from '../../services/toast.service';
@@ -17,6 +17,7 @@ export class LoginComponent implements OnInit {
   readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   loading = false;
   rsaLoading = false;
@@ -24,6 +25,10 @@ export class LoginComponent implements OnInit {
   showPassword = false;
 
   ngOnInit(): void {
+    // Bị đăng xuất tự động (401) → báo cho người dùng biết lý do
+    const notice = this.auth.consumeSessionNotice();
+    if (notice) this.toast.error(notice);
+
     this.rsaLoading = true;
     this.auth.preloadPublicKey().subscribe({
       next: () => (this.rsaLoading = false),
@@ -51,7 +56,12 @@ export class LoginComponent implements OnInit {
     this.auth.login(username, password).subscribe({
       next: (res) => {
         this.toast.success('Đăng nhập thành công!');
-        this.router.navigate([res.role === 'Admin' ? '/admin/students' : '/courses']);
+        const returnUrl = this.safeReturnUrl();
+        if (returnUrl) {
+          void this.router.navigateByUrl(returnUrl);
+        } else {
+          void this.router.navigate([res.role === 'Admin' ? '/admin/students' : '/courses']);
+        }
       },
       error: (err) => {
         const msg = err.error?.message ?? err.message ?? 'Đăng nhập thất bại.';
@@ -60,5 +70,13 @@ export class LoginComponent implements OnInit {
       },
       complete: () => (this.loading = false)
     });
+  }
+
+  /** returnUrl trên query — chỉ nhận đường dẫn nội bộ (bắt đầu bằng "/", không phải "//") để tránh open redirect. */
+  private safeReturnUrl(): string | null {
+    const url = this.route.snapshot.queryParamMap.get('returnUrl');
+    if (!url || !url.startsWith('/') || url.startsWith('//') || url.startsWith('/\\')) return null;
+    if (url.startsWith('/login') || url.startsWith('/register')) return null;
+    return url;
   }
 }

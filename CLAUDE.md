@@ -20,4 +20,4 @@ Với **mỗi tính năng hoặc thay đổi** được yêu cầu:
 
 ### Thao tác xóa
 - Mọi thao tác xóa / gỡ / ẩn / xóa sạch dữ liệu phải hiện popup xác nhận (`ConfirmDialogService`) trước khi thực hiện, không dùng `window.confirm()`.
-- Xóa quan trọng (khóa học, tài khoản học viên, file trong Quản lý file khóa học, xóa hàng loạt) phải bắt người dùng gõ lại mã ngẫu nhiên 6 ký tự (`requireTypedCode: true`). Chi tiết và mẫu code: skill `confirm-before-delete` (`.claude/skills/confirm-before-delete/SKILL.md`).
+- Xóa quan trọng (khóa học, xóa vĩnh viễn tài khoản học viên, file trong Quản lý file khóa học, xóa hàng loạt) phải bắt người dùng gõ lại mã ngẫu nhiên 6 ký tự (`requireTypedCode: true`). Xóa mềm còn khôi phục được (vd xóa tài khoản vào tab "Đã xóa") dùng popup thường. Chi tiết và mẫu code: skill `confirm-before-delete` (`.claude/skills/confirm-before-delete/SKILL.md`).
