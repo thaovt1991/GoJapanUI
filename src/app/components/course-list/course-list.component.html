@@ -84,30 +84,73 @@
           </div>
           <div class="mt-6 space-y-2">
             @if (auth.isAdmin()) {
-              <button
-                type="button"
-                class="w-full rounded-lg border px-3 py-2 text-sm font-medium transition"
-                [class]="course.isHidden
-                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-                  : 'border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100'"
-                [disabled]="togglingId() === course.courseId"
-                (click)="toggleVisibility(course)">
-                {{ togglingId() === course.courseId
-                  ? 'Đang cập nhật...'
-                  : (course.isHidden ? '👁 Hiện khóa học' : '🙈 Ẩn khóa học') }}
-              </button>
-              <a [routerLink]="['/admin/edit-course', course.courseId]" class="btn-secondary w-full text-center">
-                Chỉnh sửa
-              </a>
-              <a [routerLink]="['/admin/course-quizzes', course.courseId]" class="btn-secondary w-full text-center">
-                Bài kiểm tra
-              </a>
-              <a [routerLink]="['/admin/course-quizzes', course.courseId, 'history']" class="btn-secondary w-full text-center">
-                Lịch sử thi
-              </a>
-              <a [routerLink]="['/admin/course-files', course.courseId]" class="btn-secondary w-full text-center">
-                Quản lý file
-              </a>
+              <div class="grid grid-cols-5 gap-2">
+                <button
+                  type="button"
+                  class="flex flex-col items-center justify-center gap-1 rounded-lg border px-1 py-2 text-[11px] font-medium leading-tight transition disabled:cursor-wait disabled:opacity-70"
+                  [class]="course.isHidden
+                    ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                    : 'border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100'"
+                  [disabled]="togglingId() === course.courseId"
+                  [title]="course.isHidden ? 'Hiện khóa học' : 'Ẩn khóa học'"
+                  [attr.aria-label]="course.isHidden ? 'Hiện khóa học' : 'Ẩn khóa học'"
+                  (click)="toggleVisibility(course)">
+                  @if (togglingId() === course.courseId) {
+                    <span class="spinner h-5 w-5 border-2"></span>
+                  } @else if (course.isHidden) {
+                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                  } @else {
+                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M9.9 4.24A9.1 9.1 0 0 1 12 4c6.5 0 10 8 10 8a17.6 17.6 0 0 1-2.16 3.19" />
+                      <path d="M6.6 6.6A17.4 17.4 0 0 0 2 12s3.5 8 10 8a9.7 9.7 0 0 0 5.4-1.6" />
+                      <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24" />
+                      <path d="M2 2l20 20" />
+                    </svg>
+                  }
+                  <span>{{ course.isHidden ? 'Hiện' : 'Ẩn' }}</span>
+                </button>
+                <a [routerLink]="['/admin/edit-course', course.courseId]"
+                  class="flex flex-col items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-1 py-2 text-[11px] font-medium leading-tight text-slate-600 transition hover:border-primary-300 hover:bg-primary-50 hover:text-primary-600"
+                  title="Chỉnh sửa" aria-label="Chỉnh sửa">
+                  <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 20h9" />
+                    <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z" />
+                  </svg>
+                  <span>Sửa</span>
+                </a>
+                <a [routerLink]="['/admin/course-quizzes', course.courseId]"
+                  class="flex flex-col items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-1 py-2 text-[11px] font-medium leading-tight text-slate-600 transition hover:border-primary-300 hover:bg-primary-50 hover:text-primary-600"
+                  title="Bài kiểm tra" aria-label="Bài kiểm tra">
+                  <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="5" y="3" width="14" height="18" rx="2" />
+                    <path d="M9 8l1.5 1.5L13 7" />
+                    <path d="M9 14l1.5 1.5L13 13" />
+                    <path d="M15 8.5h1M15 14.5h1" />
+                  </svg>
+                  <span class="whitespace-nowrap">Kiểm tra</span>
+                </a>
+                <a [routerLink]="['/admin/course-quizzes', course.courseId, 'history']"
+                  class="flex flex-col items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-1 py-2 text-[11px] font-medium leading-tight text-slate-600 transition hover:border-primary-300 hover:bg-primary-50 hover:text-primary-600"
+                  title="Lịch sử thi" aria-label="Lịch sử thi">
+                  <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                    <path d="M3 3v5h5" />
+                    <path d="M12 7v5l3 2" />
+                  </svg>
+                  <span class="whitespace-nowrap">Lịch sử</span>
+                </a>
+                <a [routerLink]="['/admin/course-files', course.courseId]"
+                  class="flex flex-col items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-1 py-2 text-[11px] font-medium leading-tight text-slate-600 transition hover:border-primary-300 hover:bg-primary-50 hover:text-primary-600"
+                  title="Quản lý file" aria-label="Quản lý file">
+                  <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                  </svg>
+                  <span>File</span>
+                </a>
+              </div>
               <a [routerLink]="['/learning-space', course.courseId]" class="btn-primary w-full text-center">
                 Xem nội dung
               </a>
