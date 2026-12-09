@@ -6,13 +6,15 @@ import { ToastService } from '../../../services/toast.service';
 import { ConfirmDialogService } from '../../../services/confirm-dialog.service';
 import { Lesson } from '../../../models';
 import { CourseImagePickerComponent } from '../../shared/course-image-picker/course-image-picker.component';
+import { LessonVocabularyEditorComponent, createVocabularyArray } from '../../shared/lesson-vocabulary-editor/lesson-vocabulary-editor.component';
+import { LessonContentEditorComponent } from '../../shared/lesson-content-editor/lesson-content-editor.component';
 import { LessonAttachmentsComponent } from '../lesson-attachments/lesson-attachments.component';
 import { discountPercent, normalizeSalePrice, salePriceLowerThanPrice } from '../../../utils/course-price';
 
 @Component({
   selector: 'app-edit-course',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, CourseImagePickerComponent, LessonAttachmentsComponent],
+  imports: [ReactiveFormsModule, RouterLink, CourseImagePickerComponent, LessonVocabularyEditorComponent, LessonAttachmentsComponent, LessonContentEditorComponent],
   templateUrl: './edit-course.component.html',
   styleUrls: ['./edit-course.component.css']
 })
@@ -97,7 +99,8 @@ export class EditCourseComponent implements OnInit {
       lessonId: [lesson?.lessonId ?? ''],
       title: [lesson?.title ?? '', Validators.required],
       content: [lesson?.content ?? '', Validators.required],
-      order: [lesson?.order ?? 1, [Validators.required, Validators.min(1)]]
+      order: [lesson?.order ?? 1, [Validators.required, Validators.min(1)]],
+      vocabularies: createVocabularyArray(lesson?.vocabularies)
     });
   }
 
@@ -128,10 +131,12 @@ export class EditCourseComponent implements OnInit {
   }
 
   async deleteCourse(): Promise<void> {
+    const courseTitle = String(this.form.get('title')?.value ?? '').trim() || this.courseId;
     const ok = await this.confirmDialog.confirm({
       title: 'Xóa vĩnh viễn khóa học',
-      message: `Xóa vĩnh viễn khóa học "${this.courseId}"? Bài học, file, bài kiểm tra và tiến độ liên quan cũng sẽ bị xóa và không thể khôi phục.`,
-      confirmText: 'Xóa vĩnh viễn'
+      message: `Xóa vĩnh viễn khóa học "${courseTitle}"? Bài học, file, bài kiểm tra và tiến độ liên quan cũng sẽ bị xóa và không thể khôi phục.`,
+      confirmText: 'Xóa vĩnh viễn',
+      requireTypedCode: true
     });
     if (!ok) return;
     this.deleting = true;
@@ -169,7 +174,8 @@ export class EditCourseComponent implements OnInit {
         lessonId: l.lessonId || undefined,
         title: l.title,
         content: l.content,
-        order: l.order
+        order: l.order,
+        vocabularies: l.vocabularies
       }))
     }).subscribe({
       next: () => {

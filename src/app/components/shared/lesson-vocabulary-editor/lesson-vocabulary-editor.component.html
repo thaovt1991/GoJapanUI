@@ -1,0 +1,70 @@
+<div class="rounded-lg border border-slate-200 bg-white p-3">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <button type="button" class="flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-primary-700" (click)="expanded.set(!expanded())">
+      <span class="inline-block transition" [class.rotate-90]="expanded()">▸</span>
+      🈶 Từ vựng
+      <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600">{{ items.length }}</span>
+    </button>
+    <div class="flex flex-wrap gap-2">
+      @if (items.length > 0) {
+        <button type="button" class="!px-2 !py-1.5 text-xs text-red-500 hover:underline disabled:opacity-50" [disabled]="disabled" (click)="clearAll()">Xóa tất cả</button>
+      }
+      <button type="button" class="btn-secondary !px-3 !py-1.5 text-xs" [disabled]="disabled" (click)="pasteOpen.set(!pasteOpen())">📋 Dán danh sách</button>
+      <button type="button" class="btn-secondary !px-3 !py-1.5 text-xs" [disabled]="disabled" (click)="add()">+ Thêm từ</button>
+    </div>
+  </div>
+
+  @if (pasteOpen()) {
+    <div class="mt-3 rounded-lg border border-dashed border-primary-300 bg-primary-50/40 p-3">
+      <p class="mb-2 text-xs text-slate-600">
+        Mỗi dòng một từ theo dạng <b>Từ | Cách đọc | Nghĩa</b>. Có thể copy 3 cột từ Excel rồi dán vào.
+      </p>
+      <textarea
+        rows="5"
+        class="input-field font-mono text-sm"
+        placeholder="水 | みず | nước&#10;先生 | せんせい | giáo viên&#10;学生 | がくせい | học sinh"
+        [value]="pasteText()"
+        (input)="pasteText.set($any($event.target).value)"></textarea>
+      <div class="mt-2 flex justify-end gap-2">
+        <button type="button" class="btn-secondary !px-3 !py-1.5 text-xs" (click)="pasteOpen.set(false)">Đóng</button>
+        <button type="button" class="btn-primary !px-3 !py-1.5 text-xs" [disabled]="!pasteText().trim()" (click)="applyPaste()">Thêm vào danh sách</button>
+      </div>
+    </div>
+  }
+
+  @if (expanded()) {
+    @if (items.length === 0) {
+      <p class="mt-2 py-1 text-xs text-slate-400">Chưa có từ vựng. Học viên sẽ thấy tab "Từ vựng" khi bài học có ít nhất 1 từ.</p>
+    } @else {
+      <div class="mt-3 hidden grid-cols-[2rem_1fr_1fr_1.5fr_4rem] gap-2 px-1 text-[11px] font-medium uppercase tracking-wide text-slate-400 sm:grid">
+        <span>#</span><span>Từ</span><span>Cách đọc</span><span>Nghĩa</span><span></span>
+      </div>
+      <div class="mt-2 space-y-2 sm:mt-1">
+        @for (row of items.controls; track row; let vi = $index) {
+          <div class="grid grid-cols-2 items-center gap-2 rounded-lg border border-slate-100 p-2 sm:grid-cols-[2rem_1fr_1fr_1.5fr_4rem] sm:border-0 sm:p-0">
+            <span class="hidden text-xs text-slate-400 sm:block">{{ vi + 1 }}</span>
+            <input
+              [id]="idPrefix + '-word-' + vi"
+              [formControl]="row.controls.word"
+              class="input-field !py-2"
+              [class.!border-red-400]="row.controls.word.invalid && row.controls.word.touched"
+              placeholder="Từ (vd: 水)" />
+            <input [formControl]="row.controls.reading" class="input-field !py-2" placeholder="Cách đọc (vd: みず)" />
+            <input [formControl]="row.controls.meaning" class="input-field col-span-2 !py-2 sm:col-span-1" placeholder="Nghĩa (vd: nước)" />
+            <div class="col-span-2 flex justify-end gap-1 sm:col-span-1">
+              <button
+                type="button"
+                class="rounded p-1.5 text-base hover:bg-slate-100 disabled:opacity-40"
+                [class.animate-pulse]="speech.speakingKey() === idPrefix + '-' + vi"
+                [disabled]="!row.controls.word.value.trim()"
+                title="Nghe thử"
+                aria-label="Nghe thử"
+                (click)="preview(vi)">🔊</button>
+              <button type="button" class="rounded p-1.5 text-sm text-red-500 hover:bg-red-50 disabled:opacity-50" [disabled]="disabled" title="Xóa từ" aria-label="Xóa từ" (click)="remove(vi)">✕</button>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  }
+</div>

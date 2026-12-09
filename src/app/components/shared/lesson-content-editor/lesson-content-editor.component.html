@@ -1,0 +1,42 @@
+<div>
+  <label class="mb-1 block text-xs font-medium text-slate-600">Nội dung bài học</label>
+
+  <div #wrapper class="lesson-editor relative rounded-lg bg-white" [class.lesson-editor--disabled]="disabled">
+    <div #editor></div>
+
+    @if (!ready()) {
+      <div class="flex h-40 items-center justify-center text-sm text-slate-400">Đang tải trình soạn thảo...</div>
+    }
+
+    @if (selectedImage(); as box) {
+      <!-- Khung chỉnh ảnh đang chọn -->
+      <div class="lesson-editor__img-box" [style.top.px]="box.top" [style.left.px]="box.left" [style.width.px]="box.width" [style.height.px]="box.height">
+        <span class="lesson-editor__img-size">{{ imageWidthLabel() }}</span>
+        <span class="lesson-editor__img-handle" title="Kéo để đổi kích thước" (pointerdown)="startResize($event)"></span>
+      </div>
+
+      <div class="lesson-editor__img-toolbar" [style.top.px]="box.top > 44 ? box.top - 40 : box.top + box.height + 6" [style.left.px]="box.left">
+        <span class="px-1 text-[11px] font-medium text-slate-500">Cỡ:</span>
+        <button type="button" (click)="setImageWidthPercent(25)">25%</button>
+        <button type="button" (click)="setImageWidthPercent(50)">50%</button>
+        <button type="button" (click)="setImageWidthPercent(75)">75%</button>
+        <button type="button" (click)="setImageWidthPercent(100)">100%</button>
+        <button type="button" (click)="setImageWidthPercent(null)" title="Kích thước gốc của ảnh">Gốc</button>
+        <span class="mx-1 h-4 w-px bg-slate-200"></span>
+        <button type="button" [class.is-active]="imageAlign() === 'left'" (click)="setImageAlign('left')" title="Căn trái">⇤</button>
+        <button type="button" [class.is-active]="imageAlign() === 'center'" (click)="setImageAlign('center')" title="Căn giữa">↔</button>
+        <button type="button" [class.is-active]="imageAlign() === 'right'" (click)="setImageAlign('right')" title="Căn phải">⇥</button>
+      </div>
+    }
+  </div>
+
+  <input #fileInput type="file" class="hidden" accept="image/jpeg,image/png,image/gif,image/webp,image/bmp" multiple (change)="onFilesSelected($event)" />
+
+  <p class="mt-1 text-xs text-slate-400">
+    Dán ảnh (Ctrl+V), kéo thả hoặc bấm nút ảnh trên thanh công cụ — tối đa 10 MB / ảnh. Bấm vào ảnh để đổi kích thước, căn lề; kéo góc dưới phải để chỉnh tự do.
+  </p>
+
+  @if (uploadingCount() > 0) {
+    <p class="mt-1 text-xs font-medium text-primary-600">⏳ Đang tải {{ uploadingCount() }} ảnh lên... Vui lòng chờ trước khi lưu.</p>
+  }
+</div>

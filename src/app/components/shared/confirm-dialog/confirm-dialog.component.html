@@ -19,6 +19,33 @@
         </div>
       </div>
 
+      @if (s.typedCode) {
+        <div class="mt-5">
+          <label for="confirm-dialog-code" class="block text-sm text-slate-700">
+            Nhập mã
+            <span class="mx-1 select-none rounded bg-slate-100 px-2 py-0.5 font-mono text-base font-semibold tracking-widest text-slate-900">{{ s.typedCode }}</span>
+            để xác nhận:
+          </label>
+          <input
+            #codeInput
+            id="confirm-dialog-code"
+            type="text"
+            maxlength="6"
+            autocomplete="off"
+            autocapitalize="off"
+            autocorrect="off"
+            spellcheck="false"
+            class="mt-2 w-full rounded-lg border px-3 py-2 font-mono tracking-widest text-slate-900 outline-none focus:ring-2"
+            [class]="typed() && !canConfirm() ? 'border-red-400 focus:ring-red-200' : 'border-slate-300 focus:ring-primary-200'"
+            [value]="typed()"
+            (input)="onCodeInput($event)"
+            (paste)="blockPaste($event)"
+            (drop)="blockPaste($event)"
+            (keydown.enter)="submit()" />
+          <p class="mt-1 text-xs text-slate-500">Phân biệt chữ hoa / chữ thường. Không thể dán mã.</p>
+        </div>
+      }
+
       <div class="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <button
           #cancelBtn
@@ -29,9 +56,10 @@
         </button>
         <button
           type="button"
-          class="rounded-lg px-4 py-2 text-sm font-medium text-white"
+          class="rounded-lg px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
           [class]="s.danger ? 'bg-red-600 hover:bg-red-700' : 'bg-primary-600 hover:bg-primary-700'"
-          (click)="dialog.close(true)">
+          [disabled]="!canConfirm()"
+          (click)="submit()">
           {{ s.confirmText }}
         </button>
       </div>

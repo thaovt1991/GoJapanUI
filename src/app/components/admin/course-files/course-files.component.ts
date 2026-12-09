@@ -241,7 +241,9 @@ export class CourseFilesComponent implements OnInit, OnDestroy {
   async deleteFile(file: CourseFileItem): Promise<void> {
     const ok = await this.confirmDialog.confirm({
       title: 'Xóa file',
-      message: `Xóa file "${file.fileName}"? Không thể khôi phục.`
+      message: `Xóa vĩnh viễn file "${file.fileName}"? Học viên sẽ không xem/tải được file này nữa. Không thể khôi phục.`,
+      confirmText: 'Xóa vĩnh viễn',
+      requireTypedCode: true
     });
     if (!ok) return;
 

@@ -7,10 +7,11 @@ import { ToastService } from '../../../services/toast.service';
 import { ConfirmDialogService } from '../../../services/confirm-dialog.service';
 import { QuizSummaryAdmin, QuizTypeLabels } from '../../../models';
 
+import { FloatingCreateDirective } from '../../../directives/floating-create.directive';
 @Component({
   selector: 'app-course-quizzes',
   standalone: true,
-  imports: [RouterLink, DatePipe],
+  imports: [RouterLink, DatePipe, FloatingCreateDirective],
   templateUrl: './course-quizzes.component.html',
   styleUrls: ['./course-quizzes.component.css']
 })

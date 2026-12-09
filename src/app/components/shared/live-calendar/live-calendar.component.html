@@ -1,0 +1,136 @@
+<!-- Thanh công cụ -->
+<div class="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+  <div class="view-switch self-start" role="tablist" aria-label="Chế độ xem lịch">
+    @for (v of views; track v.value) {
+      <button type="button" role="tab" class="view-btn" [class.view-btn-active]="view() === v.value"
+        [attr.aria-selected]="view() === v.value" (click)="setView(v.value)">{{ v.label }}</button>
+    }
+  </div>
+
+  <div class="flex flex-wrap items-center gap-2">
+    <button type="button" class="nav-btn" (click)="shift(-1)" aria-label="Kỳ trước">‹</button>
+    <button type="button" class="nav-btn px-3" (click)="goToday()">Hôm nay</button>
+    <button type="button" class="nav-btn" (click)="shift(1)" aria-label="Kỳ sau">›</button>
+    <button type="button" class="on-bg ml-1 text-base font-bold hover:underline" (click)="openYear()" title="Xem cả năm">{{ title() }}</button>
+    <input type="date" class="input-field ml-auto w-auto py-1.5 lg:ml-2" [value]="anchorValue()"
+      (change)="jumpTo($any($event.target).value)" aria-label="Chọn ngày" />
+  </div>
+</div>
+
+<div class="relative">
+  @if (loading()) {
+    <div class="absolute inset-0 z-10 flex items-start justify-center rounded-xl bg-white/60 pt-16">
+      <div class="spinner spinner-lg"></div>
+    </div>
+  }
+
+  @switch (view()) {
+    <!-- ───── Ngày ───── -->
+    @case ('day') {
+      <div class="card p-2 sm:p-3">
+        @for (row of hourRows(); track row.hour) {
+          <div class="hour-row">
+            <div class="hour-label">{{ row.label }}</div>
+            <div class="hour-slot">
+              @for (item of row.items; track item.id) {
+                <ng-container [ngTemplateOutlet]="sessionTpl() ?? null" [ngTemplateOutletContext]="{ $implicit: item }" />
+              }
+            </div>
+          </div>
+        }
+        @if (dayItems().length === 0) {
+          <p class="pt-3 text-center text-sm text-slate-500">Không có buổi học nào trong ngày này.</p>
+        }
+        @if (allowAdd()) {
+          <button type="button" class="mt-3 w-full rounded-lg border border-dashed border-slate-300 py-2 text-sm text-slate-500 hover:border-primary-500 hover:text-primary-600"
+            (click)="add(anchor())">+ Thêm buổi học ngày này</button>
+        }
+      </div>
+    }
+
+    <!-- ───── Tuần ───── -->
+    @case ('week') {
+      <div class="week-grid">
+        @for (day of weekDays(); track day.date.getTime()) {
+          <div class="day-col" [class.day-col-today]="day.isToday" [class.day-col-empty]="day.items.length === 0 && !allowAdd()">
+            <button type="button" class="flex items-baseline justify-between rounded px-1 hover:bg-slate-50" (click)="openDay(day.date)" title="Xem theo ngày">
+              <span class="text-sm font-bold" [class.text-primary-700]="day.isToday" [class.text-slate-700]="!day.isToday">{{ day.label }}</span>
+              <span class="text-xs text-slate-500">{{ day.date | date:'dd/MM' }}</span>
+            </button>
+
+            @for (item of day.items; track item.id) {
+              <ng-container [ngTemplateOutlet]="sessionTpl() ?? null" [ngTemplateOutletContext]="{ $implicit: item }" />
+            } @empty {
+              <p class="hidden px-1 text-xs text-slate-400 md:block">—</p>
+            }
+
+            @if (allowAdd()) {
+              <button type="button" class="mt-auto rounded-lg border border-dashed border-slate-300 py-1 text-xs text-slate-500 hover:border-primary-500 hover:text-primary-600"
+                (click)="add(day.date)">+ Thêm</button>
+            }
+          </div>
+        }
+      </div>
+    }
+
+    <!-- ───── Tháng ───── -->
+    @case ('month') {
+      <div class="month-grid">
+        @for (h of weekHeader; track h) {
+          <div class="month-head">{{ h }}</div>
+        }
+        @for (cell of monthCells(); track cell.date.getTime()) {
+          <button type="button" class="month-cell" [class.month-cell-out]="!cell.inMonth" (click)="openDay(cell.date)">
+            <span class="day-num" [class.day-num-today]="cell.isToday">{{ cell.date.getDate() }}</span>
+
+            <!-- Desktop: chip giờ + tiêu đề -->
+            @for (item of cell.items.slice(0, monthCellLimit); track item.id) {
+              <span class="chip hidden sm:block"
+                [class.chip-cancelled]="item.isCancelled"
+                [class.chip-registered]="!item.isCancelled && item.isRegistered"
+                [class.chip-normal]="!item.isCancelled && !item.isRegistered"
+                [title]="item.title">
+                {{ item.startAt | date:'HH:mm' }} {{ item.title }}
+              </span>
+            }
+            @if (cell.items.length > monthCellLimit) {
+              <span class="hidden px-1 text-[11px] font-medium text-slate-500 sm:block">+{{ cell.items.length - monthCellLimit }} buổi</span>
+            }
+
+            <!-- Mobile: chỉ số buổi -->
+            @if (cell.items.length > 0) {
+              <span class="mx-auto mt-auto rounded-full bg-primary-600 px-1.5 text-[10px] font-semibold text-white sm:hidden">{{ cell.items.length }}</span>
+            }
+          </button>
+        }
+      </div>
+    }
+
+    <!-- ───── Năm ───── -->
+    @case ('year') {
+      <div class="year-grid">
+        @for (m of yearMonths(); track m.label) {
+          <div class="card p-3 sm:p-3">
+            <button type="button" class="mb-2 flex w-full items-baseline justify-between hover:text-primary-600" (click)="openMonth(m.date)" title="Xem tháng">
+              <span class="font-bold text-slate-900">{{ m.label }}</span>
+              <span class="text-xs" [class.text-primary-600]="m.total > 0" [class.text-slate-400]="m.total === 0">{{ m.total }} buổi</span>
+            </button>
+            <div class="grid grid-cols-7 gap-0.5">
+              @for (h of weekHeader; track h) {
+                <span class="text-center text-[10px] font-semibold text-slate-400">{{ h }}</span>
+              }
+              @for (c of m.cells; track c.date.getTime()) {
+                @if (c.inMonth) {
+                  <button type="button" class="year-day {{ intensity(c.count) }}" [class.year-day-today]="c.isToday"
+                    [title]="c.count ? c.count + ' buổi học' : ''" (click)="openDay(c.date)">{{ c.date.getDate() }}</button>
+                } @else {
+                  <span></span>
+                }
+              }
+            </div>
+          </div>
+        }
+      </div>
+    }
+  }
+</div>

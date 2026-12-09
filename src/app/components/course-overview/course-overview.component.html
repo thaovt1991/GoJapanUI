@@ -31,7 +31,9 @@
         <p>👨‍🏫 {{ c.lecturer }}</p>
         <p>⏱️ {{ c.duration }}</p>
         <p>📖 {{ c.lessons.length }} bài học</p>
-        <app-course-price [price]="c.price" [salePrice]="c.salePrice" />
+        @if (auth.isAdmin()) {
+          <app-course-price [price]="c.price" [salePrice]="c.salePrice" />
+        }
       </div>
 
       <!-- Thanh tiến độ trực quan -->

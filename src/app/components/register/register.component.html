@@ -1,11 +1,18 @@
-<div class="auth-page">
-  <div class="card w-full max-w-md">
+<app-auth-background>
+  <div class="card auth-card w-full max-w-md">
     <a
       routerLink="/courses"
       class="mb-4 inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-600 transition hover:border-primary-100 hover:bg-primary-50 hover:text-primary-700"
     >
       <span aria-hidden="true">←</span> Về trang chủ
     </a>
+
+    <!-- Logo + tên trang (màn hình nhỏ; màn hình lớn đã có cột thương hiệu bên trái) -->
+    <div class="mb-5 flex flex-col items-center text-center lg:hidden">
+      <img src="images/logo.jpg" alt="Logo Nihongo no Tane" class="h-20 w-20 rounded-full bg-white object-contain p-1 shadow-md ring-4 ring-lime-100" />
+      <p class="auth-brand-name mt-2 text-2xl leading-[1.4]">Nihongo no Tane</p>
+      <p class="auth-brand-sub text-xs">— 日本語の種 —</p>
+    </div>
 
     <!-- ═══════════════ BƯỚC 1: FORM ĐĂNG KÝ ═══════════════ -->
     @if (step === 'register') {
@@ -216,4 +223,4 @@
     }
 
   </div>
-</div>
+</app-auth-background>

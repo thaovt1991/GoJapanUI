@@ -1,0 +1,201 @@
+/* Nền trang Đăng nhập / Đăng ký theo bảng màu logo "Nihongo no Tane":
+   xanh mầm (#8bc34a), kem (#fffaf0), hồng anh đào (#f9b8c4), nâu chữ (#5a3a22). */
+
+:host {
+  display: block;
+}
+
+.auth-bg {
+  position: relative;
+  min-height: 100dvh;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 15% 10%, #eaf5d3 0%, transparent 55%),
+    radial-gradient(ellipse at 90% 85%, #fde4ea 0%, transparent 55%),
+    linear-gradient(135deg, #f1f8e4 0%, #fffaf0 50%, #fdeef0 100%);
+  color: #0f172a;
+}
+
+/* ── Lớp trang trí ── */
+.auth-bg-decor {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.auth-blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(60px);
+  opacity: 0.55;
+}
+.auth-blob-green { width: 360px; height: 360px; top: -80px; left: -80px; background: #cfe8a0; }
+.auth-blob-pink  { width: 420px; height: 420px; bottom: -120px; right: -100px; background: #fbd0da; }
+.auth-blob-cream { width: 300px; height: 300px; top: 40%; left: 45%; background: #fff3d6; opacity: 0.6; }
+
+.auth-ring {
+  position: absolute;
+  width: min(760px, 120vw);
+  height: min(760px, 120vw);
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-12deg);
+  opacity: 0.8;
+}
+@media (min-width: 1024px) {
+  .auth-ring {
+    left: 27%;
+    width: 640px;
+    height: 640px;
+  }
+}
+
+.auth-watermark {
+  position: absolute;
+  right: 2%;
+  top: 50%;
+  transform: translateY(-50%);
+  writing-mode: vertical-rl;
+  font-size: clamp(64px, 11vw, 150px);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #5a3a22;
+  opacity: 0.05;
+  line-height: 1;
+  user-select: none;
+}
+
+.auth-sakura {
+  position: absolute;
+  opacity: 0.85;
+}
+.auth-sakura-1 { width: 56px; height: 56px; top: 9%; left: 7%; transform: rotate(-12deg); }
+.auth-sakura-2 { width: 42px; height: 42px; top: 16%; right: 12%; transform: rotate(20deg); }
+.auth-sakura-3 { width: 34px; height: 34px; bottom: 22%; left: 44%; transform: rotate(8deg); opacity: 0.6; }
+
+.auth-sprout {
+  position: absolute;
+  width: 72px;
+  height: 72px;
+  bottom: 38px;
+  z-index: 1;
+}
+.auth-sprout-left  { left: 4%; }
+.auth-sprout-right { right: 5%; transform: scaleX(-1); width: 56px; height: 56px; }
+
+.auth-grass {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 90px;
+}
+
+/* Cánh hoa rơi */
+.auth-petal {
+  --sway: 40px;
+  position: absolute;
+  top: -40px;
+  border-radius: 150% 0 150% 0;
+  background: linear-gradient(135deg, #fde2e8 0%, #f6a8b8 100%);
+  box-shadow: 0 1px 2px rgba(233, 121, 143, 0.25);
+  opacity: 0;
+  animation-name: auth-petal-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes auth-petal-fall {
+  0%   { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 0; }
+  10%  { opacity: 0.9; }
+  50%  { transform: translate3d(var(--sway), 50vh, 0) rotate(200deg); }
+  90%  { opacity: 0.8; }
+  100% { transform: translate3d(0, 105vh, 0) rotate(400deg); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-petal {
+    animation: none;
+    opacity: 0.6;
+    top: auto;
+  }
+  .auth-petal:nth-child(odd)  { top: 30%; }
+  .auth-petal:nth-child(even) { top: 70%; }
+}
+
+/* ── Nội dung ── */
+.auth-bg-content {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100dvh;
+  align-items: center;
+  justify-items: center;
+  gap: 2rem;
+  padding: 2rem 0.75rem 6rem;
+}
+@media (min-width: 640px) {
+  .auth-bg-content { padding: 3rem 1rem 6rem; }
+}
+@media (min-width: 1024px) {
+  .auth-bg-content {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 3rem 2rem 6rem;
+  }
+}
+
+.auth-hero {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .auth-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+}
+
+.auth-hero-logo-wrap {
+  width: 280px;
+  height: 280px;
+  border-radius: 9999px;
+  padding: 10px;
+  background: rgba(255, 255, 255, 0.7);
+  box-shadow: 0 20px 50px -20px rgba(95, 143, 46, 0.45), 0 0 0 6px rgba(207, 232, 160, 0.5);
+  animation: auth-float 6s ease-in-out infinite;
+}
+.auth-hero-logo {
+  width: 100%;
+  height: 100%;
+  border-radius: 9999px;
+  object-fit: contain;
+  background: #fff;
+}
+
+@keyframes auth-float {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-10px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-hero-logo-wrap { animation: none; }
+}
+
+.auth-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: #8bc34a;
+  box-shadow: 0 0 0 3px #e3f2c4;
+  flex-shrink: 0;
+}
+
+.auth-form-col {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}

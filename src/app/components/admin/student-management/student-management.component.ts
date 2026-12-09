@@ -406,7 +406,18 @@ export class StudentManagementComponent implements OnInit {
   }
 
   /** Khóa / mở khóa / kích hoạt tài khoản */
-  toggleStatus(studentId: string, action: 'lock' | 'unlock' | 'verify'): void {
+  async toggleStatus(studentId: string, action: 'lock' | 'unlock' | 'verify'): Promise<void> {
+    if (action === 'lock') {
+      const student = this.students().find(s => s.id === studentId);
+      const name = student ? `"${student.fullName}" (${student.username})` : 'này';
+      const ok = await this.confirmDialog.confirm({
+        title: 'Khóa tài khoản',
+        message: `Khóa tài khoản học viên ${name}? Học viên sẽ không thể đăng nhập cho đến khi được mở khóa.`,
+        confirmText: 'Khóa'
+      });
+      if (!ok) return;
+    }
+
     this.adminUserService.toggleStatus(studentId, { action }).subscribe({
       next: (res) => {
         this.toast.success(res.message);

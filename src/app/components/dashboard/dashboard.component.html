@@ -85,6 +85,30 @@
       </div>
     }
 
+    <div class="card mb-8">
+      <div class="mb-3 flex items-center justify-between gap-3">
+        <h2 class="text-lg font-bold text-slate-900">📅 Buổi live sắp tới</h2>
+        <a routerLink="/live-schedule" class="text-sm font-medium text-primary-600 hover:underline">Xem lịch →</a>
+      </div>
+      @if (upcomingLive().length === 0) {
+        <p class="text-sm text-slate-500">Bạn chưa đăng ký buổi live nào sắp diễn ra.</p>
+      } @else {
+        <ul class="divide-y divide-slate-100">
+          @for (s of upcomingLive(); track s.id) {
+            <li class="flex flex-col gap-1 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+              <div class="min-w-0">
+                <p class="font-semibold text-slate-900" [class.line-through]="s.isCancelled">{{ s.title }}</p>
+                <p class="text-sm text-slate-500">{{ s.startAt | date:'dd/MM, HH:mm' }} – {{ s.endAt | date:'HH:mm' }} · {{ s.courseTitle }}</p>
+              </div>
+              @if (s.isCancelled) {
+                <span class="shrink-0 rounded bg-red-50 px-2 py-0.5 text-xs font-medium text-red-600">Đã hủy</span>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </div>
+
     <h2 class="mb-4 text-xl font-bold text-slate-900">Khóa học đã đăng ký</h2>
 
     @if (courses().length === 0) {
@@ -95,8 +119,8 @@
     } @else {
       <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         @for (course of courses(); track course.courseId) {
-          <article class="card flex flex-col overflow-hidden">
-            <div class="-mx-4 -mt-4 mb-4 aspect-video sm:-mx-6 sm:-mt-6">
+          <article class="card course-card flex flex-col overflow-hidden">
+            <div class="course-card-cover -mx-4 -mt-4 mb-4 aspect-video sm:-mx-6 sm:-mt-6">
               @if (course.imageBase64) {
                 <img [src]="course.imageBase64" [alt]="course.title" class="h-full w-full object-cover" loading="lazy" />
               } @else {
@@ -109,7 +133,6 @@
             <div class="mt-4 text-sm text-slate-600">
               <p>👨‍🏫 {{ course.lecturer }}</p>
               <p>📖 {{ course.lessons.length }} bài học</p>
-              <app-course-price class="block pt-1" [price]="course.price" [salePrice]="course.salePrice" />
             </div>
 
             @if (getProgress(course.courseId); as prog) {

@@ -1,0 +1,92 @@
+<div class="auth-bg">
+  <!-- ═══════════════ LỚP TRANG TRÍ (không tương tác) ═══════════════ -->
+  <div class="auth-bg-decor" aria-hidden="true">
+    <!-- Đốm màu mềm -->
+    <span class="auth-blob auth-blob-green"></span>
+    <span class="auth-blob auth-blob-pink"></span>
+    <span class="auth-blob auth-blob-cream"></span>
+
+    <!-- Vòng tròn nét cọ giống logo -->
+    <svg class="auth-ring" viewBox="0 0 200 200">
+      <circle cx="100" cy="100" r="88" fill="none" stroke="#cfe8a0" stroke-width="7"
+              stroke-linecap="round" stroke-dasharray="210 18 120 26 160 14" />
+      <circle cx="100" cy="100" r="80" fill="none" stroke="#e3f2c4" stroke-width="3"
+              stroke-linecap="round" stroke-dasharray="90 30 140 22" />
+    </svg>
+
+    <!-- Chữ 日本語の種 chìm -->
+    <span class="auth-watermark">日本語の種</span>
+
+    <!-- Hoa anh đào tĩnh -->
+    <svg class="auth-sakura auth-sakura-1" viewBox="0 0 100 100"><use href="#auth-sakura-flower" /></svg>
+    <svg class="auth-sakura auth-sakura-2" viewBox="0 0 100 100"><use href="#auth-sakura-flower" /></svg>
+    <svg class="auth-sakura auth-sakura-3" viewBox="0 0 100 100"><use href="#auth-sakura-flower" /></svg>
+
+    <!-- Lá mầm ở góc -->
+    <svg class="auth-sprout auth-sprout-left" viewBox="0 0 80 80"><use href="#auth-sprout" /></svg>
+    <svg class="auth-sprout auth-sprout-right" viewBox="0 0 80 80"><use href="#auth-sprout" /></svg>
+
+    <!-- Dải cỏ dưới đáy -->
+    <svg class="auth-grass" viewBox="0 0 1440 120" preserveAspectRatio="none">
+      <path d="M0 70 C 240 30 480 95 720 60 S 1200 25 1440 65 L1440 120 L0 120 Z" fill="#dff0bd" />
+      <path d="M0 92 C 300 62 560 112 860 84 S 1260 70 1440 90 L1440 120 L0 120 Z" fill="#c9e59a" />
+    </svg>
+
+    <!-- Hoa anh đào rơi -->
+    @for (p of petals; track $index) {
+      <span
+        class="auth-petal"
+        [style.left.%]="p.left"
+        [style.width.px]="p.size"
+        [style.height.px]="p.size"
+        [style.animation-delay.s]="-p.delay"
+        [style.animation-duration.s]="p.duration"
+        [style.--sway]="p.sway + 'px'"></span>
+    }
+
+    <!-- Định nghĩa hình dùng lại -->
+    <svg width="0" height="0" style="position: absolute">
+      <defs>
+        <g id="auth-sakura-flower">
+          @for (r of petalAngles; track r) {
+            <path [attr.transform]="'rotate(' + r + ' 50 50)'"
+                  d="M50 50 C 34 38 34 16 44 8 L50 14 L56 8 C 66 16 66 38 50 50 Z"
+                  fill="#f9b8c4" stroke="#f29aac" stroke-width="1.5" />
+          }
+          <circle cx="50" cy="50" r="7" fill="#fff4f6" />
+          <circle cx="50" cy="50" r="3" fill="#e9798f" />
+        </g>
+        <g id="auth-sprout">
+          <path d="M40 78 C 40 62 40 50 42 38" fill="none" stroke="#7cb342" stroke-width="4" stroke-linecap="round" />
+          <path d="M42 40 C 26 42 10 30 8 14 C 26 12 40 22 42 40 Z" fill="#8bc34a" stroke="#5f8f2e" stroke-width="2" />
+          <path d="M42 36 C 52 22 68 18 76 24 C 70 38 54 42 42 36 Z" fill="#a5d65a" stroke="#5f8f2e" stroke-width="2" />
+        </g>
+      </defs>
+    </svg>
+  </div>
+
+  <!-- ═══════════════ NỘI DUNG ═══════════════ -->
+  <div class="auth-bg-content">
+    <!-- Cột trái: thương hiệu (chỉ màn hình lớn) -->
+    <aside class="auth-hero">
+      <div class="auth-hero-logo-wrap">
+        <img src="images/logo.jpg" alt="Logo Nihongo no Tane" class="auth-hero-logo" />
+      </div>
+      <h2 class="auth-brand-name text-5xl leading-[1.35]">Nihongo no Tane</h2>
+      <p class="auth-brand-sub">— 日本語の種 —</p>
+      <p class="mt-5 max-w-sm text-center text-lg font-medium text-[#5a3a22]/80">
+        Gieo hạt mầm tiếng Nhật mỗi ngày 🌱
+      </p>
+      <ul class="mt-6 space-y-2 text-sm text-[#5a3a22]/75">
+        <li class="flex items-center gap-2"><span class="auth-dot"></span> Khóa học từ cơ bản đến nâng cao</li>
+        <li class="flex items-center gap-2"><span class="auth-dot"></span> Luyện nói, làm bài kiểm tra, học trực tuyến</li>
+        <li class="flex items-center gap-2"><span class="auth-dot"></span> Theo dõi tiến độ học tập của bạn</li>
+      </ul>
+    </aside>
+
+    <!-- Cột phải: form -->
+    <div class="auth-form-col">
+      <ng-content />
+    </div>
+  </div>
+</div>

@@ -37,6 +37,10 @@
           <span class="sidebar-icon" aria-hidden="true">📊</span>
           <span class="sidebar-label">Dashboard</span>
         </a>
+        <a routerLink="/live-schedule" class="sidebar-link" [class.sidebar-link-active]="isActive('live')" (click)="closeMenu()" [attr.title]="layout.sidebarCollapsed() ? 'Lịch học live' : null">
+          <span class="sidebar-icon" aria-hidden="true">📅</span>
+          <span class="sidebar-label">Lịch học live</span>
+        </a>
       }
       @if (auth.isAdmin()) {
         @if (showCreateCourseMenu) {
@@ -48,6 +52,10 @@
         <a routerLink="/admin/students" class="sidebar-link" [class.sidebar-link-active]="isActive('admin-students')" (click)="closeMenu()" [attr.title]="layout.sidebarCollapsed() ? 'Quản lý học viên' : null">
           <span class="sidebar-icon" aria-hidden="true">👥</span>
           <span class="sidebar-label">Quản lý học viên</span>
+        </a>
+        <a routerLink="/admin/live-sessions" class="sidebar-link" [class.sidebar-link-active]="isActive('admin-live')" (click)="closeMenu()" [attr.title]="layout.sidebarCollapsed() ? 'Lịch học live' : null">
+          <span class="sidebar-icon" aria-hidden="true">📅</span>
+          <span class="sidebar-label">Lịch học live</span>
         </a>
         <a routerLink="/admin/course-files" class="sidebar-link" [class.sidebar-link-active]="isActive('admin-files')" (click)="closeMenu()" [attr.title]="layout.sidebarCollapsed() ? 'Quản lý file' : null">
           <span class="sidebar-icon" aria-hidden="true">📁</span>
@@ -93,7 +101,66 @@
     </svg>
   </button>
 
+  <!-- Lời chào + ngày (song ngữ) -->
+  <div class="topbar-greeting">
+    <p class="truncate text-sm font-semibold text-slate-800 sm:text-base">
+      <span lang="ja">{{ greeting().ja }}</span>, {{ auth.isLoggedIn() ? auth.username() : 'bạn' }} 👋
+      <span class="hidden font-normal text-slate-500 xl:inline">· {{ greeting().vi }}</span>
+    </p>
+    <p class="hidden truncate text-xs text-slate-500 md:block">
+      {{ dateVi() }} · <span lang="ja">{{ dateJa() }}</span>
+    </p>
+  </div>
+
   <div class="flex-1"></div>
+
+  @if (auth.isAdmin()) {
+    <!-- Thông tin nhanh cho admin -->
+    <div class="hidden items-center gap-2 lg:flex">
+      @if (pendingRegistrations() !== null) {
+        <a
+          routerLink="/admin/students"
+          [queryParams]="{ tab: 'approvals' }"
+          class="topbar-chip"
+          [class.topbar-chip-warn]="pendingRegistrations()! > 0"
+          title="Mở trang duyệt đăng ký">
+          <span aria-hidden="true">📝</span>
+          @if (pendingRegistrations()! > 0) {
+            <span><b>{{ pendingRegistrations() }}</b> đơn chờ duyệt</span>
+          } @else {
+            <span>Không có đơn chờ duyệt</span>
+          }
+        </a>
+      }
+      @if (adminInfoLoaded()) {
+        <a routerLink="/admin/live-sessions" class="topbar-chip" [attr.title]="nextLiveSession()?.title ?? 'Mở lịch học live'">
+          <span aria-hidden="true">📅</span>
+          @if (nextLiveLabel(); as label) {
+            <span>Live tiếp theo: <b>{{ label }}</b></span>
+          } @else {
+            <span>Chưa có buổi live sắp tới</span>
+          }
+        </a>
+      }
+    </div>
+  } @else {
+    <!-- Từ của ngày (今日の言葉) -->
+    <div class="topbar-word hidden lg:flex" title="Từ của ngày — 今日の言葉">
+      <span class="topbar-word-tag" lang="ja">今日の言葉</span>
+      <span class="text-base font-bold text-slate-900" lang="ja">{{ dailyWord().word }}</span>
+      <span class="text-xs text-slate-500" lang="ja">({{ dailyWord().reading }})</span>
+      <span class="text-sm text-slate-700">— {{ dailyWord().meaning }}</span>
+      <button
+        type="button"
+        class="topbar-word-speak"
+        [class.topbar-word-speak-active]="speech.speakingKey() === 'daily-word'"
+        (click)="speakDailyWord()"
+        aria-label="Nghe phát âm"
+        title="Nghe phát âm">
+        🔊
+      </button>
+    </div>
+  }
 
   <div class="relative">
     <button

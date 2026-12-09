@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpEvent } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { CourseFileItem, FileObjectTypes, LessonFile, SharedFileInfo, StudentCourseFile } from '../models';
+import { CourseFileItem, FileObjectTypes, LessonContentImage, LessonFile, SharedFileInfo, StudentCourseFile } from '../models';
 
 @Injectable({ providedIn: 'root' })
 export class CourseFileService {
@@ -112,6 +112,16 @@ export class CourseFileService {
     formData.append('objectId', lessonId);
     formData.append('objectType', FileObjectTypes.Lesson);
     return this.http.post<CourseFileItem>(`${this.baseUrl}/admin/courses/${courseId}/files`, formData, {
+      reportProgress: true,
+      observe: 'events'
+    });
+  }
+
+  /** Admin upload ảnh chèn vào nội dung văn bản bài học (tối đa 10 MB) — trả HttpEvent để hiển thị tiến độ. */
+  uploadContentImage(file: File): Observable<HttpEvent<LessonContentImage>> {
+    const formData = new FormData();
+    formData.append('file', file, file.name || 'pasted.png');
+    return this.http.post<LessonContentImage>(`${this.baseUrl}/admin/courses/content-images`, formData, {
       reportProgress: true,
       observe: 'events'
     });

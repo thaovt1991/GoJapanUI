@@ -10,11 +10,15 @@ import { QuizService } from '../../services/quiz.service';
 import { UserService } from '../../services/user.service';
 import { AuthService } from '../../services/auth.service';
 import { ToastService } from '../../services/toast.service';
-import { CourseDetail, LearningProgress, Lesson, LessonFile, QuizAttemptHistoryItem, QuizSummaryStudent, QuizTypeLabels, StudentCourseFile } from '../../models';
+import { SpeechService } from '../../services/speech.service';
+import { CourseDetail, LearningProgress, Lesson, LessonFile, LessonVocabulary, QuizAttemptHistoryItem, QuizSummaryStudent, QuizTypeLabels, StudentCourseFile } from '../../models';
 import { isOfficeFile, officeViewerUrl } from '../../utils/office-viewer';
+import { LessonContentViewComponent } from '../shared/lesson-content-view/lesson-content-view.component';
 
 type LearningTab = 'lessons' | 'files' | 'quizzes';
 type QuizPanel = 'list' | 'history';
+/** Tab bên trong nội dung một bài học */
+type LessonContentTab = 'content' | 'vocabulary';
 
 /** File xem được trong popup: file chia sẻ của khóa, hoặc file đính kèm bài học (có lessonId). */
 type ViewableFile = Pick<StudentCourseFile, 'id' | 'fileName' | 'resourceType' | 'contentType'> & {
@@ -25,7 +29,7 @@ type ViewableFile = Pick<StudentCourseFile, 'id' | 'fileName' | 'resourceType' |
 @Component({
   selector: 'app-learning-space',
   standalone: true,
-  imports: [RouterLink, DatePipe],
+  imports: [RouterLink, DatePipe, LessonContentViewComponent],
   templateUrl: './learning-space.component.html',
   styleUrls: ['./learning-space.component.css']
 })
@@ -40,6 +44,7 @@ export class LearningSpaceComponent implements OnInit, OnDestroy {
   private readonly toast = inject(ToastService);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly destroyRef = inject(DestroyRef);
+  readonly speech = inject(SpeechService);
 
   isMobile = signal(false);
   mobileShowLesson = signal(false);
@@ -110,6 +115,23 @@ export class LearningSpaceComponent implements OnInit, OnDestroy {
     if (lesson) untracked(() => this.loadLessonFiles(lesson.lessonId));
   });
 
+  // ── Từ vựng của bài học: tab riêng, nghe phát âm bằng giọng đọc trình duyệt ──
+  readonly lessonContentTab = signal<LessonContentTab>('content');
+  readonly currentVocabularies = computed<LessonVocabulary[]>(() => this.selectedLesson()?.vocabularies ?? []);
+
+  /** Đổi bài học → quay về tab Nội dung và dừng đọc */
+  private readonly resetLessonTabEffect = effect(() => {
+    this.selectedLesson();
+    untracked(() => {
+      this.lessonContentTab.set('content');
+      this.speech.stop();
+    });
+  });
+
+  speakVocabulary(v: LessonVocabulary, index: number): void {
+    this.speech.speak(v.reading?.trim() || v.word, `vocab-${index}`);
+  }
+
   readonly hideLessonSidebar = computed(() => this.isMobile() && this.mobileShowLesson());
   readonly hideLessonContent = computed(() => this.isMobile() && !this.mobileShowLesson());
 
@@ -173,6 +195,7 @@ export class LearningSpaceComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.revokeBlobUrl();
+    this.speech.stop();
   }
 
   private bindMobileBreakpoint(): void {
@@ -319,22 +342,6 @@ export class LearningSpaceComponent implements OnInit, OnDestroy {
   private trackCurrentCourse(courseId: string): void {
     if (!this.auth.isLoggedIn() || !courseId) return;
     this.userService.updateCurrentCourse(courseId).subscribe();
-  }
-
-  isVideoUrl(content: string): boolean {
-    return /youtube\.com|youtu\.be|vimeo\.com/i.test(content);
-  }
-
-  safeVideoUrl(url: string): SafeResourceUrl {
-    let embedUrl = url;
-    if (url.includes('youtube.com/watch')) {
-      const videoId = new URL(url).searchParams.get('v');
-      embedUrl = `https://www.youtube.com/embed/${videoId}`;
-    } else if (url.includes('youtu.be/')) {
-      const videoId = url.split('youtu.be/')[1]?.split('?')[0];
-      embedUrl = `https://www.youtube.com/embed/${videoId}`;
-    }
-    return this.sanitizer.bypassSecurityTrustResourceUrl(embedUrl);
   }
 
   private loadLessonFiles(lessonId: string): void {

@@ -210,3 +210,32 @@
 .app-topbar-collapsed {
   @apply lg:left-[72px];
 }
+
+/* ── Thanh trên cùng: lời chào, từ của ngày, chip thông tin nhanh ── */
+.topbar-greeting {
+  @apply min-w-0 leading-tight;
+}
+
+.topbar-chip {
+  @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 shadow-sm transition hover:border-primary-100 hover:bg-primary-50 hover:text-primary-700;
+}
+
+.topbar-chip-warn {
+  @apply border-amber-200 bg-amber-50 text-amber-800 hover:border-amber-300 hover:bg-amber-100 hover:text-amber-900;
+}
+
+.topbar-word {
+  @apply items-center gap-2 whitespace-nowrap rounded-full border border-slate-200 bg-white py-1 pl-1.5 pr-1 shadow-sm;
+}
+
+.topbar-word-tag {
+  @apply rounded-full bg-primary-50 px-2 py-0.5 text-[11px] font-semibold text-primary-700;
+}
+
+.topbar-word-speak {
+  @apply flex h-7 w-7 items-center justify-center rounded-full text-sm transition hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-primary-500;
+}
+
+.topbar-word-speak-active {
+  @apply animate-pulse bg-primary-50;
+}

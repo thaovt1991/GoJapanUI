@@ -11,10 +11,11 @@ import { AuthService } from '../../services/auth.service';
 import { ToastService } from '../../services/toast.service';
 import { Course, CourseDetail, LearningProgress, StudentNotification } from '../../models';
 
+import { FloatingCreateDirective } from '../../directives/floating-create.directive';
 @Component({
   selector: 'app-course-list',
   standalone: true,
-  imports: [RouterLink, CoursePriceComponent],
+  imports: [RouterLink, CoursePriceComponent, FloatingCreateDirective],
   templateUrl: './course-list.component.html',
   styleUrls: ['./course-list.component.css']
 })

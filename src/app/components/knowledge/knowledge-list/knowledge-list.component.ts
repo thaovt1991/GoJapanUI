@@ -10,10 +10,11 @@ import { KnowledgeService } from '../../../services/knowledge.service';
 import { ConfirmDialogService } from '../../../services/confirm-dialog.service';
 import { ToastService } from '../../../services/toast.service';
 
+import { FloatingCreateDirective } from '../../../directives/floating-create.directive';
 @Component({
   selector: 'app-knowledge-list',
   standalone: true,
-  imports: [RouterLink, FormsModule, DatePipe],
+  imports: [RouterLink, FormsModule, DatePipe, FloatingCreateDirective],
   templateUrl: './knowledge-list.component.html'
 })
 export class KnowledgeListComponent implements OnInit {

@@ -67,7 +67,7 @@
 
       <div class="flex min-h-[50dvh] flex-col gap-4 lg:min-h-[calc(100vh-220px)] lg:flex-row">
         <aside
-          class="card w-full shrink-0 lg:w-72 lg:max-h-[calc(100vh-220px)] lg:overflow-y-auto"
+          class="card w-full shrink-0 lg:w-72 lg:sticky lg:top-[4.5rem] lg:self-start lg:max-h-[calc(100dvh-5.5rem)] lg:overflow-y-auto"
           [class.hidden]="hideLessonSidebar()">
           <h2 class="mb-4 text-base font-bold text-slate-900 sm:text-lg">Danh sách bài học</h2>
           <nav class="max-h-[40dvh] space-y-1 overflow-y-auto lg:max-h-none">
@@ -101,70 +101,105 @@
             }
             <div class="mb-2 text-sm font-medium text-primary-600">Bài {{ lesson.order }}</div>
             <h1 class="text-xl font-bold text-slate-900 sm:text-2xl">{{ lesson.title }}</h1>
-            <div class="prose prose-slate mt-4 max-w-none sm:mt-6">
-              @if (isVideoUrl(lesson.content)) {
-                <div class="aspect-video overflow-hidden rounded-xl bg-black">
-                  <iframe [src]="safeVideoUrl(lesson.content)" class="h-full w-full" allowfullscreen></iframe>
-                </div>
-              } @else {
-                <div class="whitespace-pre-wrap break-words rounded-xl bg-slate-50 p-4 text-sm leading-relaxed text-slate-700 sm:p-6 sm:text-base">
-                  {{ lesson.content }}
-                </div>
-              }
-            </div>
-
-            @if (currentLessonFiles().length > 0) {
-              <div class="mt-6 space-y-6 sm:mt-8">
-                @if (currentLessonVideos().length > 0) {
-                  <section class="space-y-3">
-                    <h2 class="text-base font-semibold text-slate-900">🎬 Video</h2>
-                    @for (v of currentLessonVideos(); track v.id) {
-                      <div>
-                        <video [src]="v.mediaUrl!" controls preload="metadata" class="aspect-video w-full rounded-xl bg-black"></video>
-                        <p class="mt-1 truncate text-xs text-slate-500">{{ v.fileName }}</p>
-                      </div>
-                    }
-                  </section>
-                }
-
-                @if (currentLessonImages().length > 0) {
-                  <section>
-                    <h2 class="mb-3 text-base font-semibold text-slate-900">🖼️ Hình ảnh</h2>
-                    <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                      @for (img of currentLessonImages(); track img.id; let i = $index) {
-                        <button type="button" class="aspect-square overflow-hidden rounded-lg bg-slate-100" (click)="openLightbox(i)">
-                          <img [src]="img.mediaUrl!" [alt]="img.fileName" class="h-full w-full object-cover transition hover:scale-105" loading="lazy" />
-                        </button>
-                      }
-                    </div>
-                  </section>
-                }
-
-                @if (currentLessonDocs().length > 0) {
-                  <section>
-                    <h2 class="mb-3 text-base font-semibold text-slate-900">📎 Tài liệu đính kèm</h2>
-                    <ul class="divide-y divide-slate-100 rounded-lg border border-slate-200">
-                      @for (doc of currentLessonDocs(); track doc.id) {
-                        <li class="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between">
-                          <div class="flex min-w-0 items-center gap-3">
-                            <span class="shrink-0 text-2xl">{{ docIcon(doc.fileName) }}</span>
-                            <div class="min-w-0">
-                              <p class="truncate text-sm font-medium text-slate-800">{{ doc.fileName }}</p>
-                              <p class="text-xs text-slate-500">{{ formatSize(doc.fileSizeBytes) }}</p>
-                            </div>
-                          </div>
-                          <div class="flex shrink-0 gap-2">
-                            <button type="button" class="btn-secondary flex-1 !py-1.5 !px-3 text-sm sm:flex-none" (click)="openLessonFile(doc)">Xem</button>
-                            <button type="button" class="btn-primary flex-1 !py-1.5 !px-3 text-sm sm:flex-none" (click)="downloadLessonFile(doc)">Tải xuống</button>
-                          </div>
-                        </li>
-                      }
-                    </ul>
-                  </section>
-                }
+            @if (currentVocabularies().length > 0) {
+              <div class="mt-4 flex gap-1 border-b border-slate-200 sm:gap-2">
+                <button type="button" class="tab-btn" [class.tab-active]="lessonContentTab() === 'content'" (click)="lessonContentTab.set('content')">
+                  📖 Nội dung
+                </button>
+                <button type="button" class="tab-btn" [class.tab-active]="lessonContentTab() === 'vocabulary'" (click)="lessonContentTab.set('vocabulary')">
+                  🈶 Từ vựng
+                  <span class="ml-1.5 rounded-full bg-primary-100 px-2 py-0.5 text-xs text-primary-700">{{ currentVocabularies().length }}</span>
+                </button>
               </div>
-            } @else if (lessonFilesLoading()) {
-              <div class="mt-6 flex justify-center"><div class="spinner"></div></div>
+            }
+
+            @if (lessonContentTab() === 'vocabulary' && currentVocabularies().length > 0) {
+              <div class="mt-4 sm:mt-6">
+                <p class="mb-3 text-xs text-slate-500">Nhấn 🔊 để nghe phát âm.</p>
+                <div class="grid gap-3 sm:grid-cols-2">
+                  @for (v of currentVocabularies(); track $index; let vi = $index) {
+                    <div class="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:p-4">
+                      <span class="mt-1 w-6 shrink-0 text-xs text-slate-400">{{ vi + 1 }}</span>
+                      <div class="min-w-0 flex-1">
+                        <p class="break-words text-xl font-bold text-slate-900 sm:text-2xl" lang="ja">{{ v.word }}</p>
+                        @if (v.reading) {
+                          <p class="break-words text-sm font-medium text-primary-600" lang="ja">{{ v.reading }}</p>
+                        }
+                        @if (v.meaning) {
+                          <p class="mt-1 break-words text-sm text-slate-700">{{ v.meaning }}</p>
+                        }
+                      </div>
+                      <button
+                        type="button"
+                        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-lg shadow-sm ring-1 ring-slate-200 transition hover:bg-primary-50 hover:ring-primary-300"
+                        [class.animate-pulse]="speech.speakingKey() === 'vocab-' + vi"
+                        [class.!bg-primary-100]="speech.speakingKey() === 'vocab-' + vi"
+                        [title]="'Nghe: ' + (v.reading || v.word)"
+                        [attr.aria-label]="'Nghe phát âm ' + v.word"
+                        (click)="speakVocabulary(v, vi)">🔊</button>
+                    </div>
+                  }
+                </div>
+              </div>
+            } @else {
+              <div class="prose prose-slate mt-4 max-w-none sm:mt-6">
+                <app-lesson-content-view [content]="lesson.content" />
+              </div>
+
+              @if (currentLessonFiles().length > 0) {
+                <div class="mt-6 space-y-6 sm:mt-8">
+                  @if (currentLessonVideos().length > 0) {
+                    <section class="space-y-3">
+                      <h2 class="text-base font-semibold text-slate-900">🎬 Video</h2>
+                      @for (v of currentLessonVideos(); track v.id) {
+                        <div>
+                          <video [src]="v.mediaUrl!" controls preload="metadata" class="aspect-video w-full rounded-xl bg-black"></video>
+                          <p class="mt-1 truncate text-xs text-slate-500">{{ v.fileName }}</p>
+                        </div>
+                      }
+                    </section>
+                  }
+
+                  @if (currentLessonImages().length > 0) {
+                    <section>
+                      <h2 class="mb-3 text-base font-semibold text-slate-900">🖼️ Hình ảnh</h2>
+                      <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                        @for (img of currentLessonImages(); track img.id; let i = $index) {
+                          <button type="button" class="aspect-square overflow-hidden rounded-lg bg-slate-100" (click)="openLightbox(i)">
+                            <img [src]="img.mediaUrl!" [alt]="img.fileName" class="h-full w-full object-cover transition hover:scale-105" loading="lazy" />
+                          </button>
+                        }
+                      </div>
+                    </section>
+                  }
+
+                  @if (currentLessonDocs().length > 0) {
+                    <section>
+                      <h2 class="mb-3 text-base font-semibold text-slate-900">📎 Tài liệu đính kèm</h2>
+                      <ul class="divide-y divide-slate-100 rounded-lg border border-slate-200">
+                        @for (doc of currentLessonDocs(); track doc.id) {
+                          <li class="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between">
+                            <div class="flex min-w-0 items-center gap-3">
+                              <span class="shrink-0 text-2xl">{{ docIcon(doc.fileName) }}</span>
+                              <div class="min-w-0">
+                                <p class="truncate text-sm font-medium text-slate-800">{{ doc.fileName }}</p>
+                                <p class="text-xs text-slate-500">{{ formatSize(doc.fileSizeBytes) }}</p>
+                              </div>
+                            </div>
+                            <div class="flex shrink-0 gap-2">
+                              <button type="button" class="btn-secondary flex-1 !py-1.5 !px-3 text-sm sm:flex-none" (click)="openLessonFile(doc)">Xem</button>
+                              <button type="button" class="btn-primary flex-1 !py-1.5 !px-3 text-sm sm:flex-none" (click)="downloadLessonFile(doc)">Tải xuống</button>
+                            </div>
+                          </li>
+                        }
+                      </ul>
+                    </section>
+                  }
+                </div>
+              } @else if (lessonFilesLoading()) {
+                <div class="mt-6 flex justify-center"><div class="spinner"></div></div>
+              }
+
             }
 
             @if (auth.isStudent()) {

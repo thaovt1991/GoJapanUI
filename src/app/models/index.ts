@@ -76,8 +76,18 @@ export interface LessonSummary {
   order: number;
 }
 
+export interface LessonVocabulary {
+  /** Từ (kanji / kana) */
+  word: string;
+  /** Cách đọc (hiragana / katakana / romaji) */
+  reading: string;
+  /** Nghĩa tiếng Việt */
+  meaning: string;
+}
+
 export interface Lesson extends LessonSummary {
   content: string;
+  vocabularies?: LessonVocabulary[];
 }
 
 export interface Course {
@@ -95,6 +105,8 @@ export interface Course {
   lessons: LessonSummary[];
   /** Ảnh đại diện dạng data URL base64, rỗng = chưa có ảnh */
   imageBase64?: string;
+  /** Số học viên đã đăng ký — chỉ có khi Admin gọi danh sách khóa học */
+  enrolledCount?: number | null;
 }
 
 export interface CourseDetail extends Omit<Course, 'lessons'> {
@@ -105,6 +117,7 @@ export interface CreateLessonRequest {
   title: string;
   content: string;
   order: number;
+  vocabularies?: LessonVocabulary[];
 }
 
 export interface CreateCourseRequest {
@@ -136,6 +149,7 @@ export interface UpdateLessonRequest {
   title: string;
   content: string;
   order: number;
+  vocabularies?: LessonVocabulary[];
 }
 
 export interface ApiError {
@@ -632,4 +646,81 @@ export interface KnowledgeComment {
   role: string;
   content: string;
   createdAt: string;
+}
+
+// ── Lịch học live ──
+
+/** Buổi học live phía học viên — meetingUrl chỉ có khi đã đăng ký và buổi chưa bị hủy. */
+export interface StudentLiveSession {
+  id: string;
+  courseId: string;
+  courseTitle: string;
+  title: string;
+  description: string;
+  teacher: string;
+  /** ISO UTC */
+  startAt: string;
+  /** ISO UTC */
+  endAt: string;
+  capacity: number;
+  registeredCount: number;
+  isCancelled: boolean;
+  isRegistered: boolean;
+  meetingUrl?: string | null;
+}
+
+export interface AdminLiveSession {
+  id: string;
+  courseId: string;
+  courseTitle: string;
+  title: string;
+  description: string;
+  teacher: string;
+  startAt: string;
+  endAt: string;
+  meetingUrl: string;
+  capacity: number;
+  registeredCount: number;
+  isCancelled: boolean;
+  /** Mã chuỗi lịch lặp, null = buổi đơn lẻ */
+  seriesId?: string | null;
+}
+
+export interface LiveSessionSlot {
+  startAt: string;
+  endAt: string;
+}
+
+export interface CreateLiveSessionsRequest {
+  courseId: string;
+  title: string;
+  description?: string;
+  teacher?: string;
+  meetingUrl: string;
+  capacity: number;
+  /** FE trải lịch lặp thành danh sách khung giờ (UTC) */
+  slots: LiveSessionSlot[];
+}
+
+export interface UpdateLiveSessionRequest {
+  title: string;
+  description?: string;
+  teacher?: string;
+  meetingUrl: string;
+  capacity: number;
+  startAt: string;
+  endAt: string;
+}
+
+export interface LiveSessionAttendee {
+  userId: string;
+  fullName: string;
+  registeredAt: string;
+}
+
+/** Ảnh upload để chèn vào nội dung văn bản bài học dạng ![ảnh](url). */
+export interface LessonContentImage {
+  url: string;
+  publicId: string;
+  fileName: string;
 }

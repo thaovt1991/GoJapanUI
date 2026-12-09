@@ -19,4 +19,5 @@ Với **mỗi tính năng hoặc thay đổi** được yêu cầu:
 4. **Chỉ bắt đầu sửa code sau khi người dùng đồng ý.** Nếu người dùng yêu cầu chỉnh plan thì cập nhật plan và hỏi lại.
 
 ### Thao tác xóa
-- Mọi thao tác xóa / gỡ / ẩn / xóa sạch dữ liệu phải hiện popup xác nhận (`ConfirmDialogService`) trước khi thực hiện, không dùng `window.confirm()`. Chi tiết và mẫu code: skill `confirm-before-delete` (`.claude/skills/confirm-before-delete/SKILL.md`).
+- Mọi thao tác xóa / gỡ / ẩn / xóa sạch dữ liệu phải hiện popup xác nhận (`ConfirmDialogService`) trước khi thực hiện, không dùng `window.confirm()`.
+- Xóa quan trọng (khóa học, tài khoản học viên, file trong Quản lý file khóa học, xóa hàng loạt) phải bắt người dùng gõ lại mã ngẫu nhiên 6 ký tự (`requireTypedCode: true`). Chi tiết và mẫu code: skill `confirm-before-delete` (`.claude/skills/confirm-before-delete/SKILL.md`).

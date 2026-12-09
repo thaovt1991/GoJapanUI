@@ -5,7 +5,7 @@
       <p class="page-subtitle">Khám phá và đăng ký các khóa học phù hợp với bạn</p>
     </div>
     @if (auth.isAdmin()) {
-      <a routerLink="/admin/create-course" class="btn-primary w-full text-center sm:w-auto">+ Tạo khóa học</a>
+      <a routerLink="/admin/create-course" appFloatingCreate="Tạo khóa học" class="btn-primary w-full text-center sm:w-auto">+ Tạo khóa học</a>
     }
   </div>
 
@@ -20,8 +20,8 @@
   } @else {
     <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
       @for (course of courses(); track course.courseId) {
-        <article class="card flex flex-col overflow-hidden transition hover:shadow-md" [class.opacity-75]="course.isHidden && auth.isAdmin()">
-          <div class="relative -mx-4 -mt-4 mb-4 aspect-video sm:-mx-6 sm:-mt-6">
+        <article class="card course-card flex flex-col overflow-hidden" [class.opacity-75]="course.isHidden && auth.isAdmin()">
+          <div class="course-card-cover relative -mx-4 -mt-4 mb-4 aspect-video sm:-mx-6 sm:-mt-6">
             @if (course.imageBase64) {
               <img [src]="course.imageBase64" [alt]="course.title" class="h-full w-full object-cover" loading="lazy" />
             } @else {
@@ -31,14 +31,56 @@
               <span class="badge badge-warning absolute right-3 top-3 shadow">Đã ẩn</span>
             }
           </div>
-          <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-primary-600">{{ course.courseId }}</p>
-          <h2 class="text-lg font-bold text-slate-900">{{ course.title }}</h2>
-          <p class="mt-2 flex-1 text-sm text-slate-500 line-clamp-3">{{ course.description }}</p>
-          <div class="mt-4 space-y-1 text-sm text-slate-600">
-            <p>👨‍🏫 {{ course.lecturer }}</p>
-            <p>⏱️ {{ course.duration }}</p>
-            <p>📖 {{ course.lessons.length }} bài học</p>
-            <app-course-price class="block pt-1" [price]="course.price" [salePrice]="course.salePrice" />
+          <div class="flex flex-1 items-start gap-3">
+            <div class="min-w-0 flex-1">
+              <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-primary-600">{{ course.courseId }}</p>
+              <h2 class="text-lg font-bold text-slate-900">{{ course.title }}</h2>
+              <p class="mt-2 text-sm text-slate-500 line-clamp-3">{{ course.description }}</p>
+            </div>
+            @if (auth.isStudent() && isEnrolled(course.courseId)) {
+              @if (getProgress(course.courseId); as prog) {
+                <div class="flex shrink-0 flex-col items-center" [title]="'Đã học ' + prog.completedLessonIds.length + '/' + prog.totalLessons + ' bài'">
+                  <div class="relative h-16 w-16">
+                    <svg class="h-16 w-16 -rotate-90" viewBox="0 0 64 64">
+                      <circle cx="32" cy="32" r="26" fill="none" stroke-width="6" class="stroke-slate-200" />
+                      <circle cx="32" cy="32" r="26" fill="none" stroke-width="6" stroke-linecap="round"
+                        class="stroke-primary-600 transition-all duration-700"
+                        stroke-dasharray="163.36"
+                        [attr.stroke-dashoffset]="163.36 * (1 - prog.progressPercentage / 100)" />
+                    </svg>
+                    <span class="absolute inset-0 flex items-center justify-center text-sm font-bold text-slate-800">
+                      {{ prog.progressPercentage }}%
+                    </span>
+                  </div>
+                  <span class="mt-1 text-xs font-medium text-slate-500">{{ prog.completedLessonIds.length }}/{{ prog.totalLessons }} bài</span>
+                </div>
+              }
+            } @else {
+              <app-course-price class="shrink-0" variant="tag" [price]="course.price" [salePrice]="course.salePrice" />
+            }
+          </div>
+          <div class="mt-4 flex items-center gap-3">
+            <div class="min-w-0 flex-1 space-y-1 text-sm text-slate-600">
+              <p>👨‍🏫 {{ course.lecturer }}</p>
+              <p>⏱️ {{ course.duration }}</p>
+              <p>📖 {{ course.lessons.length }} bài học</p>
+            </div>
+            @if (auth.isAdmin()) {
+              <div class="flex shrink-0 flex-col items-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-center"
+                title="Số học viên đã đăng ký khóa học">
+                <span class="text-lg font-bold leading-tight text-slate-800">👥 {{ course.enrolledCount ?? 0 }}</span>
+                <span class="text-[11px] font-medium text-slate-500">học viên</span>
+              </div>
+            } @else if (isEnrolled(course.courseId)) {
+              <a [routerLink]="['/course-overview', course.courseId]"
+                class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-sm transition hover:border-primary-300 hover:bg-primary-50 hover:text-primary-600"
+                title="Tổng quan khóa học" aria-label="Tổng quan khóa học">
+                <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z" />
+                  <path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z" />
+                </svg>
+              </a>
+            }
           </div>
           <div class="mt-6 space-y-2">
             @if (auth.isAdmin()) {
@@ -70,20 +112,6 @@
                 Xem nội dung
               </a>
             } @else if (isEnrolled(course.courseId)) {
-              @if (getProgress(course.courseId); as prog) {
-                <div class="mb-3">
-                  <div class="mb-1 flex justify-between text-xs font-medium text-slate-600">
-                    <span>Tiến độ: {{ prog.progressPercentage }}%</span>
-                    <span>{{ prog.completedLessonIds.length }}/{{ prog.totalLessons }} bài</span>
-                  </div>
-                  <div class="h-2 w-full overflow-hidden rounded-full bg-slate-200">
-                    <div class="h-full rounded-full bg-primary-600 transition-all" [style.width.%]="prog.progressPercentage"></div>
-                  </div>
-                </div>
-              }
-              <a [routerLink]="['/course-overview', course.courseId]" class="btn-secondary w-full text-center">
-                Tổng quan
-              </a>
               <button type="button" class="btn-primary w-full" (click)="enterLearning(course.courseId)">
                 {{ studyLabel(course.courseId) }}
               </button>

@@ -44,6 +44,16 @@ export const routes: Routes = [
     loadComponent: () => import('./components/dashboard/dashboard.component').then(m => m.DashboardComponent)
   },
   {
+    path: 'live-schedule',
+    canActivate: [authGuard, roleGuard(['Student'])],
+    loadComponent: () => import('./components/live-schedule/live-schedule.component').then(m => m.LiveScheduleComponent)
+  },
+  {
+    path: 'admin/live-sessions',
+    canActivate: [authGuard, roleGuard(['Admin'])],
+    loadComponent: () => import('./components/admin/live-sessions/live-sessions.component').then(m => m.LiveSessionsComponent)
+  },
+  {
     path: 'learning-space/:courseId',
     canActivate: [authGuard],
     loadComponent: () => import('./components/learning-space/learning-space.component').then(m => m.LearningSpaceComponent)

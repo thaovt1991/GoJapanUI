@@ -1,0 +1,43 @@
+/* Dùng lại style .ql-editor của Quill (danh sách, căn lề, thụt lề...) nhưng bỏ phần dành cho ô soạn thảo */
+.lesson-content-html.ql-editor {
+  height: auto;
+  overflow: visible;
+  padding: 1rem 1.25rem;
+  border-radius: 0.75rem;
+  background: rgb(248 250 252);
+  color: rgb(51 65 85);
+  font-size: 1rem;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+  cursor: auto;
+}
+
+@media (max-width: 640px) {
+  .lesson-content-html.ql-editor {
+    padding: 0.875rem 1rem;
+    font-size: 0.9375rem;
+  }
+}
+
+.lesson-content-html h2 { font-size: 1.375rem; font-weight: 700; margin: 0.75rem 0 0.25rem; color: rgb(15 23 42); }
+.lesson-content-html h3 { font-size: 1.125rem; font-weight: 600; margin: 0.625rem 0 0.25rem; color: rgb(15 23 42); }
+.lesson-content-html a { color: rgb(37 99 235); text-decoration: underline; }
+
+.lesson-content-html img {
+  display: inline-block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.5rem;
+}
+
+.lesson-content-html iframe.ql-video {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  aspect-ratio: 16 / 9;
+  height: auto;
+  margin: 0.75rem 0;
+  border: 0;
+  border-radius: 0.75rem;
+  background: #000;
+}

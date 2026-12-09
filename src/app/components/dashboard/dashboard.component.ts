@@ -1,19 +1,19 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
-import { CoursePriceComponent } from '../shared/course-price/course-price.component';
 import { forkJoin } from 'rxjs';
 import { CourseService } from '../../services/course.service';
 import { ProgressService } from '../../services/progress.service';
 import { UserService } from '../../services/user.service';
+import { LiveSessionService } from '../../services/live-session.service';
 import { AuthService } from '../../services/auth.service';
 import { ToastService } from '../../services/toast.service';
-import { CourseDetail, LearningProgress, UserProfile } from '../../models';
+import { CourseDetail, LearningProgress, StudentLiveSession, UserProfile } from '../../models';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [RouterLink, CoursePriceComponent, DatePipe],
+  imports: [RouterLink, DatePipe],
   templateUrl: './dashboard.component.html',
   styleUrls: ['./dashboard.component.css']
 })
@@ -21,6 +21,7 @@ export class DashboardComponent implements OnInit {
   private readonly courseService = inject(CourseService);
   private readonly progressService = inject(ProgressService);
   private readonly userService = inject(UserService);
+  private readonly liveService = inject(LiveSessionService);
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
 
@@ -29,6 +30,8 @@ export class DashboardComponent implements OnInit {
   /** Map courseId → tiến độ học tập */
   progressMap = signal<Map<string, LearningProgress>>(new Map());
   loading = signal(true);
+  /** Các buổi live đã đăng ký sắp diễn ra */
+  upcomingLive = signal<StudentLiveSession[]>([]);
 
   /** Khóa học đang học (tra trong danh sách đã tải theo currentCourseId) — dùng để lấy ảnh đại diện */
   currentCourse = computed(() => {
@@ -48,6 +51,11 @@ export class DashboardComponent implements OnInit {
   ngOnInit(): void {
     const userId = this.auth.userId();
     if (!userId) return;
+
+    this.liveService.myUpcoming(3).subscribe({
+      next: list => this.upcomingLive.set(list),
+      error: () => undefined
+    });
 
     this.userService.getProfile(userId).subscribe({
       next: data => this.profile.set(data),

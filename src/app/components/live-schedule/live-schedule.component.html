@@ -1,0 +1,86 @@
+<div class="page-container">
+  <div class="mb-6 sm:mb-8">
+    <h1 class="page-title">Lịch học live</h1>
+    <p class="page-subtitle">Đăng ký các buổi học trực tuyến của khóa học bạn đã được duyệt</p>
+  </div>
+
+  <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+    <select class="input-field sm:w-72" [value]="courseFilter()" (change)="courseFilter.set($any($event.target).value)">
+      <option value="">Tất cả khóa học</option>
+      @for (c of courses(); track c.courseId) {
+        <option [value]="c.courseId">{{ c.title }}</option>
+      }
+    </select>
+    <label class="on-bg flex items-center gap-2 text-sm">
+      <input type="checkbox" class="h-4 w-4 rounded border-slate-300 text-primary-600"
+        [checked]="onlyRegistered()" (change)="onlyRegistered.set($any($event.target).checked)" />
+      Chỉ buổi tôi đã đăng ký
+    </label>
+  </div>
+
+  @if (!loading() && filtered().length === 0) {
+    <div class="card mb-4 py-4 text-center text-sm text-slate-500">
+      Không có buổi live nào trong khoảng thời gian này. Lịch live chỉ hiển thị cho khóa học bạn đã được Admin duyệt.
+    </div>
+  }
+
+  <app-live-calendar
+    [items]="filtered()"
+    [loading]="loading()"
+    storageKey="liveCalendarView.student"
+    defaultView="week"
+    (rangeChange)="onRangeChange($event)">
+    <ng-template #sessionTpl let-s>
+        <div class="session-card w-full"
+          [class.session-card-registered]="s.isRegistered && !s.isCancelled"
+          [class.session-card-cancelled]="s.isCancelled">
+          <p class="font-semibold text-primary-700">{{ s.startAt | date:'HH:mm' }} – {{ s.endAt | date:'HH:mm' }}</p>
+          <p class="mt-0.5 font-semibold text-slate-900" [class.line-through]="s.isCancelled">{{ s.title }}</p>
+          <p class="truncate text-slate-500" [title]="s.courseTitle">📚 {{ s.courseTitle }}</p>
+          @if (s.teacher) {
+            <p class="truncate text-slate-500">👨‍🏫 {{ s.teacher }}</p>
+          }
+          @if (s.description) {
+            <p class="mt-1 line-clamp-3 text-slate-600" [title]="s.description">{{ s.description }}</p>
+          }
+
+          <div class="mt-1.5 flex flex-wrap gap-1">
+            @if (s.isCancelled) {
+              <span class="badge bg-red-50 text-red-600">Đã hủy</span>
+            } @else if (s.isRegistered) {
+              <span class="badge bg-emerald-100 text-emerald-700">✓ Đã đăng ký</span>
+            } @else if (isFull(s)) {
+              <span class="badge bg-amber-50 text-amber-700">Đã đầy</span>
+            }
+            <span class="badge bg-slate-100 text-slate-600">{{ s.registeredCount }}/{{ s.capacity }} chỗ</span>
+          </div>
+
+          @if (!s.isCancelled) {
+            <div class="mt-2 flex flex-col gap-1.5">
+              @if (canJoin(s)) {
+                <a [href]="s.meetingUrl" target="_blank" rel="noopener" class="btn-primary w-full px-2 py-1.5 text-xs">🎥 Vào lớp</a>
+              }
+              @if (s.isRegistered && !isPast(s)) {
+                @if (!canJoin(s)) {
+                  <p class="text-[11px] text-slate-500">Nút "Vào lớp" mở trước giờ học 15 phút.</p>
+                }
+                <button type="button" class="w-full rounded-lg border border-red-200 px-2 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
+                  [disabled]="busyId() === s.id" (click)="unregister(s)">
+                  {{ busyId() === s.id ? 'Đang xử lý...' : 'Hủy đăng ký' }}
+                </button>
+              } @else if (!s.isRegistered && !isPast(s)) {
+                <button type="button" class="btn-primary w-full px-2 py-1.5 text-xs"
+                  [disabled]="busyId() === s.id || isFull(s)" (click)="register(s)">
+                  {{ busyId() === s.id ? 'Đang đăng ký...' : (isFull(s) ? 'Hết chỗ' : 'Đăng ký') }}
+                </button>
+              } @else if (isEnded(s)) {
+                <p class="text-[11px] text-slate-400">Đã kết thúc</p>
+              } @else if (!s.isRegistered) {
+                <p class="text-[11px] text-slate-400">Đang diễn ra – đã đóng đăng ký</p>
+              }
+            </div>
+          }
+        </div>
+    </ng-template>
+  </app-live-calendar>
+</div>

@@ -1,17 +1,25 @@
 import { Component, DestroyRef, HostListener, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
-import { filter } from 'rxjs/operators';
+import { catchError, filter } from 'rxjs/operators';
+import { forkJoin, of } from 'rxjs';
 import { AuthService } from '../../../services/auth.service';
 import { AppNotification, NotificationCenterService } from '../../../services/notification-center.service';
 import { BACKGROUND_PRESETS, ThemeService } from '../../../services/theme.service';
 import { LayoutService } from '../../../services/layout.service';
+import { RegistrationService } from '../../../services/registration.service';
+import { LiveSessionService } from '../../../services/live-session.service';
+import { SpeechService } from '../../../services/speech.service';
+import { DAILY_WORDS } from '../../../data/daily-words';
+import { AdminLiveSession } from '../../../models';
 
 type NavKey =
   | 'courses'
   | 'dashboard'
   | 'speaking'
   | 'knowledge'
+  | 'live'
+  | 'admin-live'
   | 'admin-create'
   | 'admin-students'
   | 'admin-files'
@@ -31,6 +39,9 @@ export class NavbarComponent {
   private readonly destroyRef = inject(DestroyRef);
   readonly theme = inject(ThemeService);
   readonly layout = inject(LayoutService);
+  readonly speech = inject(SpeechService);
+  private readonly registrationService = inject(RegistrationService);
+  private readonly liveSessionService = inject(LiveSessionService);
   readonly backgroundPresets = BACKGROUND_PRESETS;
   /** Ẩn mục "Tạo khóa học" trên sidebar (đã có nút ở trang Khóa học). Đổi thành true để hiện lại. */
   readonly showCreateCourseMenu = false;
@@ -45,6 +56,55 @@ export class NavbarComponent {
   readonly userInitial = computed(() => {
     const name = this.auth.username();
     return name ? name.trim().charAt(0).toUpperCase() : '?';
+  });
+
+  // ── Thanh trên cùng: lời chào, ngày, từ của ngày, thông tin nhanh cho admin ──
+  /** Thời điểm hiện tại, cập nhật mỗi phút để lời chào / ngày tự đổi. */
+  private readonly now = signal(new Date());
+
+  readonly greeting = computed(() => {
+    const hour = this.now().getHours();
+    if (hour < 11) return { ja: 'おはよう', vi: 'Chào buổi sáng' };
+    if (hour < 18) return { ja: 'こんにちは', vi: 'Chào buổi chiều' };
+    return { ja: 'こんばんは', vi: 'Chào buổi tối' };
+  });
+
+  readonly dateVi = computed(() => {
+    const text = new Intl.DateTimeFormat('vi-VN', {
+      weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric'
+    }).format(this.now());
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  });
+
+  readonly dateJa = computed(() =>
+    new Intl.DateTimeFormat('ja-JP', {
+      year: 'numeric', month: 'long', day: 'numeric', weekday: 'short'
+    }).format(this.now())
+  );
+
+  /** Mỗi ngày (theo giờ địa phương) lấy 1 từ trong danh sách, xoay vòng. */
+  readonly dailyWord = computed(() => {
+    const d = this.now();
+    const dayIndex = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000);
+    return DAILY_WORDS[dayIndex % DAILY_WORDS.length];
+  });
+
+  /** null = chưa tải được (ẩn chip). */
+  readonly pendingRegistrations = signal<number | null>(null);
+  readonly nextLiveSession = signal<AdminLiveSession | null>(null);
+  readonly adminInfoLoaded = signal(false);
+
+  readonly nextLiveLabel = computed(() => {
+    const session = this.nextLiveSession();
+    if (!session) return null;
+    const start = new Date(session.startAt);
+    const time = start.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+    const today = this.now();
+    const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+    if (start.toDateString() === today.toDateString()) return `${time} hôm nay`;
+    if (start.toDateString() === tomorrow.toDateString()) return `${time} ngày mai`;
+    const day = start.toLocaleDateString('vi-VN', { weekday: 'short', day: '2-digit', month: '2-digit' });
+    return `${time} · ${day}`;
   });
 
   constructor(
@@ -62,6 +122,43 @@ export class NavbarComponent {
         this.userMenuOpen.set(false);
         this.notificationMenuOpen.set(false);
         this.themeMenuOpen.set(false);
+        // Đổi trang (vd vừa duyệt đơn / tạo buổi live) → làm mới thông tin nhanh
+        this.loadAdminInfo();
+      });
+
+    // Navbar tạo sau lần điều hướng đầu tiên thì không nhận NavigationEnd → tự tải
+    if (this.router.navigated) this.loadAdminInfo();
+
+    const timer = setInterval(() => this.now.set(new Date()), 60_000);
+    this.destroyRef.onDestroy(() => clearInterval(timer));
+  }
+
+  speakDailyWord(): void {
+    const word = this.dailyWord();
+    this.speech.speak(word.reading, 'daily-word');
+  }
+
+  /** Số đơn chờ duyệt + buổi live sắp tới (trong 14 ngày). Chỉ dành cho admin. */
+  private loadAdminInfo(): void {
+    if (!this.auth.isAdmin()) {
+      this.adminInfoLoaded.set(false);
+      return;
+    }
+    const from = new Date();
+    const to = new Date(from.getTime() + 14 * 86_400_000);
+    forkJoin({
+      pending: this.registrationService.getPending(1, 1).pipe(catchError(() => of(null))),
+      sessions: this.liveSessionService.listAdmin(from, to).pipe(catchError(() => of(null)))
+    })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(({ pending, sessions }) => {
+        this.pendingRegistrations.set(pending ? pending.totalCount : null);
+        const nowMs = Date.now();
+        const next = (sessions ?? [])
+          .filter(s => !s.isCancelled && new Date(s.endAt).getTime() > nowMs)
+          .sort((a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime())[0];
+        this.nextLiveSession.set(next ?? null);
+        this.adminInfoLoaded.set(sessions !== null);
       });
   }
 
@@ -182,6 +279,10 @@ export class NavbarComponent {
         return path.startsWith('/admin/course-files');
       case 'admin-chat':
         return path.startsWith('/admin/chat');
+      case 'live':
+        return path.startsWith('/live-schedule');
+      case 'admin-live':
+        return path.startsWith('/admin/live-sessions');
       case 'login':
         return path === '/login';
       case 'register':

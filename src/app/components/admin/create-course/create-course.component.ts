@@ -10,6 +10,8 @@ import { CourseDetail } from '../../../models';
 import { ToastService } from '../../../services/toast.service';
 import { ConfirmDialogService } from '../../../services/confirm-dialog.service';
 import { CourseImagePickerComponent } from '../../shared/course-image-picker/course-image-picker.component';
+import { LessonVocabularyEditorComponent, createVocabularyArray } from '../../shared/lesson-vocabulary-editor/lesson-vocabulary-editor.component';
+import { LessonContentEditorComponent } from '../../shared/lesson-content-editor/lesson-content-editor.component';
 import { discountPercent, normalizeSalePrice, salePriceLowerThanPrice } from '../../../utils/course-price';
 
 /** File Admin chọn đính kèm, chờ upload sau khi khóa học được tạo (lúc đó bài học mới có lessonId). */
@@ -25,7 +27,7 @@ const MAX_FILE_BYTES = 100 * 1024 * 1024;
 @Component({
   selector: 'app-create-course',
   standalone: true,
-  imports: [ReactiveFormsModule, CourseImagePickerComponent],
+  imports: [ReactiveFormsModule, CourseImagePickerComponent, LessonVocabularyEditorComponent, LessonContentEditorComponent],
   templateUrl: './create-course.component.html',
   styleUrls: ['./create-course.component.css']
 })
@@ -78,7 +80,8 @@ export class CreateCourseComponent implements OnInit, OnDestroy {
     return this.fb.nonNullable.group({
       title: ['', Validators.required],
       content: ['', Validators.required],
-      order: [order, [Validators.required, Validators.min(1)]]
+      order: [order, [Validators.required, Validators.min(1)]],
+      vocabularies: createVocabularyArray()
     });
   }
 

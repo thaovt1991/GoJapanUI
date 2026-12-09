@@ -1,6 +1,6 @@
 ---
 name: confirm-before-delete
-description: Bắt buộc dùng khi thêm hoặc sửa bất kỳ thao tác xóa / gỡ / ẩn / xóa sạch / hủy dữ liệu nào trong GoJapanUI (nút Xóa, icon ✕ xóa item, removeAt trong FormArray, gọi API delete, clear lịch sử...). Đảm bảo luôn hiện popup xác nhận ConfirmDialogService trước khi thực sự xóa, không dùng window.confirm().
+description: Bắt buộc dùng khi thêm hoặc sửa bất kỳ thao tác xóa / gỡ / ẩn / xóa sạch / hủy dữ liệu nào trong GoJapanUI (nút Xóa, icon ✕ xóa item, removeAt trong FormArray, gọi API delete, clear lịch sử...). Đảm bảo luôn hiện popup xác nhận ConfirmDialogService trước khi thực sự xóa, không dùng window.confirm(); xóa quan trọng (khóa học, tài khoản học viên, xóa hàng loạt) phải bắt nhập mã ngẫu nhiên 6 ký tự (requireTypedCode).
 ---
 
 # Xác nhận trước khi xóa
@@ -53,8 +53,47 @@ export class XxxComponent {
 
 Template giữ nguyên `(click)="deleteFile(file)"`, không cần sửa. Nếu hàm nhận `$event` để `stopPropagation()`, gọi `stopPropagation()` **trước** `await`.
 
+## Xóa quan trọng: bắt nhập mã xác nhận
+
+Với thao tác xóa **quan trọng**, thêm `requireTypedCode: true`. Popup sẽ sinh **mã ngẫu nhiên 6 ký tự** (luôn có chữ hoa, chữ thường và số, bỏ ký tự dễ nhầm `0/O/o`, `1/l/I`). Người dùng phải **tự gõ đúng** (phân biệt hoa/thường, không dán được) thì nút xác nhận mới bật.
+
+Bắt buộc dùng cho:
+- Xóa vĩnh viễn **khóa học**.
+- Xóa **tài khoản học viên / người dùng** (khi làm tính năng này, API `DELETE` tài khoản).
+- Xóa **file trong trang Quản lý file khóa học** (`course-files.component.ts`).
+- Xóa dữ liệu kéo theo xóa hàng loạt dữ liệu khác hoặc ảnh hưởng nhiều người dùng (vd: xóa tất cả, xóa toàn bộ lịch sử của học viên).
+
+Không dùng cho xóa thông thường (file đính kèm bài học, bài kiểm tra, câu hỏi, bài học trong form...) — popup thường là đủ, tránh làm phiền.
+
+```ts
+async deleteCourse(): Promise<void> {
+  const ok = await this.confirmDialog.confirm({
+    title: 'Xóa vĩnh viễn khóa học',
+    message: `Xóa vĩnh viễn khóa học "${courseTitle}"? Bài học, file, bài kiểm tra và tiến độ liên quan cũng sẽ bị xóa và không thể khôi phục.`,
+    confirmText: 'Xóa vĩnh viễn',
+    requireTypedCode: true
+  });
+  if (!ok) return;
+  // ... gọi API xóa
+}
+
+async deleteStudent(student: StudentSummary): Promise<void> {
+  const ok = await this.confirmDialog.confirm({
+    title: 'Xóa tài khoản học viên',
+    message: `Xóa vĩnh viễn tài khoản "${student.fullName}" (${student.username})? Khóa học đã gán, tiến độ và lịch sử làm bài của học viên sẽ bị xóa và không thể khôi phục.`,
+    confirmText: 'Xóa tài khoản',
+    requireTypedCode: true
+  });
+  if (!ok) return;
+  // ... gọi API xóa
+}
+```
+
+Mã do `ConfirmDialogService` tự sinh (`generateConfirmCode()`), component không tự tạo mã hay tự so sánh.
+
 ## Tự kiểm tra trước khi báo xong
 - [ ] `grep -rn "[^.a-zA-Z]confirm(" src/app --include=*.ts` không còn chỗ xóa nào dùng `confirm()` gốc.
 - [ ] Mọi nút/icon xóa mới thêm đều đi qua `confirmDialog.confirm(...)` trước khi thay đổi dữ liệu.
 - [ ] Message có tên đối tượng và hậu quả.
+- [ ] Xóa khóa học / tài khoản học viên / file khóa học / xóa hàng loạt có `requireTypedCode: true`.
 - [ ] `npx ng build` chạy thành công.
