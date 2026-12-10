@@ -45,8 +45,10 @@ interface ImportItem {
 interface ImportPreview {
   fileName: string;
   items: ImportItem[];
-  /** Cảnh báo chung (file, số câu viết bị bỏ...) */
+  /** Cảnh báo chung (file, số câu viết bị bỏ, link Audio...) */
   warnings: string[];
+  /** Các link "Audio:" khác nhau trong file, theo thứ tự xuất hiện */
+  audioUrls: string[];
 }
 
 const MAX_MEDIA_BYTES = 100 * 1024 * 1024;
@@ -297,7 +299,7 @@ export class ListeningEditDialogComponent implements OnInit, AfterViewInit, DoCh
 
     this.importing.set(true);
     try {
-      const preview = toPreview(file.name, await this.importService.parseFile(file));
+      const preview = toPreview(file.name, await this.importService.parseFile(file), !!this.form.audioUrl.trim());
       if (preview.items.length === 0) {
         this.toast.error(preview.warnings[0] ?? 'Không tìm thấy câu hỏi trắc nghiệm nào trong file.');
         return;
@@ -358,7 +360,13 @@ export class ListeningEditDialogComponent implements OnInit, AfterViewInit, DoCh
     const firstIndex = replacing ? 0 : this.form.questions.length;
     this.form.questions = replacing ? imported : [...this.form.questions, ...imported];
     this.importPreview.set(null);
-    this.toast.success(`Đã nhập ${imported.length} câu hỏi. Kiểm tra lại rồi bấm Lưu.`);
+
+    // Bài chưa có audio / video → điền link Audio đầu tiên trong file (loại media đoán theo đuôi link)
+    const fileAudio = preview.audioUrls[0];
+    const filledAudio = !!fileAudio && !this.form.audioUrl.trim();
+    if (filledAudio) this.onMediaUrlChange(fileAudio);
+
+    this.toast.success(`Đã nhập ${imported.length} câu hỏi${filledAudio ? ' và điền link audio / video của bài' : ''}. Kiểm tra lại rồi bấm Lưu.`);
 
     // Cuộn tới câu đầu tiên vừa nhập
     setTimeout(() => {
@@ -441,11 +449,21 @@ export class ListeningEditDialogComponent implements OnInit, AfterViewInit, DoCh
   }
 }
 
-/** Chuyển kết quả đọc file (dùng chung với bài kiểm tra) sang câu trắc nghiệm luyện nghe. */
-function toPreview(fileName: string, result: QuizImportResult): ImportPreview {
+/**
+ * Chuyển kết quả đọc file (dùng chung với bài kiểm tra) sang câu trắc nghiệm luyện nghe.
+ * Dòng "Audio:" trong file áp cho nhiều câu → gom thành danh sách link và một cảnh báo chung,
+ * không cảnh báo lặp ở từng câu.
+ */
+function toPreview(fileName: string, result: QuizImportResult, hasAudio: boolean): ImportPreview {
   const warnings = [...result.warnings];
   const items: ImportItem[] = [];
+  const audioUrls: string[] = [];
   let skippedWriting = 0;
+
+  for (const q of result.questions) {
+    const url = q.audioUrl?.trim();
+    if (url && /^https?:\/\/\S+$/i.test(url) && !audioUrls.includes(url)) audioUrls.push(url);
+  }
 
   for (const q of result.questions) {
     if (q.isWriting || q.options.length === 0) {
@@ -453,7 +471,6 @@ function toPreview(fileName: string, result: QuizImportResult): ImportPreview {
       continue;
     }
     const extra: string[] = [];
-    if (q.audioUrl) extra.push('Bỏ qua link audio riêng của câu (bài luyện nghe dùng chung một audio).');
     if (q.passage) extra.push('Bỏ qua đoạn văn đi kèm.');
     if (q.points !== 1) extra.push('Bỏ qua điểm (luyện nghe không tính điểm).');
     items.push({
@@ -468,7 +485,18 @@ function toPreview(fileName: string, result: QuizImportResult): ImportPreview {
   if (skippedWriting > 0) {
     warnings.push(`Bỏ qua ${skippedWriting} câu không có lựa chọn A/B/C/D (luyện nghe chỉ hỗ trợ trắc nghiệm).`);
   }
-  return { fileName, items, warnings };
+  if (audioUrls.length > 0) {
+    if (hasAudio) {
+      warnings.push('File có link Audio nhưng bài đã có audio / video nên giữ nguyên; link trong file được bỏ qua.');
+    } else {
+      warnings.push(`Sẽ điền link Audio đầu tiên trong file vào ô audio / video của bài: ${audioUrls[0]}`);
+    }
+    if (audioUrls.length > 1) {
+      warnings.push(`File có ${audioUrls.length} link Audio khác nhau; bài luyện nghe dùng chung một audio / video nên các link còn lại được bỏ qua.`);
+    }
+  }
+
+  return { fileName, items, warnings, audioUrls };
 }
 
 function emptyForm(): ListeningForm {
