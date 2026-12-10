@@ -261,13 +261,13 @@ export function parseQuizText(text: string): QuizImportResult {
   let questionClosed = false; // đã gặp dòng "Đáp án" của câu hiện tại
   let passage: string | null = null;
   let collectingPassage = false;
-  let pendingAudio: string | null = null;
+  /** Link nghe dùng chung cho các câu phía sau (tới dòng Audio mới hoặc ---) */
+  let audio: string | null = null;
   let inAnswerKey = false;
   let collectingExplain = false; // các dòng sau "Giải thích:" thuộc phần giải thích tới câu kế tiếp
 
   const startQuestion = (content: string) => {
-    current = newQuestion(content, passage, pendingAudio);
-    pendingAudio = null;
+    current = newQuestion(content, passage, audio);
     questionClosed = false;
     collectingExplain = false;
     collectingPassage = false;
@@ -315,12 +315,14 @@ export function parseQuizText(text: string): QuizImportResult {
     if (PASSAGE_END_RE.test(line)) {
       passage = null;
       collectingPassage = false;
+      audio = null;
       continue;
     }
     if ((m = line.match(AUDIO_RE))) {
+      audio = m[1];
+      // Dòng Audio nằm ngay sau dòng câu hỏi (chưa có lựa chọn) → áp luôn cho câu đó
       const cur = current as ParsedQuestion | null;
-      if (cur && cur.options.length === 0 && !questionClosed && !cur.audioUrl) cur.audioUrl = m[1];
-      else pendingAudio = m[1];
+      if (cur && cur.options.length === 0 && !questionClosed && cur.audioUrl !== audio) cur.audioUrl = audio;
       continue;
     }
 

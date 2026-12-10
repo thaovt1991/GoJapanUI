@@ -61,14 +61,19 @@
               <div class="mb-2 whitespace-pre-wrap rounded bg-slate-50 p-2 text-xs text-slate-600">{{ a.passage }}</div>
             }
 
-            @if (a.audioUrl) {
+            @if (a.audioUrl && listeningLabels()[i]; as groupLabel) {
               <div class="mb-2">
+                <p class="mb-1.5 text-xs font-medium text-primary-700">🎧 {{ groupLabel }}</p>
                 @if (isVideoUrl(a.audioUrl)) {
                   <div class="aspect-video overflow-hidden rounded-lg bg-black">
                     <iframe [src]="safeVideoUrl(a.audioUrl)" class="h-full w-full" allowfullscreen></iframe>
                   </div>
+                } @else if (isVideoFile(a.audioUrl)) {
+                  <video [src]="a.audioUrl" controls playsinline preload="metadata" class="max-h-[50vh] w-full rounded-lg bg-black"></video>
                 } @else if (isAudioFile(a.audioUrl)) {
                   <audio [src]="a.audioUrl" controls class="w-full"></audio>
+                } @else {
+                  <a [href]="a.audioUrl" target="_blank" rel="noopener" class="text-sm text-primary-600 hover:underline">Mở file nghe</a>
                 }
               </div>
             }

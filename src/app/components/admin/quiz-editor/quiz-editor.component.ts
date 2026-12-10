@@ -1,5 +1,5 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
-import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { AbstractControl, FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { QuizService } from '../../../services/quiz.service';
 import { ToastService } from '../../../services/toast.service';
@@ -7,6 +7,12 @@ import { ConfirmDialogService } from '../../../services/confirm-dialog.service';
 import { QuizType, QuizTypeLabels, UpsertQuizRequest } from '../../../models';
 import { QUIZ_IMPORT_ACCEPT, QuizImportService } from '../../../services/quiz-import.service';
 import { QuizImportResult } from '../../../utils/quiz-import-parser';
+import { CourseFileService } from '../../../services/course-file.service';
+import {
+  isAudioFileUrl, isEmbedVideoUrl, isSupportedMediaFile, isVideoFileUrl,
+  QUIZ_MEDIA_ACCEPT, QUIZ_MEDIA_MAX_BYTES, toEmbedVideoUrl
+} from '../../../utils/media-url';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 
 @Component({
   selector: 'app-quiz-editor',
@@ -23,12 +29,21 @@ export class QuizEditorComponent implements OnInit {
   private readonly toast = inject(ToastService);
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly importService = inject(QuizImportService);
+  private readonly courseFileService = inject(CourseFileService);
+  private readonly sanitizer = inject(DomSanitizer);
 
   courseId = '';
   quizId: string | null = null;
   isNew = true;
   pageLoading = signal(true);
   saving = signal(false);
+
+  // ── Tải audio / video cho câu Nghe ──
+  readonly mediaAccept = QUIZ_MEDIA_ACCEPT;
+  /** Các câu (theo control, không theo chỉ số vì chỉ số đổi khi xóa câu) đang tải file lên */
+  private readonly uploadingControls = signal<ReadonlySet<AbstractControl>>(new Set());
+  readonly anyUploading = computed(() => this.uploadingControls().size > 0);
+  private readonly embedUrlCache = new Map<string, SafeResourceUrl>();
 
   // ── Import câu hỏi từ file ──
   readonly importAccept = QUIZ_IMPORT_ACCEPT;
@@ -94,7 +109,10 @@ export class QuizEditorComponent implements OnInit {
         if (sorted.length === 0) {
           this.addQuestion();
         } else {
-          sorted.forEach(q => this.questions.push(this.createQuestionGroup(q)));
+          sorted.forEach((q, idx) => this.questions.push(this.createQuestionGroup({
+            ...q,
+            sharedAudio: idx > 0 && !!q.audioUrl && q.audioUrl === sorted[idx - 1].audioUrl
+          })));
         }
         this.pageLoading.set(false);
       },
@@ -116,6 +134,8 @@ export class QuizEditorComponent implements OnInit {
     correctTextAnswer?: string | null;
     points?: number;
     order?: number;
+    /** Câu dùng chung audio / video với câu ngay trên (cùng đoạn nghe) — chỉ dùng trên giao diện */
+    sharedAudio?: boolean;
   }) {
     const optionIdA = q?.options?.[0]?.optionId || this.newId();
     const optionIdB = q?.options?.[1]?.optionId || this.newId();
@@ -145,6 +165,7 @@ export class QuizEditorComponent implements OnInit {
       questionId: [q?.questionId ?? ''],
       content: [q?.content ?? '', Validators.required],
       audioUrl: [q?.audioUrl ?? ''],
+      sharedAudio: [q?.sharedAudio ?? false],
       passage: [q?.passage ?? ''],
       isWriting: [q?.isWriting ?? false],
       correctOptionId: [q?.correctOptionId ?? optionIdA],
@@ -195,12 +216,23 @@ export class QuizEditorComponent implements OnInit {
 
   async removeQuestion(index: number): Promise<void> {
     if (this.questions.length <= 1) return;
+    if (this.isUploading(index)) {
+      this.toast.error('Câu này đang tải file audio / video, vui lòng đợi xong rồi xóa.');
+      return;
+    }
     const ok = await this.confirmDialog.confirm({
       title: 'Xóa câu hỏi',
       message: `Xóa câu hỏi số ${index + 1}? Nội dung câu hỏi và các đáp án đã nhập sẽ bị mất.`
     });
     if (!ok) return;
+
+    // Xóa câu đầu đoạn nghe → câu kế tiếp trong đoạn nhận lại audio, đoạn nghe không mất
+    const next = this.questions.at(index + 1);
+    if (this.isGroupHead(index) && next?.get('sharedAudio')?.value) {
+      next.patchValue({ sharedAudio: false, audioUrl: this.questions.at(index).get('audioUrl')?.value ?? '' });
+    }
     this.questions.removeAt(index);
+    if (index === 0 && this.questions.length > 0) this.questions.at(0).patchValue({ sharedAudio: false });
   }
 
   onQuizTypeChange(): void {
@@ -215,7 +247,132 @@ export class QuizEditorComponent implements OnInit {
     }
   }
 
+  // ───────────────────────── Audio / video câu Nghe ─────────────────────────
+
+  get isListening(): boolean {
+    return this.form.controls.quizType.value === 'Listening';
+  }
+
+  /** Câu đầu một đoạn nghe (nơi nhập audio / video dùng chung). */
+  isGroupHead(index: number): boolean {
+    return index === 0 || !this.questions.at(index).get('sharedAudio')?.value;
+  }
+
+  /** Câu cuối một đoạn nghe. */
+  isGroupEnd(index: number): boolean {
+    return index === this.questions.length - 1 || this.isGroupHead(index + 1);
+  }
+
+  /** Số thứ tự đoạn nghe (1, 2...) của câu đầu đoạn. */
+  groupNumber(index: number): number {
+    let n = 0;
+    for (let i = 0; i <= index; i++) if (this.isGroupHead(i)) n++;
+    return n;
+  }
+
+  /** Nhãn "Câu 1–3" của đoạn nghe bắt đầu tại câu head. */
+  groupRangeLabel(head: number): string {
+    let end = head;
+    while (!this.isGroupEnd(end)) end++;
+    return end === head ? `Câu ${head + 1}` : `Câu ${head + 1}–${end + 1}`;
+  }
+
+  /** Thêm câu mới vào cuối đoạn nghe (end = chỉ số câu cuối đoạn). */
+  addQuestionToGroup(end: number): void {
+    const group = this.createQuestionGroup({ sharedAudio: true, isWriting: false });
+    this.questions.insert(end + 1, group);
+    this.renumberOrders();
+    this.focusQuestion(end + 1);
+  }
+
+  /** Tách câu thành đoạn nghe mới (các câu dùng chung phía sau đi theo). */
+  splitGroup(index: number): void {
+    this.questions.at(index).patchValue({ sharedAudio: false, audioUrl: '' });
+  }
+
+  /** Gộp đoạn nghe bắt đầu tại câu index vào đoạn phía trên (bỏ audio của đoạn này). */
+  async mergeIntoPrevGroup(index: number): Promise<void> {
+    if (index === 0 || this.isUploading(index)) return;
+    const url = (this.questions.at(index).get('audioUrl')?.value ?? '').trim();
+    if (url) {
+      const ok = await this.confirmDialog.confirm({
+        title: 'Gộp vào đoạn nghe trên',
+        message: `Gộp đoạn nghe ${this.groupNumber(index)} vào đoạn nghe phía trên? Audio / video của đoạn này sẽ bị gỡ khỏi bài (file vẫn còn trong Quản lý file khóa học).`
+      });
+      if (!ok) return;
+    }
+    this.questions.at(index).patchValue({ sharedAudio: true, audioUrl: '' });
+  }
+
+  /** Đánh lại thứ tự 1..n theo vị trí — câu chèn giữa đoạn nghe không bị đẩy xuống cuối khi lưu. */
+  private renumberOrders(): void {
+    this.questions.controls.forEach((c, i) => c.patchValue({ order: i + 1 }));
+  }
+
+  isUploading(index: number): boolean {
+    return this.uploadingControls().has(this.questions.at(index));
+  }
+
+  private setUploading(ctrl: AbstractControl, on: boolean): void {
+    const next = new Set(this.uploadingControls());
+    if (on) next.add(ctrl); else next.delete(ctrl);
+    this.uploadingControls.set(next);
+  }
+
+  onMediaSelected(event: Event, index: number): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = ''; // cho phép chọn lại cùng file
+    if (!file) return;
+
+    if (!isSupportedMediaFile(file)) {
+      this.toast.error('Chỉ hỗ trợ file audio (mp3, wav, m4a, aac, ogg, flac) hoặc video (mp4, webm, mov).');
+      return;
+    }
+    if (file.size > QUIZ_MEDIA_MAX_BYTES) {
+      this.toast.error('File audio / video tối đa 100 MB.');
+      return;
+    }
+
+    const ctrl = this.questions.at(index);
+    this.setUploading(ctrl, true);
+    this.courseFileService.uploadFile(this.courseId, file).subscribe({
+      next: (uploaded) => {
+        this.setUploading(ctrl, false);
+        ctrl.patchValue({ audioUrl: uploaded.fileUrl });
+        this.toast.success('Đã tải file lên. File cũng hiển thị trong Quản lý file khóa học.');
+      },
+      error: (err) => {
+        this.setUploading(ctrl, false);
+        this.toast.error(err.error?.message ?? 'Tải file thất bại.');
+      }
+    });
+  }
+
+  mediaKind(url: string | null | undefined): 'embed' | 'video' | 'audio' | null {
+    const u = (url ?? '').trim();
+    if (!/^https?:\/\//i.test(u)) return null;
+    if (isEmbedVideoUrl(u)) return 'embed';
+    if (isVideoFileUrl(u)) return 'video';
+    if (isAudioFileUrl(u)) return 'audio';
+    return null;
+  }
+
+  embedUrl(url: string): SafeResourceUrl {
+    const u = url.trim();
+    let safe = this.embedUrlCache.get(u);
+    if (!safe) {
+      safe = this.sanitizer.bypassSecurityTrustResourceUrl(toEmbedVideoUrl(u));
+      this.embedUrlCache.set(u, safe);
+    }
+    return safe;
+  }
+
   submit(): void {
+    if (this.anyUploading()) {
+      this.toast.error('Đang tải file audio / video, vui lòng đợi xong rồi lưu.');
+      return;
+    }
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       this.toast.error('Vui lòng điền đầy đủ thông tin bắt buộc.');
@@ -224,6 +381,23 @@ export class QuizEditorComponent implements OnInit {
 
     const raw = this.form.getRawValue();
     const quizType = raw.quizType;
+
+    // Câu dùng chung audio lấy link của câu đầu đoạn nghe
+    let groupAudio = '';
+    let groupNo = 0;
+    let missingAudioGroup = 0;
+    const audioOf = raw.questions.map((q, idx) => {
+      if (idx === 0 || !q.sharedAudio) {
+        groupNo++;
+        groupAudio = q.audioUrl?.trim() ?? '';
+        if (!groupAudio && !missingAudioGroup) missingAudioGroup = groupNo;
+      }
+      return groupAudio;
+    });
+    if (quizType === 'Listening' && missingAudioGroup) {
+      this.toast.error(`Đoạn nghe ${missingAudioGroup} chưa có audio / video: tải file lên hoặc dán link.`);
+      return;
+    }
 
     const questions = raw.questions.map((q, idx) => {
       const filledOptions = q.options
@@ -235,7 +409,7 @@ export class QuizEditorComponent implements OnInit {
       return {
         questionId: q.questionId || undefined,
         content: q.content.trim(),
-        audioUrl: quizType === 'Listening' ? (q.audioUrl?.trim() || null) : null,
+        audioUrl: quizType === 'Listening' ? (audioOf[idx] || null) : null,
         passage: quizType === 'ReadingWriting' ? (q.passage?.trim() || null) : null,
         isWriting,
         options: isWriting ? [] : filledOptions,
@@ -253,10 +427,6 @@ export class QuizEditorComponent implements OnInit {
       }
       if (q.isWriting && !q.correctTextAnswer) {
         this.toast.error('Câu viết cần có đáp án đúng.');
-        return;
-      }
-      if (quizType === 'Listening' && !q.audioUrl) {
-        this.toast.error('Câu nghe cần có URL audio/video.');
         return;
       }
     }
@@ -349,7 +519,10 @@ export class QuizEditorComponent implements OnInit {
 
     for (const q of result.questions) {
       const options = q.options.map(text => ({ optionId: this.newId(), text }));
+      const prev = this.questions.length > 0 ? this.questions.at(this.questions.length - 1) : null;
+      const prevAudio = prev ? this.groupAudioOf(this.questions.length - 1) : '';
       this.questions.push(this.createQuestionGroup({
+        sharedAudio: !!prev && !!q.audioUrl && q.audioUrl === prevAudio,
         content: q.content,
         audioUrl: q.audioUrl,
         passage: q.passage,
@@ -369,6 +542,13 @@ export class QuizEditorComponent implements OnInit {
 
     this.toast.success(`Đã nhập ${result.questions.length} câu hỏi. Kiểm tra lại rồi bấm Lưu.`);
     this.importResult.set(null);
+  }
+
+  /** Link audio của đoạn nghe chứa câu index. */
+  private groupAudioOf(index: number): string {
+    let i = index;
+    while (!this.isGroupHead(i)) i--;
+    return (this.questions.at(i).get('audioUrl')?.value ?? '').trim();
   }
 
   private hasOnlyEmptyQuestions(): boolean {

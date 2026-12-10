@@ -55,10 +55,15 @@
         <!-- Trình phát -->
         <div class="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:p-4">
           @if (audioError()) {
-            <p class="mb-2 text-sm text-red-600">Không phát được audio. Hãy báo giảng viên kiểm tra lại file.</p>
+            <p class="mb-2 text-sm text-red-600">Không phát được {{ ex.mediaType === 'video' ? 'video' : 'audio' }}. Hãy báo giảng viên kiểm tra lại file.</p>
           }
-          <audio #player class="w-full" controls preload="metadata" [src]="ex.audioUrl"
-            (loadedmetadata)="onAudioLoaded()" (error)="audioError.set(true)"></audio>
+          @if (ex.mediaType === 'video') {
+            <video #player class="max-h-[60dvh] w-full rounded-lg bg-black" controls playsinline preload="metadata" [src]="ex.audioUrl"
+              (loadedmetadata)="onAudioLoaded()" (error)="audioError.set(true)"></video>
+          } @else {
+            <audio #player class="w-full" controls preload="metadata" [src]="ex.audioUrl"
+              (loadedmetadata)="onAudioLoaded()" (error)="audioError.set(true)"></audio>
+          }
           <div class="mt-3 flex flex-wrap items-center gap-2">
             <button type="button" class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm hover:bg-slate-100" (click)="rewind(5)">⟲ Lùi 5 giây</button>
             <div class="flex overflow-hidden rounded-lg border border-slate-200 bg-white" role="group" aria-label="Tốc độ phát">

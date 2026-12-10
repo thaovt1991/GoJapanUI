@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -6,6 +6,7 @@ import { QuizService } from '../../services/quiz.service';
 import { AuthService } from '../../services/auth.service';
 import { ToastService } from '../../services/toast.service';
 import { QuizResult, QuizTypeLabels } from '../../models';
+import { isAudioFileUrl, isEmbedVideoUrl, isVideoFileUrl, listeningGroupLabels, toEmbedVideoUrl } from '../../utils/media-url';
 
 @Component({
   selector: 'app-quiz-result',
@@ -27,6 +28,8 @@ export class QuizResultComponent implements OnInit {
   attemptId = '';
   loading = signal(true);
   result = signal<QuizResult | null>(null);
+  /** Nhãn đoạn nghe theo vị trí câu; null = câu dùng chung audio với câu trên */
+  readonly listeningLabels = computed(() => listeningGroupLabels(this.result()?.answers ?? []));
 
   readonly typeLabels = QuizTypeLabels;
 
@@ -58,22 +61,18 @@ export class QuizResultComponent implements OnInit {
   }
 
   isVideoUrl(url: string): boolean {
-    return /youtube\.com|youtu\.be|vimeo\.com/i.test(url);
+    return isEmbedVideoUrl(url);
   }
 
   safeVideoUrl(url: string): SafeResourceUrl {
-    let embedUrl = url;
-    if (url.includes('youtube.com/watch')) {
-      const videoId = new URL(url).searchParams.get('v');
-      embedUrl = `https://www.youtube.com/embed/${videoId}`;
-    } else if (url.includes('youtu.be/')) {
-      const videoId = url.split('youtu.be/')[1]?.split('?')[0];
-      embedUrl = `https://www.youtube.com/embed/${videoId}`;
-    }
-    return this.sanitizer.bypassSecurityTrustResourceUrl(embedUrl);
+    return this.sanitizer.bypassSecurityTrustResourceUrl(toEmbedVideoUrl(url));
   }
 
   isAudioFile(url: string): boolean {
-    return /\.(mp3|wav|ogg|m4a)(\?|$)/i.test(url);
+    return isAudioFileUrl(url);
+  }
+
+  isVideoFile(url: string): boolean {
+    return isVideoFileUrl(url);
   }
 }

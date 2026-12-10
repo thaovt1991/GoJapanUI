@@ -38,19 +38,37 @@
       </div>
 
       <div class="rounded-lg border p-3" [class.border-slate-200]="!err('audio')" [class.border-red-300]="err('audio')">
-        <label for="listening-audio" class="mb-2 block text-sm font-medium text-slate-700">Audio *</label>
+        <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <label for="listening-audio" class="block text-sm font-medium text-slate-700">Audio / video *</label>
+          <div class="flex overflow-hidden rounded-lg border border-slate-200 text-sm" role="radiogroup" aria-label="Loại media">
+            <label class="flex cursor-pointer items-center gap-1.5 px-3 py-1" [class]="form.mediaType === 'audio' ? 'bg-primary-600 text-white' : 'bg-white text-slate-600 hover:bg-slate-50'">
+              <input type="radio" class="sr-only" name="listening-media-type" value="audio" [(ngModel)]="form.mediaType" />
+              🎵 Audio
+            </label>
+            <label class="flex cursor-pointer items-center gap-1.5 border-l border-slate-200 px-3 py-1" [class]="form.mediaType === 'video' ? 'bg-primary-600 text-white' : 'bg-white text-slate-600 hover:bg-slate-50'">
+              <input type="radio" class="sr-only" name="listening-media-type" value="video" [(ngModel)]="form.mediaType" />
+              🎬 Video
+            </label>
+          </div>
+        </div>
         <div class="flex flex-col gap-2 sm:flex-row">
           <input id="listening-audio" class="input-field flex-1" [class.field-error]="err('audio')" [class.!border-red-400]="err('audio')"
-            [(ngModel)]="form.audioUrl" placeholder="Dán link file audio (https://.../bai1.mp3)" />
+            [ngModel]="form.audioUrl" (ngModelChange)="onMediaUrlChange($event)" placeholder="Dán link file (https://.../bai1.mp3 hoặc .mp4)" />
           <label class="btn-secondary cursor-pointer whitespace-nowrap text-center" [class.pointer-events-none]="uploading()" [class.opacity-60]="uploading()">
-            {{ uploading() ? 'Đang tải lên...' : '⬆ Tải file audio' }}
-            <input type="file" class="hidden" [accept]="audioAccept" (change)="onAudioSelected($event)" [disabled]="uploading()" />
+            {{ uploading() ? 'Đang tải lên...' : '⬆ Tải audio / video' }}
+            <input type="file" class="hidden" [accept]="mediaAccept" (change)="onMediaSelected($event)" [disabled]="uploading()" />
           </label>
         </div>
         @if (err('audio'); as e) { <p class="mt-1 text-xs text-red-500">{{ e }}</p> }
-        <p class="mt-1 text-xs text-slate-500">Hỗ trợ mp3, wav, m4a, aac, ogg, flac (tối đa 100 MB). Link YouTube không phát được ở đây.</p>
+        <p class="mt-1 text-xs text-slate-500">
+          Audio: mp3, wav, m4a, aac, ogg, flac · Video: mp4, webm, mov (tối đa 100 MB). Loại media tự nhận theo file, có thể đổi tay ở nút bên trên. Link YouTube không phát được ở đây.
+        </p>
         @if (form.audioUrl.trim()) {
-          <audio class="mt-3 w-full" controls preload="none" [src]="form.audioUrl.trim()"></audio>
+          @if (form.mediaType === 'video') {
+            <video class="mt-3 max-h-64 w-full rounded-lg bg-black" controls playsinline preload="metadata" [src]="form.audioUrl.trim()"></video>
+          } @else {
+            <audio class="mt-3 w-full" controls preload="none" [src]="form.audioUrl.trim()"></audio>
+          }
         }
       </div>
 

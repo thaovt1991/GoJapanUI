@@ -771,6 +771,9 @@ export interface LessonContentImage {
 
 // ── Luyện nghe ──
 
+/** Loại media của bài luyện nghe */
+export type ListeningMediaType = 'audio' | 'video';
+
 export interface ListeningOption {
   optionId: string;
   text: string;
@@ -790,7 +793,9 @@ export interface ListeningExercise {
   courseId: string;
   title: string;
   description: string;
+  /** Link file audio / video (giữ tên audioUrl để tương thích dữ liệu cũ) */
   audioUrl: string;
+  mediaType: ListeningMediaType;
   /** Lời thoại tiếng Nhật */
   transcript: string;
   /** Bản dịch tiếng Việt */
@@ -815,6 +820,7 @@ export interface UpsertListeningRequest {
   title: string;
   description?: string;
   audioUrl: string;
+  mediaType: ListeningMediaType;
   transcript?: string;
   translation?: string;
   order: number;

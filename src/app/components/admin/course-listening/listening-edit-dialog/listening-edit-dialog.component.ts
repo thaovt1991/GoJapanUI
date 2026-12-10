@@ -4,7 +4,8 @@ import { CourseFileService } from '../../../../services/course-file.service';
 import { ToastService } from '../../../../services/toast.service';
 import { ConfirmDialogService } from '../../../../services/confirm-dialog.service';
 import { QUIZ_IMPORT_ACCEPT, QuizImportService } from '../../../../services/quiz-import.service';
-import { ListeningExercise, UpsertListeningRequest } from '../../../../models';
+import { ListeningExercise, ListeningMediaType, UpsertListeningRequest } from '../../../../models';
+import { guessListeningMediaType, LISTENING_MEDIA_ACCEPT, listeningMediaTypeOfFile } from '../../../../utils/listening-media';
 import { QuizImportResult } from '../../../../utils/quiz-import-parser';
 
 interface OptionForm {
@@ -24,6 +25,7 @@ interface ListeningForm {
   title: string;
   description: string;
   audioUrl: string;
+  mediaType: ListeningMediaType;
   transcript: string;
   translation: string;
   order: number;
@@ -47,8 +49,7 @@ interface ImportPreview {
   warnings: string[];
 }
 
-const AUDIO_ACCEPT = '.mp3,.wav,.m4a,.aac,.ogg,.flac,audio/*';
-const MAX_AUDIO_BYTES = 100 * 1024 * 1024;
+const MAX_MEDIA_BYTES = 100 * 1024 * 1024;
 const MAX_OPTIONS = 6;
 const MAX_TITLE = 200;
 
@@ -84,7 +85,7 @@ export class ListeningEditDialogComponent implements OnInit, AfterViewInit, DoCh
   @ViewChild('body') private body?: ElementRef<HTMLElement>;
   @ViewChild('titleInput') private titleInput?: ElementRef<HTMLInputElement>;
 
-  readonly audioAccept = AUDIO_ACCEPT;
+  readonly mediaAccept = LISTENING_MEDIA_ACCEPT;
   readonly maxOptions = MAX_OPTIONS;
   readonly maxTitle = MAX_TITLE;
   readonly uploading = signal(false);
@@ -190,30 +191,44 @@ export class ListeningEditDialogComponent implements OnInit, AfterViewInit, DoCh
     this.cancel.emit();
   }
 
-  // ── Audio ──
+  // ── Audio / video ──
 
-  onAudioSelected(event: Event): void {
+  /** Dán / sửa link: đoán loại theo đuôi file, không đoán được thì giữ lựa chọn hiện tại */
+  onMediaUrlChange(url: string): void {
+    this.form.audioUrl = url;
+    const guessed = guessListeningMediaType(url);
+    if (guessed) this.form.mediaType = guessed;
+  }
+
+  onMediaSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     input.value = '';
     if (!file) return;
 
-    if (file.size > MAX_AUDIO_BYTES) {
-      this.toast.error('File audio tối đa 100 MB.');
+    const mediaType = listeningMediaTypeOfFile(file);
+    if (!mediaType) {
+      this.toast.error('Định dạng không hỗ trợ. Audio: mp3, wav, m4a, aac, ogg, flac. Video: mp4, webm, mov.');
+      return;
+    }
+    if (file.size > MAX_MEDIA_BYTES) {
+      this.toast.error('File audio / video tối đa 100 MB.');
       return;
     }
 
+    const label = mediaType === 'video' ? 'video' : 'audio';
     this.uploading.set(true);
     this.courseFileService.uploadFile(this.courseId, file).subscribe({
       next: (uploaded) => {
         this.uploading.set(false);
         this.form.audioUrl = uploaded.fileUrl;
+        this.form.mediaType = mediaType;
         if (!this.form.title.trim()) this.form.title = file.name.replace(/\.[^.]+$/, '');
-        this.toast.success('Đã tải audio lên. File cũng hiển thị trong Quản lý file khóa học.');
+        this.toast.success(`Đã tải ${label} lên. File cũng hiển thị trong Quản lý file khóa học.`);
       },
       error: (err) => {
         this.uploading.set(false);
-        this.toast.error(err.error?.message ?? 'Tải audio thất bại.');
+        this.toast.error(err.error?.message ?? `Tải ${label} thất bại.`);
       }
     });
   }
@@ -368,8 +383,8 @@ export class ListeningEditDialogComponent implements OnInit, AfterViewInit, DoCh
     else if (title.length > MAX_TITLE) errors['title'] = `Tiêu đề tối đa ${MAX_TITLE} ký tự.`;
 
     const audio = f.audioUrl.trim();
-    if (!audio) errors['audio'] = 'Chưa có audio: tải file lên hoặc dán link.';
-    else if (!/^https?:\/\/\S+$/i.test(audio)) errors['audio'] = 'Link audio phải bắt đầu bằng http:// hoặc https://.';
+    if (!audio) errors['audio'] = 'Chưa có audio / video: tải file lên hoặc dán link.';
+    else if (!/^https?:\/\/\S+$/i.test(audio)) errors['audio'] = 'Link phải bắt đầu bằng http:// hoặc https://.';
 
     f.questions.forEach((q, i) => {
       if (!q.content.trim()) errors[`q${i}.content`] = 'Chưa nhập nội dung câu hỏi.';
@@ -395,6 +410,7 @@ export class ListeningEditDialogComponent implements OnInit, AfterViewInit, DoCh
       title: f.title.trim(),
       description: f.description.trim(),
       audioUrl: f.audioUrl.trim(),
+      mediaType: f.mediaType,
       transcript: f.transcript,
       translation: f.translation,
       order: Number(f.order) || 0,
@@ -460,6 +476,7 @@ function emptyForm(): ListeningForm {
     title: '',
     description: '',
     audioUrl: '',
+    mediaType: 'audio',
     transcript: '',
     translation: '',
     order: 1,
@@ -483,6 +500,7 @@ function fromItem(item: ListeningExercise): ListeningForm {
     title: item.title,
     description: item.description,
     audioUrl: item.audioUrl,
+    mediaType: item.mediaType === 'video' ? 'video' : 'audio',
     transcript: item.transcript,
     translation: item.translation,
     order: item.order,

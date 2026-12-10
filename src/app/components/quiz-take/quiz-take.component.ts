@@ -1,4 +1,4 @@
-import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -6,6 +6,7 @@ import { QuizService } from '../../services/quiz.service';
 import { ToastService } from '../../services/toast.service';
 import { ConfirmDialogService } from '../../services/confirm-dialog.service';
 import { QuizTake, SubmitQuizAnswerItem, QuizTypeLabels } from '../../models';
+import { isAudioFileUrl, isEmbedVideoUrl, isVideoFileUrl, listeningGroupLabels, toEmbedVideoUrl } from '../../utils/media-url';
 
 @Component({
   selector: 'app-quiz-take',
@@ -27,6 +28,8 @@ export class QuizTakeComponent implements OnInit, OnDestroy {
   loading = signal(true);
   submitting = signal(false);
   quizData = signal<QuizTake | null>(null);
+  /** Nhãn đoạn nghe theo vị trí câu; null = câu dùng chung audio với câu trên */
+  readonly listeningLabels = computed(() => listeningGroupLabels(this.quizData()?.questions ?? []));
   remainingSeconds = signal(0);
   answers = signal<Record<string, { selectedOptionId?: string; textAnswer?: string }>>({});
 
@@ -106,23 +109,19 @@ export class QuizTakeComponent implements OnInit, OnDestroy {
   }
 
   isVideoUrl(url: string): boolean {
-    return /youtube\.com|youtu\.be|vimeo\.com/i.test(url);
+    return isEmbedVideoUrl(url);
   }
 
   safeVideoUrl(url: string): SafeResourceUrl {
-    let embedUrl = url;
-    if (url.includes('youtube.com/watch')) {
-      const videoId = new URL(url).searchParams.get('v');
-      embedUrl = `https://www.youtube.com/embed/${videoId}`;
-    } else if (url.includes('youtu.be/')) {
-      const videoId = url.split('youtu.be/')[1]?.split('?')[0];
-      embedUrl = `https://www.youtube.com/embed/${videoId}`;
-    }
-    return this.sanitizer.bypassSecurityTrustResourceUrl(embedUrl);
+    return this.sanitizer.bypassSecurityTrustResourceUrl(toEmbedVideoUrl(url));
   }
 
   isAudioFile(url: string): boolean {
-    return /\.(mp3|wav|ogg|m4a)(\?|$)/i.test(url);
+    return isAudioFileUrl(url);
+  }
+
+  isVideoFile(url: string): boolean {
+    return isVideoFileUrl(url);
   }
 
   typeLabel(type: string): string {

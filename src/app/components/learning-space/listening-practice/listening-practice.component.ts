@@ -7,7 +7,7 @@ import { ListeningResult, loadListeningResults, saveListeningResults } from '../
 
 const SPEEDS = [0.75, 1, 1.25] as const;
 
-/** Tab "Luyện nghe" trong trang học: danh sách bài, trình phát audio, lời thoại, câu hỏi tự luyện. */
+/** Tab "Luyện nghe" trong trang học: danh sách bài, trình phát audio / video, lời thoại, câu hỏi tự luyện. */
 @Component({
   selector: 'app-listening-practice',
   standalone: true,
@@ -20,7 +20,8 @@ export class ListeningPracticeComponent {
 
   readonly courseId = input.required<string>();
 
-  private readonly player = viewChild<ElementRef<HTMLAudioElement>>('player');
+  /** Thẻ <audio> hoặc <video> tùy loại bài — chỉ một thẻ được vẽ tại một thời điểm */
+  private readonly player = viewChild<ElementRef<HTMLMediaElement>>('player');
 
   readonly speeds = SPEEDS;
   readonly loading = signal(true);
@@ -71,7 +72,7 @@ export class ListeningPracticeComponent {
     });
   });
 
-  /** Áp tốc độ / lặp lại vào thẻ audio (kể cả khi thẻ được tạo lại do đổi bài) */
+  /** Áp tốc độ / lặp lại vào thẻ phát (kể cả khi thẻ được tạo lại do đổi bài / đổi loại audio ↔ video) */
   private readonly playerSettingsEffect = effect(() => {
     const el = this.player()?.nativeElement;
     if (!el) return;

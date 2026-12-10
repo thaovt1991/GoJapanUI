@@ -107,8 +107,8 @@ Câu 3: Viết hiragana của "nước"
               <li>Đáp án đúng: dòng <b>Đáp án: B</b>, hoặc thêm dấu <b>*</b> trước / sau lựa chọn đúng, hoặc bảng <b>Đáp án</b> ở cuối file (VD: <i>1-B 2-A 3-C</i>).</li>
               <li>Với file <b>Word (.docx)</b>: chỉ cần <span class="text-red-600">tô màu đỏ</span>, <u>gạch chân</u> hoặc <b>in đậm</b> lựa chọn đúng (hoặc chữ cái A/B/C/D của nó). Ưu tiên: đỏ → gạch chân → in đậm; kiểu nào áp cho mọi lựa chọn (trang trí) sẽ được bỏ qua.</li>
               <li>Câu không có lựa chọn nhưng có <b>Đáp án: &lt;chữ&gt;</b> → câu viết (loại bài Đọc viết).</li>
-              <li><b>Đoạn văn: ...</b> áp dụng cho các câu phía sau (kết thúc bằng dòng <b>---</b>). <b>Audio: https://...</b> gắn link nghe cho câu.</li>
-              <li><b>Excel</b>: các cột <b>Câu hỏi | A | B | C | D | Đáp án | Điểm | Đoạn văn | Audio</b> — tải file mẫu ở trên.</li>
+              <li><b>Đoạn văn: ...</b> áp dụng cho các câu phía sau (kết thúc bằng dòng <b>---</b>). <b>Audio: https://...</b> gắn link nghe cho các câu phía sau (tới dòng <b>Audio:</b> mới hoặc <b>---</b>) — các câu này thành một đoạn nghe dùng chung.</li>
+              <li><b>Excel</b>: các cột <b>Câu hỏi | A | B | C | D | Đáp án | Điểm | Đoạn văn | Audio</b> — tải file mẫu ở trên. Các câu liền nhau cùng link Audio sẽ thành một đoạn nghe.</li>
               <li>Word cần lưu dạng <b>.docx</b>; nếu dùng danh sách đánh số tự động, hãy gõ chữ <b>A. B. C. D.</b> thủ công. PDF phải có chữ (không phải bản scan).</li>
             </ul>
           </div>
@@ -116,12 +116,50 @@ Câu 3: Viết hiragana của "nước"
 
         <div formArrayName="questions" class="space-y-5">
           @for (q of questions.controls; track q; let i = $index) {
-            <div [formGroupName]="i" [id]="'question-' + i" class="scroll-mt-24 rounded-lg border border-slate-200 bg-slate-50 p-4">
-              <div class="mb-3 flex items-center justify-between">
-                <span class="text-sm font-semibold text-slate-700">Câu {{ i + 1 }}</span>
-                @if (questions.length > 1) {
-                  <button type="button" class="text-sm text-red-500 hover:underline" (click)="removeQuestion(i)">Xóa</button>
+            <div [formGroupName]="i">
+            @if (isListening && isGroupHead(i)) {
+              <div class="mb-3 rounded-lg border border-primary-200 bg-primary-50/60 p-4" [class.mt-3]="i > 0">
+                <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-sm font-semibold text-primary-800">🎧 Đoạn nghe {{ groupNumber(i) }} <span class="font-normal text-primary-700/80">· {{ groupRangeLabel(i) }}</span></span>
+                  @if (i > 0) {
+                    <button type="button" class="text-xs text-slate-500 hover:text-primary-700 hover:underline" (click)="mergeIntoPrevGroup(i)">Gộp vào đoạn nghe trên</button>
+                  }
+                </div>
+                <div class="flex flex-col gap-2 sm:flex-row">
+                  <input formControlName="audioUrl" class="input-field flex-1" placeholder="Dán link (YouTube, .mp3, .mp4...) hoặc tải file từ máy" />
+                  <label class="btn-secondary cursor-pointer whitespace-nowrap text-center"
+                    [class.pointer-events-none]="isUploading(i)" [class.opacity-60]="isUploading(i)">
+                    {{ isUploading(i) ? 'Đang tải lên...' : '⬆ Tải audio / video' }}
+                    <input type="file" class="hidden" [accept]="mediaAccept" (change)="onMediaSelected($event, i)" [disabled]="isUploading(i)" />
+                  </label>
+                </div>
+                <p class="mt-1 text-xs text-slate-500">Dùng chung cho mọi câu trong đoạn. Audio: mp3, wav, m4a, aac, ogg, flac · Video: mp4, webm, mov · Tối đa 100 MB.</p>
+                @switch (mediaKind(q.get('audioUrl')?.value)) {
+                  @case ('embed') {
+                    <div class="mt-2 aspect-video max-w-xl overflow-hidden rounded-lg bg-black">
+                      <iframe [src]="embedUrl(q.get('audioUrl')?.value)" class="h-full w-full" allowfullscreen></iframe>
+                    </div>
+                  }
+                  @case ('video') {
+                    <video class="mt-2 max-h-72 w-full max-w-xl rounded-lg bg-black" controls playsinline preload="metadata" [src]="q.get('audioUrl')?.value.trim()"></video>
+                  }
+                  @case ('audio') {
+                    <audio class="mt-2 w-full" controls preload="none" [src]="q.get('audioUrl')?.value.trim()"></audio>
+                  }
                 }
+              </div>
+            }
+            <div [id]="'question-' + i" class="scroll-mt-24 rounded-lg border border-slate-200 bg-slate-50 p-4" [class.listening-indent]="isListening">
+              <div class="mb-3 flex items-center justify-between gap-2">
+                <span class="text-sm font-semibold text-slate-700">Câu {{ i + 1 }}</span>
+                <div class="flex items-center gap-3">
+                  @if (isListening && !isGroupHead(i)) {
+                    <button type="button" class="text-xs text-slate-500 hover:text-primary-700 hover:underline" (click)="splitGroup(i)">Tách đoạn nghe mới từ câu này</button>
+                  }
+                  @if (questions.length > 1) {
+                    <button type="button" class="text-sm text-red-500 hover:underline" (click)="removeQuestion(i)">Xóa</button>
+                  }
+                </div>
               </div>
 
               <div class="grid gap-3 sm:grid-cols-2">
@@ -129,13 +167,6 @@ Câu 3: Viết hiragana của "nước"
                   <label class="mb-1 block text-xs font-medium text-slate-600">Nội dung câu hỏi</label>
                   <textarea formControlName="content" rows="2" class="input-field"></textarea>
                 </div>
-
-                @if (form.controls.quizType.value === 'Listening') {
-                  <div class="sm:col-span-2">
-                    <label class="mb-1 block text-xs font-medium text-slate-600">URL audio / video nghe</label>
-                    <input formControlName="audioUrl" class="input-field" placeholder="https://... (YouTube hoặc file audio)" />
-                  </div>
-                }
 
                 @if (form.controls.quizType.value === 'ReadingWriting') {
                   <div class="sm:col-span-2">
@@ -185,15 +216,19 @@ Câu 3: Viết hiragana của "nước"
                 }
               </div>
             </div>
+            @if (isListening && isGroupEnd(i)) {
+              <button type="button" class="listening-indent mt-3 block rounded-lg border border-dashed border-primary-300 py-2 text-sm text-primary-700 transition hover:bg-primary-50" (click)="addQuestionToGroup(i)">+ Thêm câu cho đoạn nghe {{ groupNumber(i) }}</button>
+            }
+            </div>
           }
         </div>
 
-        <button type="button" class="mt-5 w-full rounded-lg border-2 border-dashed border-slate-300 py-3 text-sm font-medium text-slate-600 transition hover:border-primary-400 hover:bg-primary-50 hover:text-primary-700" (click)="addQuestion(true)">+ Thêm câu</button>
+        <button type="button" class="mt-5 w-full rounded-lg border-2 border-dashed border-slate-300 py-3 text-sm font-medium text-slate-600 transition hover:border-primary-400 hover:bg-primary-50 hover:text-primary-700" (click)="addQuestion(true)">{{ isListening ? '+ Thêm đoạn nghe mới' : '+ Thêm câu' }}</button>
       </div>
 
       <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <a [routerLink]="['/admin/course-quizzes', courseId]" class="btn-secondary w-full text-center sm:w-auto">Hủy</a>
-        <button type="submit" class="btn-primary w-full sm:w-auto" [disabled]="saving()">
+        <button type="submit" class="btn-primary w-full sm:w-auto" [disabled]="saving() || anyUploading()">
           {{ saving() ? 'Đang lưu...' : (isNew ? 'Tạo bài kiểm tra' : 'Lưu thay đổi') }}
         </button>
       </div>

@@ -111,7 +111,7 @@ export class CourseListeningComponent implements OnInit {
   async deleteItem(item: ListeningExercise): Promise<void> {
     const ok = await this.confirmDialog.confirm({
       title: 'Xóa bài luyện nghe',
-      message: `Xóa bài luyện nghe "${item.title}" cùng lời thoại và câu hỏi? Không thể khôi phục. File audio đã tải lên vẫn còn trong Quản lý file khóa học.`
+      message: `Xóa bài luyện nghe "${item.title}" cùng lời thoại và câu hỏi? Không thể khôi phục. File audio / video đã tải lên vẫn còn trong Quản lý file khóa học.`
     });
     if (!ok) return;
 

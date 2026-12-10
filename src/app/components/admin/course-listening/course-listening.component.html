@@ -33,6 +33,7 @@
             <div class="flex flex-wrap items-center gap-2">
               <span class="text-sm text-slate-400">#{{ item.order }}</span>
               <h2 class="text-base font-semibold text-slate-900">{{ item.title }}</h2>
+              <span class="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">{{ item.mediaType === 'video' ? '🎬 Video' : '🎵 Audio' }}</span>
               @if (item.isPublished) {
                 <span class="rounded bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">Đã công bố</span>
               } @else {

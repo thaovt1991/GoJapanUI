@@ -1,1 +1,14 @@
 /* quiz-editor uses shared utility classes */
+
+/* Câu hỏi thuộc một đoạn nghe: thụt vào dưới khung audio / video dùng chung */
+.listening-indent {
+  margin-left: 0.75rem;
+  width: calc(100% - 0.75rem);
+}
+
+@media (min-width: 640px) {
+  .listening-indent {
+    margin-left: 1.5rem;
+    width: calc(100% - 1.5rem);
+  }
+}
