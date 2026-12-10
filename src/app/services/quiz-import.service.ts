@@ -35,7 +35,6 @@ export class QuizImportService {
 
   /** Tải file Excel mẫu. */
   async downloadExcelTemplate(): Promise<void> {
-    const XLSX = await import('xlsx');
     const rows = [
       ['Câu hỏi', 'A', 'B', 'C', 'D', 'Đáp án', 'Điểm', 'Đoạn văn', 'Audio'],
       ['「ありがとう」の意味は？', 'Xin chào', 'Cảm ơn', 'Xin lỗi', 'Tạm biệt', 'B', 1, '', ''],
@@ -43,11 +42,26 @@ export class QuizImportService {
       ['Viết hiragana của từ "nước"', '', '', '', '', 'みず', 2, '', ''],
       ['Nghe và chọn đáp án đúng', 'いぬ', 'ねこ', 'とり', 'さかな', 'C', 1, '', 'https://example.com/audio1.mp3']
     ];
+    await this.writeTemplate(rows, [40, 16, 16, 16, 16, 10, 8, 30, 30], 'mau-cau-hoi-kiem-tra.xlsx');
+  }
+
+  /** Tải file Excel mẫu câu hỏi cho bài luyện nghe (trắc nghiệm + giải thích). */
+  async downloadListeningTemplate(): Promise<void> {
+    const rows = [
+      ['Câu hỏi', 'A', 'B', 'C', 'D', 'Đáp án', 'Giải thích'],
+      ['男の人はどこへ行きますか。', '駅', '病院', '学校', 'デパート', 'A', '男の人は「駅へ行きます」と言っています。'],
+      ['Hai người hẹn gặp lúc mấy giờ?', '3 giờ', '3 giờ rưỡi', '4 giờ', '', 'B', 'Người nữ nói 「3時半に会いましょう」.']
+    ];
+    await this.writeTemplate(rows, [40, 16, 16, 16, 16, 10, 40], 'mau-cau-hoi-luyen-nghe.xlsx');
+  }
+
+  private async writeTemplate(rows: (string | number)[][], widths: number[], fileName: string): Promise<void> {
+    const XLSX = await import('xlsx');
     const ws = XLSX.utils.aoa_to_sheet(rows);
-    ws['!cols'] = [{ wch: 40 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 10 }, { wch: 8 }, { wch: 30 }, { wch: 30 }];
+    ws['!cols'] = widths.map(wch => ({ wch }));
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'CauHoi');
-    XLSX.writeFile(wb, 'mau-cau-hoi-kiem-tra.xlsx');
+    XLSX.writeFile(wb, fileName);
   }
 
   private async parseSpreadsheet(file: File): Promise<QuizImportResult> {

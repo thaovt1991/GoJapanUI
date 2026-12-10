@@ -1,0 +1,253 @@
+<!-- Popup form lớn: header + footer cố định, chỉ thân cuộn (skill large-form-dialog). Mobile toàn màn hình. -->
+<div
+  class="fixed inset-0 z-[100] flex bg-slate-900/50 sm:items-center sm:justify-center sm:p-6"
+  (pointerdown)="onBackdropPointerDown($event)"
+  (click)="onBackdropClick($event)">
+  <div
+    class="flex h-[100dvh] w-full flex-col overflow-hidden bg-white shadow-xl sm:h-auto sm:max-h-[calc(100dvh-4rem)] sm:max-w-4xl sm:rounded-xl"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="listening-dialog-title">
+    <header class="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 sm:px-6">
+      <h2 id="listening-dialog-title" class="min-w-0 truncate text-base font-semibold text-slate-900" [title]="heading">{{ heading }}</h2>
+      <button
+        type="button"
+        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+        title="Đóng (Esc)"
+        aria-label="Đóng"
+        (click)="requestClose()">✕</button>
+    </header>
+
+    <div #body class="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6">
+      <div class="grid gap-4 sm:grid-cols-[1fr_120px]">
+        <div>
+          <label for="listening-title" class="mb-1 block text-sm font-medium text-slate-700">Tiêu đề *</label>
+          <input #titleInput id="listening-title" class="input-field" [class.field-error]="err('title')" [class.!border-red-400]="err('title')"
+            [(ngModel)]="form.title" [maxlength]="maxTitle" placeholder="VD: Hội thoại tại nhà ga" />
+          @if (err('title'); as e) { <p class="mt-1 text-xs text-red-500">{{ e }}</p> }
+        </div>
+        <div>
+          <label for="listening-order" class="mb-1 block text-sm font-medium text-slate-700">Thứ tự</label>
+          <input id="listening-order" class="input-field" type="number" [(ngModel)]="form.order" />
+        </div>
+      </div>
+
+      <div>
+        <label for="listening-desc" class="mb-1 block text-sm font-medium text-slate-700">Mô tả / yêu cầu</label>
+        <textarea id="listening-desc" class="input-field" rows="2" [(ngModel)]="form.description" placeholder="VD: Nghe và cho biết người đàn ông sẽ đi đâu."></textarea>
+      </div>
+
+      <div class="rounded-lg border p-3" [class.border-slate-200]="!err('audio')" [class.border-red-300]="err('audio')">
+        <label for="listening-audio" class="mb-2 block text-sm font-medium text-slate-700">Audio *</label>
+        <div class="flex flex-col gap-2 sm:flex-row">
+          <input id="listening-audio" class="input-field flex-1" [class.field-error]="err('audio')" [class.!border-red-400]="err('audio')"
+            [(ngModel)]="form.audioUrl" placeholder="Dán link file audio (https://.../bai1.mp3)" />
+          <label class="btn-secondary cursor-pointer whitespace-nowrap text-center" [class.pointer-events-none]="uploading()" [class.opacity-60]="uploading()">
+            {{ uploading() ? 'Đang tải lên...' : '⬆ Tải file audio' }}
+            <input type="file" class="hidden" [accept]="audioAccept" (change)="onAudioSelected($event)" [disabled]="uploading()" />
+          </label>
+        </div>
+        @if (err('audio'); as e) { <p class="mt-1 text-xs text-red-500">{{ e }}</p> }
+        <p class="mt-1 text-xs text-slate-500">Hỗ trợ mp3, wav, m4a, aac, ogg, flac (tối đa 100 MB). Link YouTube không phát được ở đây.</p>
+        @if (form.audioUrl.trim()) {
+          <audio class="mt-3 w-full" controls preload="none" [src]="form.audioUrl.trim()"></audio>
+        }
+      </div>
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label for="listening-transcript" class="mb-1 block text-sm font-medium text-slate-700">Lời thoại (tiếng Nhật)</label>
+          <textarea id="listening-transcript" class="input-field font-jp" rows="6" [(ngModel)]="form.transcript" placeholder="A：すみません、駅はどこですか。"></textarea>
+        </div>
+        <div>
+          <label for="listening-translation" class="mb-1 block text-sm font-medium text-slate-700">Bản dịch tiếng Việt</label>
+          <textarea id="listening-translation" class="input-field" rows="6" [(ngModel)]="form.translation" placeholder="A: Xin lỗi, nhà ga ở đâu ạ?"></textarea>
+        </div>
+      </div>
+
+      <div class="rounded-lg border border-slate-200 p-3">
+        <div class="mb-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <span class="text-sm font-medium text-slate-700">Câu hỏi tự luyện ({{ form.questions.length }})</span>
+          <div class="flex items-center gap-4">
+            <input #importInput type="file" class="hidden" [accept]="importAccept" (change)="onImportFileSelected($event)" />
+            <button type="button" class="inline-flex items-center gap-1.5 text-sm font-medium text-primary-600 hover:underline disabled:opacity-60" [disabled]="importing()"
+              title="Tự tạo câu hỏi từ file Word (.docx), Excel (.xlsx, .xls, .csv), PDF hoặc .txt" (click)="importInput.click()">
+              @if (importing()) { <span class="spinner"></span> Đang đọc file... } @else { 📄 Nhập từ file }
+            </button>
+            <button type="button" class="text-sm font-medium text-primary-600 hover:underline" (click)="addQuestion()">+ Thêm câu</button>
+          </div>
+        </div>
+        <p class="mb-3 text-xs text-slate-500">
+          @if (form.questions.length === 0) { Không bắt buộc. Học viên chọn đáp án và biết đúng / sai ngay. }
+          Có thể nhập nhanh từ file Word, Excel, PDF hoặc TXT.
+          <button type="button" class="text-primary-600 hover:underline" (click)="showImportGuide.set(!showImportGuide())">
+            {{ showImportGuide() ? 'Ẩn hướng dẫn' : 'Xem định dạng file' }}
+          </button>
+          ·
+          <button type="button" class="text-primary-600 hover:underline" (click)="downloadImportTemplate()">Tải file Excel mẫu</button>
+        </p>
+
+        @if (showImportGuide()) {
+          <div class="mb-4 grid gap-4 rounded-lg border border-primary-100 bg-primary-50/50 p-3 text-sm text-slate-700 md:grid-cols-2">
+            <div>
+              <p class="mb-2 font-semibold text-slate-800">Word / PDF / TXT</p>
+              <pre class="overflow-x-auto whitespace-pre rounded-md border border-slate-200 bg-white p-3 font-jp text-xs leading-relaxed text-slate-700">Câu 1: 男の人はどこへ行きますか。
+A. 駅
+B. 病院
+C. 学校
+Đáp án: A
+Giải thích: 男の人は「駅へ行きます」と言っています。
+
+Câu 2: 二人は何時に会いますか。
+A. 3時   *B. 3時半   C. 4時</pre>
+            </div>
+            <ul class="list-disc space-y-1.5 pl-5 text-xs leading-relaxed">
+              <li>Câu hỏi bắt đầu bằng <b>Câu 1:</b>, <b>Question 1.</b>, <b>問題1</b> hoặc <b>1.</b></li>
+              <li>Lựa chọn: <b>A. B. C. D.</b> (mỗi dòng một lựa chọn hoặc cùng một dòng), hoặc <b>① ② ③ ④</b>. Tối đa 4 lựa chọn; cần thêm thì nhập tay sau khi nhập file.</li>
+              <li>Đáp án đúng: dòng <b>Đáp án: B</b>, hoặc dấu <b>*</b> trước / sau lựa chọn đúng, hoặc bảng <b>Đáp án</b> ở cuối file (VD: <i>1-B 2-A 3-C</i>). File <b>Word</b>: có thể <span class="text-red-600">tô đỏ</span>, <u>gạch chân</u> hoặc <b>in đậm</b> lựa chọn đúng.</li>
+              <li><b>Giải thích: ...</b> (không bắt buộc) đặt sau phần lựa chọn; có thể viết nhiều dòng tới câu kế tiếp.</li>
+              <li><b>Excel</b>: các cột <b>Câu hỏi | A | B | C | D | Đáp án | Giải thích</b> — xem file mẫu.</li>
+              <li>Câu không có lựa chọn (câu viết), điểm, đoạn văn, audio riêng từng câu sẽ được bỏ qua.</li>
+            </ul>
+          </div>
+        }
+        <div class="space-y-4">
+          @for (q of form.questions; track $index; let qi = $index) {
+            <div class="rounded-lg bg-slate-50 p-3">
+              <div class="mb-2 flex items-start gap-2">
+                <span class="mt-2 text-sm font-semibold text-slate-600">{{ qi + 1 }}.</span>
+                <div class="min-w-0 flex-1">
+                  <input class="input-field" [attr.data-question-content]="qi"
+                    [class.field-error]="err('q' + qi + '.content')" [class.!border-red-400]="err('q' + qi + '.content')"
+                    [(ngModel)]="q.content" placeholder="Nội dung câu hỏi" [attr.aria-label]="'Nội dung câu ' + (qi + 1)" />
+                  @if (err('q' + qi + '.content'); as e) { <p class="mt-1 text-xs text-red-500">{{ e }}</p> }
+                </div>
+                <button type="button" class="rounded-lg px-2 py-1.5 text-lg text-slate-400 hover:bg-red-50 hover:text-red-600" (click)="removeQuestion(qi)" [attr.aria-label]="'Xóa câu ' + (qi + 1)">&times;</button>
+              </div>
+              <div class="space-y-2 pl-5"
+                [class.field-error]="err('q' + qi + '.options') || err('q' + qi + '.correct')">
+                @for (o of q.options; track $index; let oi = $index) {
+                  <div class="flex items-center gap-2">
+                    <input type="radio" class="h-4 w-4" [name]="'listening-q' + qi + '-correct'" [value]="oi" [(ngModel)]="q.correctIndex" [attr.aria-label]="'Đáp án đúng ' + optionLabel(oi)" />
+                    <span class="w-4 text-sm font-medium text-slate-500">{{ optionLabel(oi) }}</span>
+                    <input class="input-field flex-1"
+                      [class.!border-red-400]="(err('q' + qi + '.options') && !o.text.trim()) || (err('q' + qi + '.correct') && oi === q.correctIndex)"
+                      [(ngModel)]="o.text" [placeholder]="'Đáp án ' + optionLabel(oi)" [attr.aria-label]="'Câu ' + (qi + 1) + ' đáp án ' + optionLabel(oi)" />
+                    <button type="button" class="rounded-lg px-2 text-slate-400 hover:bg-red-50 hover:text-red-600" (click)="removeOption(q, oi)" [attr.aria-label]="'Xóa đáp án ' + optionLabel(oi)">&times;</button>
+                  </div>
+                }
+                @if (err('q' + qi + '.options') || err('q' + qi + '.correct'); as e) { <p class="text-xs text-red-500">{{ e }}</p> }
+                <div class="flex items-center justify-between">
+                  <span class="text-xs text-slate-500">Chọn nút tròn ở đáp án đúng.</span>
+                  @if (q.options.length < maxOptions) {
+                    <button type="button" class="text-xs font-medium text-primary-600 hover:underline" (click)="addOption(q)">+ Thêm đáp án</button>
+                  }
+                </div>
+                <input class="input-field" [(ngModel)]="q.explanation" placeholder="Giải thích (hiện sau khi học viên chọn) — không bắt buộc" [attr.aria-label]="'Giải thích câu ' + (qi + 1)" />
+              </div>
+            </div>
+          }
+        </div>
+        @if (form.questions.length > 0) {
+          <button type="button" class="mt-3 text-sm font-medium text-primary-600 hover:underline" (click)="addQuestion()">+ Thêm câu</button>
+        }
+      </div>
+
+      <label class="flex items-center gap-2 text-sm text-slate-700">
+        <input type="checkbox" class="h-4 w-4 rounded border-slate-300" [(ngModel)]="form.isPublished" />
+        Công bố cho học viên
+      </label>
+    </div>
+
+    <footer class="flex shrink-0 flex-col-reverse gap-2 border-t border-slate-200 bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_12px_-8px_rgba(15,23,42,0.18)] sm:flex-row sm:items-center sm:justify-end sm:px-6">
+      @if (errorCount > 0) {
+        <p class="text-xs text-red-500 sm:mr-auto">Còn {{ errorCount }} lỗi cần sửa (đánh dấu đỏ).</p>
+      }
+      <button type="button" class="btn-secondary w-full sm:w-auto" [disabled]="busy" (click)="requestClose()">Hủy</button>
+      <button type="button" class="btn-primary w-full sm:w-auto" [disabled]="busy" (click)="submit()">
+        {{ saving ? 'Đang lưu...' : (item ? 'Lưu thay đổi' : 'Tạo bài luyện nghe') }}
+      </button>
+    </footer>
+  </div>
+</div>
+
+<!-- Popup xem trước câu hỏi đọc từ file (nằm trên popup chính) -->
+@if (importPreview(); as preview) {
+  <div
+    class="fixed inset-0 z-[110] flex bg-slate-900/50 sm:items-center sm:justify-center sm:p-6"
+    (pointerdown)="onPreviewPointerDown($event)"
+    (click)="onPreviewBackdropClick($event)">
+    <div
+      class="flex h-[100dvh] w-full flex-col overflow-hidden bg-white shadow-xl sm:h-auto sm:max-h-[calc(100dvh-4rem)] sm:max-w-3xl sm:rounded-xl"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="listening-import-title">
+      <header class="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 sm:px-6">
+        <div class="min-w-0">
+          <h2 id="listening-import-title" class="text-base font-semibold text-slate-900">Xem trước câu hỏi từ file</h2>
+          <p class="truncate text-xs text-slate-500" [title]="preview.fileName">{{ preview.fileName }} · {{ preview.items.length }} câu hỏi</p>
+        </div>
+        <button
+          type="button"
+          class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+          title="Đóng (Esc)"
+          aria-label="Đóng"
+          (click)="cancelImport()">✕</button>
+      </header>
+
+      <div class="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6">
+        @if (preview.warnings.length > 0 || importWarningCount(preview) > 0) {
+          <div class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            @for (w of preview.warnings; track $index) {
+              <p>⚠ {{ w }}</p>
+            }
+            @if (importWarningCount(preview) > 0) {
+              <p>⚠ {{ importWarningCount(preview) }} câu cần kiểm tra lại (đánh dấu vàng bên dưới). Bạn vẫn có thể nhập rồi sửa trong form.</p>
+            }
+          </div>
+        }
+
+        <ol class="space-y-3">
+          @for (x of preview.items; track $index; let i = $index) {
+            <li class="rounded-lg border p-3 text-sm"
+              [class.border-amber-300]="x.warnings.length > 0" [class.bg-amber-50]="x.warnings.length > 0"
+              [class.border-slate-200]="x.warnings.length === 0">
+              <p class="mb-1 whitespace-pre-line font-medium text-slate-900"><span class="text-slate-500">Câu {{ i + 1 }}.</span> <span class="font-jp">{{ x.content }}</span></p>
+              <ul class="grid gap-1 sm:grid-cols-2">
+                @for (o of x.options; track $index; let oi = $index) {
+                  <li class="font-jp" [class.font-semibold]="oi === x.correctIndex" [class.text-emerald-700]="oi === x.correctIndex">
+                    {{ optionLabel(oi) }}. {{ o }} @if (oi === x.correctIndex) { ✓ }
+                  </li>
+                }
+              </ul>
+              @if (x.explanation) {
+                <p class="mt-1 whitespace-pre-line text-xs text-slate-600"><b>Giải thích:</b> {{ x.explanation }}</p>
+              }
+              @for (w of x.warnings; track $index) {
+                <p class="mt-1 text-xs text-amber-700">⚠ {{ w }}</p>
+              }
+            </li>
+          }
+        </ol>
+
+        <div class="flex flex-col gap-2 rounded-lg border border-slate-200 p-3 text-sm sm:flex-row sm:gap-6">
+          <label class="flex cursor-pointer items-center gap-2">
+            <input type="radio" name="listeningImportMode" class="h-4 w-4"
+              [checked]="importMode() === 'replace'" (change)="importMode.set('replace')" />
+            Thay thế toàn bộ câu hỏi hiện có
+          </label>
+          <label class="flex cursor-pointer items-center gap-2">
+            <input type="radio" name="listeningImportMode" class="h-4 w-4"
+              [checked]="importMode() === 'append'" (change)="importMode.set('append')" />
+            Thêm vào sau {{ form.questions.length }} câu hiện có
+          </label>
+        </div>
+      </div>
+
+      <footer class="flex shrink-0 flex-col-reverse gap-2 border-t border-slate-200 bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_12px_-8px_rgba(15,23,42,0.18)] sm:flex-row sm:items-center sm:justify-end sm:px-6">
+        <button type="button" class="btn-secondary w-full sm:w-auto" (click)="cancelImport()">Hủy</button>
+        <button type="button" class="btn-primary w-full sm:w-auto" (click)="applyImport()">Nhập {{ preview.items.length }} câu hỏi</button>
+      </footer>
+    </div>
+  </div>
+}

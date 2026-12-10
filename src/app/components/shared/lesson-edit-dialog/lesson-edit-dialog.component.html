@@ -1,0 +1,39 @@
+<!-- Popup form lớn: header + footer cố định, chỉ thân cuộn (skill large-form-dialog). Mobile toàn màn hình. -->
+<div
+  class="fixed inset-0 z-[100] flex bg-slate-900/50 sm:items-center sm:justify-center sm:p-6"
+  (pointerdown)="onBackdropPointerDown($event)"
+  (click)="onBackdropClick($event)">
+  <div
+    class="flex h-[100dvh] w-full flex-col overflow-hidden bg-white shadow-xl sm:h-auto sm:max-h-[calc(100dvh-4rem)] sm:max-w-3xl sm:rounded-xl"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="lesson-edit-dialog-title">
+    <header class="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 sm:px-6">
+      <h2 id="lesson-edit-dialog-title" class="min-w-0 truncate text-base font-semibold text-slate-900" [title]="heading">{{ heading }}</h2>
+      <button
+        type="button"
+        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+        title="Đóng (Esc)"
+        aria-label="Đóng"
+        (click)="requestClose()">✕</button>
+    </header>
+
+    <div #body class="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6">
+      <app-lesson-fields [group]="group" [idPrefix]="idPrefix" [disabled]="disabled" [parentOptions]="parentOptions" (parentChange)="parentChange.emit($event)" />
+      <ng-content />
+    </div>
+
+    <footer class="flex shrink-0 flex-col-reverse gap-2 border-t border-slate-200 bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_12px_-8px_rgba(15,23,42,0.18)] sm:flex-row sm:items-center sm:justify-end sm:px-6">
+      @if (group.invalid && group.touched) {
+        <p class="text-xs text-red-500 sm:mr-auto">Vui lòng điền đủ các thông tin bắt buộc.</p>
+      }
+      <button type="button" class="btn-secondary w-full sm:w-auto" (click)="requestClose()">Hủy</button>
+      @if (mode === 'create') {
+        <button type="button" class="btn-secondary w-full sm:w-auto" [disabled]="disabled" title="Thêm bài này rồi nhập tiếp bài kế tiếp trong cùng mục" (click)="submit(true)">Lưu &amp; thêm tiếp</button>
+        <button type="button" class="btn-primary w-full sm:w-auto" [disabled]="disabled" (click)="submit()">Thêm bài học</button>
+      } @else {
+        <button type="button" class="btn-primary w-full sm:w-auto" [disabled]="disabled" (click)="submit()">Lưu thay đổi bài học</button>
+      }
+    </footer>
+  </div>
+</div>

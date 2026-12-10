@@ -1,0 +1,100 @@
+<div [formGroup]="group" class="grid gap-3 sm:grid-cols-4">
+  @if (parentOptions && group.get('parentKey')) {
+    <div class="sm:col-span-4">
+      <label [for]="idPrefix + '-parent'" class="mb-1 block text-xs font-medium text-slate-600">Thuộc mục</label>
+      <select
+        [id]="idPrefix + '-parent'"
+        formControlName="parentKey"
+        class="input-field"
+        (change)="parentChange.emit(group.get('parentKey')?.value ?? '')">
+        @for (o of parentOptions; track o.key) {
+          <option [value]="o.key">{{ o.label }}</option>
+        }
+      </select>
+      <p class="mt-1 text-xs text-slate-400">Bài học lồng tối đa {{ maxDepth }} cấp. "Thứ tự" tính trong cùng một mục cha.</p>
+    </div>
+  }
+  <div class="sm:col-span-3">
+    <label [for]="idPrefix + '-title'" class="mb-1 block text-xs font-medium text-slate-600">Tiêu đề <span class="text-red-500">*</span></label>
+    <!-- Ô tiêu đề hiện luôn kiểu chữ / màu đang chọn (xem trước trực tiếp) -->
+    <input
+      [id]="idPrefix + '-title'"
+      formControlName="title"
+      class="input-field"
+      placeholder="VD: Bài 1 - Chào hỏi"
+      [appLessonTitleStyle]="titleStyle"
+      (keydown.enter)="$event.preventDefault()" />
+    @if (group.get('titleStyle')) {
+      <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div class="inline-flex rounded-lg border border-slate-200 bg-white p-0.5" role="group" aria-label="Kiểu chữ tiêu đề">
+          @for (f of formats; track f.key) {
+            <button
+              type="button"
+              class="flex h-7 w-7 items-center justify-center rounded-md text-sm text-slate-600 transition hover:bg-slate-100 disabled:opacity-50"
+              [class]="f.cls + (titleStyle?.[f.key] ? ' !bg-primary-100 !text-primary-700' : '')"
+              [attr.aria-pressed]="!!titleStyle?.[f.key]"
+              [attr.aria-label]="f.label"
+              [title]="f.label"
+              [disabled]="disabled"
+              (click)="toggleFormat(f.key)">{{ f.text }}</button>
+          }
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="Màu tiêu đề">
+          <button
+            type="button"
+            role="radio"
+            class="flex h-6 w-6 items-center justify-center rounded-full border border-slate-300 bg-white text-[11px] font-semibold text-slate-700 transition hover:scale-110 disabled:opacity-50"
+            [class.ring-2]="!titleColor"
+            [class.ring-slate-400]="!titleColor"
+            [class.ring-offset-1]="!titleColor"
+            [attr.aria-checked]="!titleColor"
+            title="Màu mặc định"
+            aria-label="Màu mặc định"
+            [disabled]="disabled"
+            (click)="setColor(null)">A</button>
+          @for (c of colors; track c.value) {
+            <button
+              type="button"
+              role="radio"
+              class="h-6 w-6 rounded-full transition hover:scale-110 disabled:opacity-50"
+              [style.background-color]="c.value"
+              [class.ring-2]="titleColor === c.value"
+              [class.ring-offset-1]="titleColor === c.value"
+              [style.--tw-ring-color]="c.value"
+              [attr.aria-checked]="titleColor === c.value"
+              [title]="c.label"
+              [attr.aria-label]="'Màu ' + c.label"
+              [disabled]="disabled"
+              (click)="setColor(c.value)"></button>
+          }
+        </div>
+      </div>
+    }
+    @if (isInvalid('title')) {
+      <p class="field-error mt-1 text-xs text-red-500">Tiêu đề bài học bắt buộc</p>
+    }
+  </div>
+  <div>
+    <label [for]="idPrefix + '-order'" class="mb-1 block text-xs font-medium text-slate-600">Thứ tự <span class="text-red-500">*</span></label>
+    <input
+      [id]="idPrefix + '-order'"
+      type="number"
+      formControlName="order"
+      class="input-field"
+      min="1"
+      (keydown.enter)="$event.preventDefault()" />
+    @if (isInvalid('order') || isInvalid('order', 'min')) {
+      <p class="field-error mt-1 text-xs text-red-500">Thứ tự phải từ 1 trở lên</p>
+    }
+  </div>
+  <div class="sm:col-span-4">
+    <app-lesson-content-editor [control]="$any(group.get('content'))" [disabled]="disabled" />
+    @if (isInvalid('content')) {
+      <p class="field-error mt-1 text-xs text-red-500">Nội dung bài học bắt buộc</p>
+    }
+  </div>
+  <div class="sm:col-span-4">
+    <app-lesson-vocabulary-editor [items]="$any(group.get('vocabularies'))" [idPrefix]="idPrefix + '-vocab'" [disabled]="disabled" />
+  </div>
+</div>

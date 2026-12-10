@@ -308,3 +308,24 @@
     transition: none;
   }
 }
+
+/* ── Cây bài học (trang Tạo / Sửa khóa học): mỗi cấp thụt vào, có đường dọc nối với bài cha ── */
+.lesson-tree-item {
+  margin-left: calc(var(--lesson-depth, 0) * 0.75rem);
+}
+
+.lesson-tree-child {
+  position: relative;
+  border-left: 2px solid #e2e8f0;
+  padding-left: 0.625rem;
+}
+
+@media (min-width: 640px) {
+  .lesson-tree-item {
+    margin-left: calc(var(--lesson-depth, 0) * 1.75rem);
+  }
+
+  .lesson-tree-child {
+    padding-left: 1rem;
+  }
+}

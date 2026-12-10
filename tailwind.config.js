@@ -18,7 +18,9 @@ module.exports = {
         }
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif']
+        sans: ['Inter', 'system-ui', 'sans-serif'],
+        /* Chữ Kanji / kana lớn (Luyện Kanji, Luyện nghe) — font hệ thống, không tải thêm */
+        jp: ['"Noto Sans JP"', '"Hiragino Sans"', '"Yu Gothic UI"', '"Yu Gothic"', 'Meiryo', 'sans-serif']
       }
     }
   },

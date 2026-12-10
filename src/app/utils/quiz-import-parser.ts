@@ -16,6 +16,8 @@ export interface ParsedQuestion {
   passage: string | null;
   audioUrl: string | null;
   points: number;
+  /** Giải thích đáp án ("Giải thích: ..." / cột "Giải thích") — trang bài kiểm tra chưa dùng */
+  explanation: string | null;
   /** Cảnh báo riêng cho câu này (thiếu đáp án, quá nhiều lựa chọn...) */
   warnings: string[];
   /** (nội bộ) chỉ số các lựa chọn được nhấn mạnh trong Word, theo từng kiểu */
@@ -176,6 +178,7 @@ const ANSWER_PAIR_RE = /(\d{1,3})\s*[\.\-:\)]?\s*([A-Fa-f①②③④⑤⑥])(?!
 const POINTS_RE = /^(?:điểm|diem|points?|score|配点)\s*[:\-]\s*(\d+(?:[.,]\d+)?)/i;
 const PASSAGE_RE = /^(?:đoạn\s*văn|doan\s*van|bài\s*đọc|passage|reading|本文|文章)\s*[:\-]\s*(.*)$/i;
 const PASSAGE_END_RE = /^(?:-{3,}|hết\s*đoạn\s*văn|end\s*passage)$/i;
+const EXPLAIN_RE = /^(?:giải\s*thích|giai\s*thich|lời\s*giải|explanation|explain|解説)\s*[:\-]\s*(.*)$/i;
 const AUDIO_RE = /^(?:audio|link\s*nghe|nghe|video|url|音声)\s*[:\-]\s*(\S+)/i;
 const TITLE_RE = /^(?:tiêu\s*đề|tên\s*bài|title)\s*[:\-]\s*(.+)$/i;
 const DESC_RE = /^(?:mô\s*tả|description|hướng\s*dẫn)\s*[:\-]\s*(.+)$/i;
@@ -218,6 +221,7 @@ function newQuestion(content: string, passage: string | null, audio: string | nu
     passage,
     audioUrl: audio,
     points: 1,
+    explanation: null,
     warnings: []
   };
 }
@@ -259,11 +263,13 @@ export function parseQuizText(text: string): QuizImportResult {
   let collectingPassage = false;
   let pendingAudio: string | null = null;
   let inAnswerKey = false;
+  let collectingExplain = false; // các dòng sau "Giải thích:" thuộc phần giải thích tới câu kế tiếp
 
   const startQuestion = (content: string) => {
     current = newQuestion(content, passage, pendingAudio);
     pendingAudio = null;
     questionClosed = false;
+    collectingExplain = false;
     collectingPassage = false;
     questions.push(current);
   };
@@ -332,6 +338,13 @@ export function parseQuizText(text: string): QuizImportResult {
 
     const cur = current as ParsedQuestion | null;
 
+    if (cur && (m = line.match(EXPLAIN_RE))) {
+      const text = orig(m[1]).trim();
+      cur.explanation = cur.explanation ? `${cur.explanation}\n${text}` : text;
+      collectingExplain = true;
+      continue;
+    }
+
     if ((m = line.match(ANSWER_RE))) {
       // "Đáp án: 1-A, 2-B, 3-C" → bảng đáp án dạng một dòng
       const pairs = [...m[1].matchAll(ANSWER_PAIR_RE)];
@@ -356,6 +369,12 @@ export function parseQuizText(text: string): QuizImportResult {
 
     if ((m = line.match(POINTS_RE))) {
       if (cur) cur.points = Math.max(1, Math.round(Number(m[1].replace(',', '.'))));
+      continue;
+    }
+
+    // Giải thích nhiều dòng: chỉ khi file có đánh số câu (không đánh số thì dòng thường = câu hỏi mới)
+    if (cur && collectingExplain && hasNumbering) {
+      cur.explanation = cur.explanation ? `${cur.explanation}\n${raw}` : raw;
       continue;
     }
 
@@ -423,6 +442,7 @@ const COL_MATCHERS: { key: string; re: RegExp }[] = [
   { key: 'content', re: /^(?:câu\s*hỏi|nội\s*dung(?:\s*câu\s*hỏi)?|question|content|問題)$/i },
   { key: 'points', re: /^(?:điểm|points?|score|配点)$/i },
   { key: 'passage', re: /^(?:đoạn\s*văn|bài\s*đọc|passage|reading|本文)$/i },
+  { key: 'explanation', re: /^(?:giải\s*thích|giai\s*thich|lời\s*giải|explanation|解説)$/i },
   { key: 'audio', re: /^(?:audio|url\s*audio|link\s*nghe|nghe|video|音声)$/i },
   { key: 'order', re: /^(?:stt|thứ\s*tự|no\.?|#|order)$/i }
 ];
@@ -493,6 +513,7 @@ export function parseQuizRows(rows: Cell[][]): QuizImportResult {
 
     const pts = Number(toAscii(get(r, 'points')).replace(',', '.'));
     if (pts > 0) q.points = Math.round(pts);
+    q.explanation = get(r, 'explanation') || null;
     questions.push(q);
   }
 
@@ -504,6 +525,7 @@ export function parseQuizRows(rows: Cell[][]): QuizImportResult {
 function finalize(questions: ParsedQuestion[], meta: ParsedQuizMeta, warnings: string[]): QuizImportResult {
   for (const q of questions) {
     q.content = q.content.trim();
+    q.explanation = q.explanation?.trim() || null;
     const emphasized = q.emphasized ?? {};
     delete q.emphasized;
     q.options = q.options.map(o => o.trim()).filter(o => o.length > 0);

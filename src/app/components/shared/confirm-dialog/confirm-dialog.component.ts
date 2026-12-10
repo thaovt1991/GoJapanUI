@@ -49,8 +49,11 @@ export class ConfirmDialogComponent {
     if (this.canConfirm()) this.dialog.close(true);
   }
 
-  @HostListener('document:keydown.escape')
-  onEscape(): void {
-    if (this.dialog.state()) this.dialog.close(false);
+  /** Đánh dấu đã xử lý Esc để popup form lớn phía dưới (kiểm tra defaultPrevented) không đóng theo. */
+  @HostListener('document:keydown.escape', ['$event'])
+  onEscape(event: Event): void {
+    if (!this.dialog.state()) return;
+    event.preventDefault();
+    this.dialog.close(false);
   }
 }

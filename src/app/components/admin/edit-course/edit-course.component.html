@@ -7,9 +7,17 @@
         <span class="text-slate-400"> (không thể thay đổi)</span>
       </p>
     </div>
-    <a [routerLink]="['/admin/course-quizzes', courseId]" class="btn-secondary w-full text-center sm:w-auto">
-      Quản lý bài kiểm tra
-    </a>
+    <div class="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:justify-end">
+      <a [routerLink]="['/admin/course-quizzes', courseId]" class="btn-secondary w-full text-center sm:w-auto">
+        Quản lý bài kiểm tra
+      </a>
+      <a [routerLink]="['/admin/course-listening', courseId]" class="btn-secondary w-full text-center sm:w-auto">
+        🎧 Luyện nghe
+      </a>
+      <a [routerLink]="['/admin/course-kanji', courseId]" class="btn-secondary w-full text-center sm:w-auto">
+        <span class="font-jp">漢</span> Luyện Kanji
+      </a>
+    </div>
   </div>
 
   @if (pageLoading) {
@@ -71,53 +79,48 @@
 
       <div class="card">
         <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <h2 class="text-lg font-semibold text-slate-900">Danh sách bài học</h2>
-          <button type="button" class="btn-secondary w-full !py-2 !px-3 sm:w-auto" (click)="addLesson(true)">+ Thêm bài học</button>
+          <h2 class="text-lg font-semibold text-slate-900">
+            Danh sách bài học
+            <span class="ml-1 rounded-full bg-slate-100 px-2 py-0.5 text-sm font-medium text-slate-600">{{ lessons.length }}</span>
+          </h2>
+          <button type="button" class="btn-secondary w-full !py-2 !px-3 sm:w-auto" (click)="openCreate()">+ Thêm bài học</button>
         </div>
 
-        <div formArrayName="lessons" class="space-y-4">
-          @for (lesson of lessons.controls; track lesson; let i = $index) {
-            <div [formGroupName]="i" [id]="'lesson-' + i" class="scroll-mt-24 rounded-lg border border-slate-200 bg-slate-50 p-4">
-              <input type="hidden" formControlName="lessonId" />
-              <div class="mb-3 flex items-center justify-between">
-                <span class="text-sm font-semibold text-slate-700">Bài học #{{ i + 1 }}</span>
-                @if (lessons.length > 1) {
-                  <button type="button" class="text-sm text-red-500 hover:underline" (click)="removeLesson(i)">Xóa</button>
-                }
-              </div>
-              <div class="grid gap-3 sm:grid-cols-2">
-                <div class="sm:col-span-2">
-                  <label class="mb-1 block text-xs font-medium text-slate-600">Tiêu đề</label>
-                  <input formControlName="title" class="input-field" />
-                </div>
-                <div>
-                  <label class="mb-1 block text-xs font-medium text-slate-600">Thứ tự</label>
-                  <input type="number" formControlName="order" class="input-field" min="1" />
-                </div>
-                <div class="sm:col-span-2">
-                  <app-lesson-content-editor [control]="$any(lesson.get('content'))" [disabled]="loading" />
-                </div>
-                <div class="sm:col-span-2">
-                  <app-lesson-vocabulary-editor [items]="$any(lesson.get('vocabularies'))" [idPrefix]="'lesson-' + i + '-vocab'" [disabled]="loading" />
-                </div>
-                <div class="sm:col-span-2">
-                  @if (lesson.get('lessonId')?.value; as lessonId) {
-                    <app-lesson-attachments
-                      [courseId]="courseId"
-                      [lessonId]="lessonId"
-                      [lessonTitle]="lesson.get('title')?.value ?? ''" />
-                  } @else {
-                    <p class="rounded-lg border border-dashed border-slate-300 bg-white px-3 py-2 text-xs text-slate-500">
-                      📎 Lưu khóa học trước để đính kèm ảnh, video hoặc tài liệu cho bài học này.
-                    </p>
+        @if (lessons.length === 0) {
+          <p class="rounded-lg border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">
+            Chưa có bài học nào. Bấm <b>"+ Thêm bài học"</b> để thêm. Khóa học cần ít nhất 1 bài học.
+          </p>
+        } @else {
+          <p class="mb-3 text-xs text-slate-500">Bấm <b>"+ Mục con"</b> để thêm bài con bên trong một bài. Bài học lồng tối đa {{ maxDepth }} cấp.</p>
+          <div class="space-y-3">
+            @for (node of lessonTree; track node.item) {
+              <div class="lesson-tree-item" [class.lesson-tree-child]="node.depth > 1" [style.--lesson-depth]="node.depth - 1">
+                <app-lesson-preview-card
+                  [group]="node.item"
+                  [number]="node.number"
+                  [childCount]="node.childCount"
+                  [canAddChild]="node.depth < maxDepth"
+                  [disabled]="loading"
+                  (addChild)="addChildTo(node.item)"
+                  (edit)="openEdit(node.item)"
+                  (remove)="removeLesson(node.item)">
+                  @if (!node.item.controls.lessonId.value) {
+                    <p class="mt-3 text-xs text-amber-600">● Bài mới — sẽ được lưu khi bấm "Lưu thay đổi".</p>
                   }
-                </div>
+                </app-lesson-preview-card>
               </div>
-            </div>
-          }
-        </div>
+            }
+          </div>
+        }
 
-        <button type="button" class="mt-4 w-full rounded-lg border-2 border-dashed border-slate-300 py-3 text-sm font-medium text-slate-600 transition hover:border-primary-400 hover:bg-primary-50 hover:text-primary-700" (click)="addLesson(true)">+ Thêm bài học</button>
+        <button
+          type="button"
+          class="mt-4 flex w-full items-center justify-center gap-2 rounded-lg border-2 border-dashed border-primary-200 bg-primary-50/40 px-4 py-3 text-sm font-medium text-primary-700 transition hover:border-primary-400 hover:bg-primary-50 disabled:opacity-50"
+          [disabled]="loading"
+          (click)="openCreate()">
+          + Thêm bài học
+        </button>
+        <p class="mt-2 text-center text-xs text-slate-400">📎 Bài mới cần lưu khóa học trước, rồi bấm "Sửa" để đính kèm ảnh, video hoặc tài liệu.</p>
       </div>
 
       <div class="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -132,5 +135,34 @@
         </div>
       </div>
     </form>
+
+    @if (editing(); as editState) {
+      <!-- @for 1 phần tử: "Lưu & thêm tiếp" tạo trạng thái mới → vẽ lại popup trống (trình soạn thảo gắn cố định với 1 control) -->
+      @for (e of [editState]; track e) {
+        <app-lesson-edit-dialog
+          [group]="e.draft"
+          [mode]="e.mode"
+          [idPrefix]="e.mode === 'create' ? 'new-lesson' : 'edit-lesson'"
+          [heading]="dialogHeading(e)"
+          [disabled]="loading"
+          [parentOptions]="parentOptionsFor(e.original)"
+          (parentChange)="onDraftParentChange(e.draft, $event)"
+          (save)="saveEdit()"
+          (saveAndNext)="saveEdit(true)"
+          (cancel)="cancelEdit()">
+          @if (e.original?.controls?.lessonId?.value; as lessonId) {
+            <app-lesson-attachments
+              [courseId]="courseId"
+              [lessonId]="lessonId"
+              [lessonTitle]="e.draft.controls.title.value" />
+            <p class="text-[11px] text-slate-400">Thay đổi file đính kèm được lưu ngay, không phụ thuộc nút Hủy / Lưu của popup.</p>
+          } @else {
+            <p class="rounded-lg border border-dashed border-slate-300 bg-white px-3 py-2 text-xs text-slate-500">
+              📎 Lưu khóa học trước để đính kèm ảnh, video hoặc tài liệu cho bài học này.
+            </p>
+          }
+        </app-lesson-edit-dialog>
+      }
+    }
   }
 </div>

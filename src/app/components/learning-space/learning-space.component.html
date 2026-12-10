@@ -35,6 +35,12 @@
       <button type="button" class="tab-btn" [class.tab-active]="activeTab() === 'lessons'" (click)="switchTab('lessons')">
         📖 Bài học
       </button>
+      <button type="button" class="tab-btn" [class.tab-active]="activeTab() === 'listening'" (click)="switchTab('listening')">
+        🎧 Luyện nghe
+      </button>
+      <button type="button" class="tab-btn" [class.tab-active]="activeTab() === 'kanji'" (click)="switchTab('kanji')">
+        <span class="font-jp">漢</span> Luyện Kanji
+      </button>
       @if (auth.isStudent()) {
         <button type="button" class="tab-btn" [class.tab-active]="activeTab() === 'files'" (click)="switchTab('files')">
           📁 Tài liệu
@@ -69,38 +75,115 @@
         <aside
           class="card w-full shrink-0 lg:w-72 lg:sticky lg:top-[4.5rem] lg:self-start lg:max-h-[calc(100dvh-5.5rem)] lg:overflow-y-auto"
           [class.hidden]="hideLessonSidebar()">
-          <h2 class="mb-4 text-base font-bold text-slate-900 sm:text-lg">Danh sách bài học</h2>
-          <nav class="max-h-[40dvh] space-y-1 overflow-y-auto lg:max-h-none">
-            @for (lesson of lessons(); track lesson.lessonId; let i = $index) {
+          <div class="mb-4 flex items-center justify-between gap-2">
+            <h2 class="min-w-0 truncate text-base font-bold text-slate-900 sm:text-lg">Danh sách bài học</h2>
+            @if (hasNestedLessons()) {
               <button
                 type="button"
-                class="flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition"
-                [class]="selectedIndex() === i
-                  ? 'bg-primary-50 font-semibold text-primary-700 ring-2 ring-primary-100'
-                  : isCurrentLesson(lesson.lessonId)
-                    ? 'bg-amber-50 font-medium text-amber-800'
-                    : 'text-slate-600 hover:bg-slate-50'"
-                (click)="selectLesson(i)">
-                <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs"
-                  [class]="selectedIndex() === i ? 'bg-primary-600 text-white' : 'bg-slate-200 text-slate-600'">
-                  {{ lesson.order }}
-                </span>
-                <span class="min-w-0 flex-1 break-words">{{ lesson.title }}</span>
-                @if (isLessonCompleted(lesson.lessonId)) {
-                  <span class="shrink-0 text-emerald-600" title="Đã hoàn thành">✓</span>
-                }
+                class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-slate-500 transition hover:bg-slate-100 hover:text-primary-700"
+                [title]="allExpanded() ? 'Thu gọn các mục con' : 'Mở tất cả mục con'"
+                [attr.aria-label]="allExpanded() ? 'Thu gọn các mục con' : 'Mở tất cả mục con'"
+                (click)="toggleAllLessons()">
+                <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                  @if (allExpanded()) {
+                    <path fill-rule="evenodd" d="M14.77 12.79a.75.75 0 0 1-1.06-.02L10 8.83l-3.71 3.94a.75.75 0 1 1-1.08-1.04l4.25-4.5a.75.75 0 0 1 1.08 0l4.25 4.5a.75.75 0 0 1-.02 1.06Z" clip-rule="evenodd" />
+                  } @else {
+                    <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.17l3.71-3.94a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd" />
+                  }
+                </svg>
               </button>
+            }
+          </div>
+          <nav class="max-h-[40dvh] overflow-y-auto lg:max-h-none" role="tree" aria-label="Danh sách bài học">
+            @for (node of visibleLessonNodes(); track node.key) {
+              @let lesson = node.item;
+              @let selected = selectedIndex() === node.pos;
+              <div
+                class="relative flex items-stretch py-px"
+                role="treeitem"
+                [attr.aria-level]="node.depth"
+                [attr.aria-selected]="selected"
+                [attr.aria-expanded]="node.childCount > 0 ? isExpanded(node.key) : null"
+                [style.padding-left.rem]="(node.depth - 1) * treeIndent()">
+                <!-- Đường dẫn hướng: mỗi cấp cha một vạch dọc, nằm thẳng dưới mũi tên của bài cha -->
+                @for (g of guideLevels; track g) {
+                  @if (g < node.depth) {
+                    <span class="pointer-events-none absolute inset-y-0 w-px bg-slate-200" [style.left.rem]="(g - 1) * treeIndent() + 0.75" aria-hidden="true"></span>
+                  }
+                }
+
+                @if (node.childCount > 0) {
+                  <button
+                    type="button"
+                    class="relative z-[1] flex w-6 shrink-0 items-start justify-center rounded-md pt-2.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                    [attr.aria-label]="(isExpanded(node.key) ? 'Thu gọn ' : 'Mở ') + lesson.title"
+                    [title]="isExpanded(node.key) ? 'Thu gọn' : 'Mở ' + node.childCount + ' mục con'"
+                    (click)="toggleLessonExpand(node.key)">
+                    <svg class="h-4 w-4 transition-transform duration-200" [class.rotate-90]="isExpanded(node.key)" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                      <path fill-rule="evenodd" d="M7.21 14.77a.75.75 0 0 1 .02-1.06L11.17 10 7.23 6.29a.75.75 0 1 1 1.04-1.08l4.5 4.25a.75.75 0 0 1 0 1.08l-4.5 4.25a.75.75 0 0 1-1.06-.02Z" clip-rule="evenodd" />
+                    </svg>
+                  </button>
+                } @else {
+                  <span class="w-6 shrink-0" aria-hidden="true"></span>
+                }
+
+                <button
+                  type="button"
+                  class="flex min-w-0 flex-1 items-start gap-2.5 rounded-lg py-2 pl-2 pr-2.5 text-left transition"
+                  [class]="(node.depth === 1 ? 'text-sm ' : 'text-[13px] ') + (selected
+                    ? 'bg-primary-50 font-semibold text-primary-700 ring-2 ring-primary-100'
+                    : isCurrentLesson(lesson.lessonId)
+                      ? 'bg-amber-50 font-medium text-amber-800'
+                      : node.depth === 1 ? 'font-medium text-slate-700 hover:bg-slate-50' : 'text-slate-600 hover:bg-slate-50')"
+                  (click)="selectLesson(node.pos)">
+                  @if (node.depth === 1) {
+                    <span class="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full px-1 text-xs"
+                      [class]="selected ? 'bg-primary-600 text-white' : 'bg-slate-200 text-slate-600'">
+                      {{ node.number }}
+                    </span>
+                  } @else {
+                    <span class="shrink-0 pt-px text-xs tabular-nums"
+                      [class]="selected ? 'text-primary-600' : 'text-slate-400'">
+                      {{ node.number }}
+                    </span>
+                  }
+                  <span class="min-w-0 flex-1 break-words" [class]="node.depth === 1 ? 'pt-0.5' : ''" [appLessonTitleStyle]="lesson.titleStyle">{{ lesson.title }}</span>
+                  @if (isLessonCompleted(lesson.lessonId)) {
+                    <span class="shrink-0 text-emerald-600" [class]="node.depth === 1 ? 'pt-0.5' : ''" title="Đã hoàn thành">✓</span>
+                  } @else if (progress() && branchProgress().get(node.key)) {
+                    @let bp = branchProgress().get(node.key)!;
+                    <span class="shrink-0 rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-slate-500" [title]="'Đã hoàn thành ' + bp.done + '/' + bp.total + ' mục con'">{{ bp.done }}/{{ bp.total }}</span>
+                  }
+                </button>
+              </div>
             }
           </nav>
         </aside>
 
-        <main class="card min-w-0 flex-1" [class.hidden]="hideLessonContent()">
+        <main id="lesson-main" class="card min-w-0 flex-1 scroll-mt-20" [class.hidden]="hideLessonContent()">
           @if (selectedLesson(); as lesson) {
             @if (isMobile()) {
               <button type="button" class="btn-secondary mb-4 !py-1.5 !px-3 text-sm lg:hidden" (click)="backToLessonList()">← Danh sách bài</button>
             }
-            <div class="mb-2 text-sm font-medium text-primary-600">Bài {{ lesson.order }}</div>
-            <h1 class="text-xl font-bold text-slate-900 sm:text-2xl">{{ lesson.title }}</h1>
+            @if (selectedAncestors().length > 0) {
+              <nav class="mb-2 flex flex-wrap items-center gap-x-1 gap-y-0.5 text-xs text-slate-500" aria-label="Vị trí bài học">
+                @for (a of selectedAncestors(); track a.key) {
+                  <button type="button" class="max-w-[14rem] truncate hover:text-primary-700 hover:underline" [title]="a.item.title" (click)="goToLesson(a.pos)">
+                    {{ a.number }}. <span [appLessonTitleStyle]="a.item.titleStyle">{{ a.item.title }}</span>
+                  </button>
+                  <span class="text-slate-300" aria-hidden="true">›</span>
+                }
+              </nav>
+            }
+            <div class="mb-2 text-sm font-medium text-primary-600">
+              Bài {{ selectedNode()?.number ?? lesson.order }}
+              @if (selectedNode(); as sn) {
+                @if (sn.childCount > 0) {
+                  <span class="ml-1 font-normal text-slate-400">· {{ sn.childCount }} mục con</span>
+                }
+              }
+            </div>
+            <h1 class="text-xl font-bold text-slate-900 sm:text-2xl" [appLessonTitleStyle]="lesson.titleStyle">{{ lesson.title }}</h1>
             @if (currentVocabularies().length > 0) {
               <div class="mt-4 flex gap-1 border-b border-slate-200 sm:gap-2">
                 <button type="button" class="tab-btn" [class.tab-active]="lessonContentTab() === 'content'" (click)="lessonContentTab.set('content')">
@@ -215,11 +298,44 @@
                 }
               </div>
             }
+
+            @if (prevNode() || nextNode()) {
+              <nav class="mt-6 grid gap-3 border-t border-slate-100 pt-6 sm:grid-cols-2" aria-label="Chuyển bài học">
+                @if (prevNode(); as p) {
+                  <button type="button" class="group flex min-w-0 items-center gap-3 rounded-xl border border-slate-200 px-4 py-3 text-left transition hover:border-primary-300 hover:bg-primary-50/50" (click)="goToLesson(selectedIndex() - 1)">
+                    <span class="text-lg text-slate-400 group-hover:text-primary-600" aria-hidden="true">←</span>
+                    <span class="min-w-0">
+                      <span class="block text-xs text-slate-500">Bài trước · {{ p.number }}</span>
+                      <span class="block truncate text-sm font-medium text-slate-800" [appLessonTitleStyle]="p.item.titleStyle">{{ p.item.title }}</span>
+                    </span>
+                  </button>
+                } @else {
+                  <span class="hidden sm:block"></span>
+                }
+                @if (nextNode(); as n) {
+                  <button type="button" class="group flex min-w-0 items-center justify-end gap-3 rounded-xl border border-slate-200 px-4 py-3 text-right transition hover:border-primary-300 hover:bg-primary-50/50" (click)="goToLesson(selectedIndex() + 1)">
+                    <span class="min-w-0">
+                      <span class="block text-xs text-slate-500">Bài tiếp theo · {{ n.number }}</span>
+                      <span class="block truncate text-sm font-medium text-slate-800" [appLessonTitleStyle]="n.item.titleStyle">{{ n.item.title }}</span>
+                    </span>
+                    <span class="text-lg text-slate-400 group-hover:text-primary-600" aria-hidden="true">→</span>
+                  </button>
+                }
+              </nav>
+            }
           } @else {
             <p class="text-slate-500">Chọn một bài học để bắt đầu.</p>
           }
         </main>
       </div>
+    }
+
+    @if (activeTab() === 'listening') {
+      <app-listening-practice [courseId]="courseId" />
+    }
+
+    @if (activeTab() === 'kanji') {
+      <app-kanji-practice [courseId]="courseId" />
     }
 
     @if (activeTab() === 'files' && auth.isStudent()) {

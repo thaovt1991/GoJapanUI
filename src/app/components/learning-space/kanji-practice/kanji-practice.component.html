@@ -1,0 +1,269 @@
+@if (loading()) {
+  <div class="card flex justify-center py-16">
+    <div class="spinner"></div>
+  </div>
+} @else if (error()) {
+  <div class="card py-12 text-center text-red-600">{{ error() }}</div>
+} @else if (items().length === 0) {
+  <div class="card py-12 text-center text-slate-500">
+    <p class="mb-2 font-jp text-5xl text-slate-300">漢</p>
+    <p>Khóa học chưa có chữ Kanji nào để luyện.</p>
+  </div>
+} @else {
+  <!-- Tiến độ + chế độ + bộ lọc -->
+  <div class="card mb-4 !py-4">
+    <div class="mb-2 flex items-center justify-between">
+      <span class="text-sm font-semibold text-slate-700">Đã thuộc {{ knownCount() }}/{{ items().length }} chữ</span>
+      <span class="text-sm font-bold text-primary-600">{{ knownPercent() }}%</span>
+    </div>
+    <div class="h-2 overflow-hidden rounded-full bg-slate-100">
+      <div class="h-full rounded-full bg-primary-500 transition-all" [style.width.%]="knownPercent()"></div>
+    </div>
+
+    <div class="mt-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div class="flex gap-1 rounded-lg bg-slate-100 p-1" role="tablist">
+        <button type="button" class="flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition" [class.bg-white]="mode() === 'list'" [class.shadow-sm]="mode() === 'list'" [class.text-primary-700]="mode() === 'list'" [class.text-slate-600]="mode() !== 'list'" (click)="setMode('list')">Danh sách</button>
+        <button type="button" class="flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition" [class.bg-white]="mode() === 'flashcard'" [class.shadow-sm]="mode() === 'flashcard'" [class.text-primary-700]="mode() === 'flashcard'" [class.text-slate-600]="mode() !== 'flashcard'" (click)="setMode('flashcard')">Flashcard</button>
+        <button type="button" class="flex-1 whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition" [class.bg-white]="mode() === 'quiz'" [class.shadow-sm]="mode() === 'quiz'" [class.text-primary-700]="mode() === 'quiz'" [class.text-slate-600]="mode() !== 'quiz'" (click)="setMode('quiz')">Tự kiểm tra</button>
+      </div>
+      <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+        @if (groups().length > 0) {
+          <select class="input-field !py-1.5 sm:w-44" [ngModel]="groupFilter()" (ngModelChange)="groupFilter.set($event)" aria-label="Lọc theo nhóm">
+            <option value="">Tất cả nhóm</option>
+            @for (g of groups(); track g) {
+              <option [value]="g">{{ g }}</option>
+            }
+          </select>
+        }
+        <label class="flex items-center gap-2 text-sm text-slate-600">
+          <input type="checkbox" class="h-4 w-4 rounded border-slate-300" [ngModel]="onlyUnknown()" (ngModelChange)="onlyUnknown.set($event)" />
+          Chỉ chữ chưa thuộc
+        </label>
+      </div>
+    </div>
+  </div>
+
+  @if (filtered().length === 0) {
+    <div class="card py-12 text-center text-slate-500">
+      @if (onlyUnknown()) {
+        <p class="mb-2 text-4xl">🎉</p>
+        <p>Bạn đã thuộc hết các chữ trong nhóm này.</p>
+      } @else {
+        <p>Không có chữ nào trong nhóm này.</p>
+      }
+    </div>
+  } @else {
+    <!-- ── Danh sách ── -->
+    @if (mode() === 'list') {
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+        @for (k of filtered(); track k.id) {
+          <button type="button"
+            class="card group relative flex flex-col items-center !p-3 text-center transition hover:border-primary-300 hover:shadow-md"
+            (click)="detail.set(k)">
+            @if (isKnown(k.id)) {
+              <span class="absolute right-2 top-2 text-xs text-emerald-600" title="Đã thuộc">✓</span>
+            }
+            <span class="font-jp text-4xl text-slate-900 sm:text-5xl">{{ k.character }}</span>
+            @if (k.hanViet) {
+              <span class="mt-1 text-xs font-bold uppercase text-primary-700">{{ k.hanViet }}</span>
+            }
+            <span class="mt-0.5 line-clamp-1 text-xs text-slate-500">{{ k.meaning }}</span>
+          </button>
+        }
+      </div>
+    }
+
+    <!-- ── Flashcard ── -->
+    @if (mode() === 'flashcard') {
+      @if (currentCard(); as card) {
+        <div class="mx-auto max-w-md">
+          <div class="mb-3 flex items-center justify-between text-sm text-slate-500">
+            <span>Thẻ {{ cardIndex() + 1 }}/{{ deck().length }}</span>
+            <button type="button" class="font-medium text-primary-600 hover:underline" (click)="startFlashcards(true)">🔀 Trộn thẻ</button>
+          </div>
+
+          <button type="button"
+            class="card flex min-h-[300px] w-full flex-col items-center justify-center !p-6 text-center transition hover:shadow-md"
+            [attr.aria-label]="flipped() ? 'Úp thẻ' : 'Lật thẻ'"
+            (click)="flip()">
+            @if (!flipped()) {
+              <span class="font-jp text-8xl text-slate-900">{{ card.character }}</span>
+              <span class="mt-6 text-xs text-slate-400">Bấm để lật thẻ</span>
+            } @else {
+              <span class="font-jp text-5xl text-slate-900">{{ card.character }}</span>
+              @if (card.hanViet) {
+                <span class="mt-3 text-lg font-bold uppercase text-primary-700">{{ card.hanViet }}</span>
+              }
+              <span class="mt-1 text-base text-slate-800">{{ card.meaning }}</span>
+              <div class="mt-4 space-y-1 text-sm">
+                @if (card.onReading) {
+                  <p><span class="text-slate-500">On:</span> <span class="font-jp text-slate-800">{{ card.onReading }}</span></p>
+                }
+                @if (card.kunReading) {
+                  <p><span class="text-slate-500">Kun:</span> <span class="font-jp text-slate-800">{{ card.kunReading }}</span></p>
+                }
+              </div>
+              @if (card.examples.length) {
+                <div class="mt-4 w-full space-y-1 border-t border-slate-100 pt-3 text-left text-sm">
+                  @for (ex of card.examples.slice(0, 3); track $index) {
+                    <p><span class="font-jp font-medium text-slate-900">{{ ex.word }}</span> <span class="font-jp text-slate-500">({{ ex.reading }})</span> — {{ ex.meaning }}</p>
+                  }
+                </div>
+              }
+            }
+          </button>
+
+          <div class="mt-3 flex items-center justify-between gap-2">
+            <button type="button" class="btn-secondary !px-3" [disabled]="cardIndex() === 0" (click)="moveCard(-1)" aria-label="Thẻ trước">←</button>
+            @if (speech.supported) {
+              <button type="button" class="btn-secondary !px-3" (click)="speakKanji(card)" [class.text-primary-600]="speech.speakingKey() === 'kanji-' + card.id" aria-label="Nghe phát âm">🔊</button>
+            }
+            <button type="button" class="btn-secondary !px-3" [disabled]="cardIndex() >= deck().length - 1" (click)="moveCard(1)" aria-label="Thẻ sau">→</button>
+          </div>
+
+          <div class="mt-3 grid grid-cols-2 gap-2">
+            <button type="button" class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm font-medium text-amber-700 hover:bg-amber-100" (click)="markCard(false)">Chưa thuộc</button>
+            <button type="button" class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm font-medium text-emerald-700 hover:bg-emerald-100" (click)="markCard(true)">
+              {{ isKnown(card.id) ? '✓ Đã thuộc' : 'Đã thuộc' }}
+            </button>
+          </div>
+        </div>
+      }
+    }
+
+    <!-- ── Tự kiểm tra ── -->
+    @if (mode() === 'quiz') {
+      <div class="mx-auto max-w-xl">
+        @if (!canQuiz()) {
+          <div class="card py-10 text-center text-slate-500">Cần ít nhất 4 chữ trong nhóm đang chọn để làm bài tự kiểm tra.</div>
+        } @else if (quizDone()) {
+          <div class="card py-10 text-center">
+            <p class="text-sm text-slate-500">Kết quả</p>
+            <p class="mt-2 text-4xl font-bold text-primary-600">{{ quizCorrect() }}/{{ quiz().length }}</p>
+            <p class="mt-2 text-slate-600">
+              {{ quizCorrect() === quiz().length ? 'Xuất sắc! Bạn trả lời đúng tất cả.' : quizCorrect() >= quiz().length / 2 ? 'Khá tốt, luyện thêm chút nữa nhé!' : 'Hãy ôn lại bằng Flashcard rồi thử lại.' }}
+            </p>
+            <button type="button" class="btn-primary mt-6" (click)="startQuiz()">Làm lượt mới</button>
+          </div>
+        } @else {
+          @if (currentQuiz(); as q) {
+          <div class="card">
+            <div class="mb-4 flex items-center justify-between text-sm text-slate-500">
+              <span>Câu {{ quizIndex() + 1 }}/{{ quiz().length }}</span>
+              <span>Đúng: <strong class="text-emerald-600">{{ quizCorrect() }}</strong></span>
+            </div>
+            <p class="text-center text-sm text-slate-500">
+              {{ q.kind === 'meaning' ? 'Chữ này có nghĩa là gì?' : q.kind === 'reading' ? 'Chữ này đọc là gì?' : 'Chữ Kanji nào có nghĩa này?' }}
+            </p>
+            <p class="my-6 text-center" [class.font-jp]="q.kind !== 'character'" [class.text-7xl]="q.kind !== 'character'" [class.text-xl]="q.kind === 'character'" [class.font-semibold]="q.kind === 'character'">{{ q.prompt }}</p>
+
+            <div class="grid gap-2" [class.grid-cols-2]="q.kind === 'character'">
+              @for (opt of q.options; track opt; let i = $index) {
+                <button type="button"
+                  class="flex items-center gap-3 rounded-lg border px-4 py-3 text-left text-sm transition enabled:hover:border-primary-300 enabled:hover:bg-primary-50"
+                  [class.font-jp]="q.kind !== 'meaning'"
+                  [class.text-3xl]="q.kind === 'character'"
+                  [class.justify-center]="q.kind === 'character'"
+                  [class.border-slate-200]="quizPicked() === null || (opt !== q.answer && opt !== quizPicked())"
+                  [class.border-emerald-400]="quizPicked() !== null && opt === q.answer"
+                  [class.bg-emerald-50]="quizPicked() !== null && opt === q.answer"
+                  [class.border-red-300]="quizPicked() === opt && opt !== q.answer"
+                  [class.bg-red-50]="quizPicked() === opt && opt !== q.answer"
+                  [disabled]="quizPicked() !== null"
+                  (click)="pickAnswer(opt)">
+                  @if (q.kind !== 'character') {
+                    <span class="font-sans text-xs font-semibold text-slate-400">{{ optionLabel(i) }}</span>
+                  }
+                  <span>{{ opt }}</span>
+                </button>
+              }
+            </div>
+
+            @if (quizPicked() !== null) {
+              <div class="mt-4 rounded-lg p-3 text-sm" [class.bg-emerald-50]="quizPicked() === q.answer" [class.bg-amber-50]="quizPicked() !== q.answer">
+                <p class="font-medium" [class.text-emerald-700]="quizPicked() === q.answer" [class.text-amber-700]="quizPicked() !== q.answer">
+                  {{ quizPicked() === q.answer ? '✓ Chính xác!' : '✗ Chưa đúng' }}
+                </p>
+                <p class="mt-1 text-slate-700">
+                  <span class="font-jp text-lg">{{ q.kanji.character }}</span>
+                  @if (q.kanji.hanViet) { · <strong class="uppercase">{{ q.kanji.hanViet }}</strong> }
+                  · {{ q.kanji.meaning }}
+                  @if (q.kanji.onReading || q.kanji.kunReading) {
+                    · <span class="font-jp">{{ q.kanji.onReading }} {{ q.kanji.kunReading }}</span>
+                  }
+                </p>
+              </div>
+              <button type="button" class="btn-primary mt-4 w-full" (click)="nextQuestion()">
+                {{ quizIndex() >= quiz().length - 1 ? 'Xem kết quả' : 'Câu tiếp theo →' }}
+              </button>
+            }
+          </div>
+          }
+        }
+      </div>
+    }
+  }
+}
+
+<!-- Popup chi tiết chữ Kanji -->
+@if (detail(); as k) {
+  <div class="modal-overlay" (click)="detail.set(null)">
+    <div class="modal-panel" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2 class="text-lg font-bold text-slate-900">Chi tiết chữ Kanji</h2>
+        <button type="button" class="modal-close" (click)="detail.set(null)" aria-label="Đóng">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="flex items-start gap-4">
+          <span class="flex h-24 w-24 shrink-0 items-center justify-center rounded-xl bg-primary-50 font-jp text-6xl text-slate-900">{{ k.character }}</span>
+          <div class="min-w-0 flex-1">
+            @if (k.hanViet) {
+              <p class="text-lg font-bold uppercase text-primary-700">{{ k.hanViet }}</p>
+            }
+            <p class="text-slate-800">{{ k.meaning }}</p>
+            <div class="mt-2 space-y-0.5 text-sm">
+              @if (k.onReading) {
+                <p><span class="text-slate-500">Âm On:</span> <span class="font-jp">{{ k.onReading }}</span></p>
+              }
+              @if (k.kunReading) {
+                <p><span class="text-slate-500">Âm Kun:</span> <span class="font-jp">{{ k.kunReading }}</span></p>
+              }
+              @if (k.strokeCount) {
+                <p class="text-slate-500">{{ k.strokeCount }} nét</p>
+              }
+            </div>
+          </div>
+          @if (speech.supported) {
+            <button type="button" class="rounded-lg p-2 text-xl hover:bg-slate-100" [class.text-primary-600]="speech.speakingKey() === 'kanji-' + k.id" (click)="speakKanji(k)" aria-label="Nghe phát âm">🔊</button>
+          }
+        </div>
+
+        @if (k.examples.length) {
+          <div class="mt-5">
+            <p class="mb-2 text-sm font-semibold text-slate-700">Từ ví dụ</p>
+            <ul class="divide-y divide-slate-100 rounded-lg border border-slate-200">
+              @for (ex of k.examples; track $index; let i = $index) {
+                <li class="flex items-center gap-3 px-3 py-2 text-sm">
+                  <span class="font-jp text-base font-medium text-slate-900">{{ ex.word }}</span>
+                  <span class="font-jp text-slate-500">{{ ex.reading }}</span>
+                  <span class="min-w-0 flex-1 truncate text-slate-700">{{ ex.meaning }}</span>
+                  @if (speech.supported) {
+                    <button type="button" class="shrink-0 rounded p-1 hover:bg-slate-100" [class.text-primary-600]="speech.speakingKey() === 'kex-' + k.id + '-' + i" (click)="speakText(ex.reading || ex.word, 'kex-' + k.id + '-' + i)" [attr.aria-label]="'Nghe ' + ex.word">🔊</button>
+                  }
+                </li>
+              }
+            </ul>
+          </div>
+        }
+
+        <div class="mt-5">
+          @if (isKnown(k.id)) {
+            <button type="button" class="btn-secondary w-full" (click)="setKnown(k.id, false)">✓ Đã thuộc — bấm để bỏ đánh dấu</button>
+          } @else {
+            <button type="button" class="btn-primary w-full" (click)="setKnown(k.id, true)">Đánh dấu đã thuộc</button>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+}

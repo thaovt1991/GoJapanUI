@@ -62,6 +62,7 @@ Bắt buộc dùng cho:
 - **Xóa vĩnh viễn tài khoản học viên / người dùng** (tab "Đã xóa" ở Quản lý học viên, `DELETE /api/admin/users/{id}/permanent`).
 - Xóa **file trong trang Quản lý file khóa học** (`course-files.component.ts`).
 - Xóa **bài học đã lưu** ở trang Sửa khóa học (`edit-course.component.ts` → `removeLesson`), vì kéo theo xóa vĩnh viễn ảnh/video/tài liệu đính kèm của bài. Riêng trang Tạo khóa học (`create-course.component.ts`) bài chưa lưu lên server nên chỉ dùng popup thường. Ở trang Sửa khóa học, bài **chưa lưu và chưa nhập gì** (tiêu đề, nội dung, từ vựng đều trống — `isLessonEmpty`) cũng chỉ dùng popup thường.
+- Xóa **bài học có mục con** (cây bài học, `utils/lesson-tree.ts`) ở cả trang Tạo và Sửa khóa học: xóa luôn cả nhánh, message ghi rõ "kèm N mục con".
 - Xóa dữ liệu kéo theo xóa hàng loạt dữ liệu khác hoặc ảnh hưởng nhiều người dùng (vd: xóa tất cả, xóa toàn bộ lịch sử của học viên).
 
 Không dùng cho xóa thông thường (file đính kèm bài học, bài kiểm tra, câu hỏi, bài học chưa lưu ở trang Tạo khóa học...) — popup thường là đủ, tránh làm phiền.

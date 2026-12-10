@@ -73,7 +73,21 @@ export interface JwtPayload {
 export interface LessonSummary {
   lessonId: string;
   title: string;
+  /** Thứ tự trong cùng một bài cha */
   order: number;
+  /** Bài cha, null/undefined = bài cấp 1. Tối đa 4 cấp (utils/lesson-tree.ts). */
+  parentLessonId?: string | null;
+  /** Kiểu chữ / màu tiêu đề, null = mặc định */
+  titleStyle?: LessonTitleStyle | null;
+}
+
+/** Kiểu chữ / màu tiêu đề bài học — màu chỉ nhận giá trị trong utils/lesson-title-style.ts */
+export interface LessonTitleStyle {
+  bold?: boolean;
+  italic?: boolean;
+  underline?: boolean;
+  /** Mã hex trong bảng màu cho phép, null = màu mặc định */
+  color?: string | null;
 }
 
 export interface LessonVocabulary {
@@ -118,6 +132,11 @@ export interface CreateLessonRequest {
   content: string;
   order: number;
   vocabularies?: LessonVocabulary[];
+  /** Id tạm do FE sinh để bài con tham chiếu tới bài mới */
+  clientKey?: string;
+  /** clientKey của bài cha, rỗng = bài cấp 1 */
+  parentLessonId?: string;
+  titleStyle?: LessonTitleStyle | null;
 }
 
 export interface CreateCourseRequest {
@@ -150,6 +169,11 @@ export interface UpdateLessonRequest {
   content: string;
   order: number;
   vocabularies?: LessonVocabulary[];
+  /** Id tạm cho bài mới (chưa có lessonId) */
+  clientKey?: string;
+  /** lessonId thật hoặc clientKey của bài cha, rỗng = bài cấp 1 */
+  parentLessonId?: string;
+  titleStyle?: LessonTitleStyle | null;
 }
 
 export interface ApiError {
@@ -744,3 +768,89 @@ export interface LessonContentImage {
   publicId: string;
   fileName: string;
 }
+
+// ── Luyện nghe ──
+
+export interface ListeningOption {
+  optionId: string;
+  text: string;
+}
+
+export interface ListeningQuestion {
+  questionId: string;
+  content: string;
+  options: ListeningOption[];
+  correctOptionId: string;
+  /** Giải thích đáp án, hiện sau khi học viên chọn */
+  explanation: string;
+}
+
+export interface ListeningExercise {
+  id: string;
+  courseId: string;
+  title: string;
+  description: string;
+  audioUrl: string;
+  /** Lời thoại tiếng Nhật */
+  transcript: string;
+  /** Bản dịch tiếng Việt */
+  translation: string;
+  order: number;
+  isPublished: boolean;
+  questions: ListeningQuestion[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface UpsertListeningQuestionRequest {
+  questionId?: string | null;
+  content: string;
+  options: { optionId?: string | null; text: string }[];
+  /** Vị trí đáp án đúng trong options */
+  correctOptionIndex: number;
+  explanation?: string;
+}
+
+export interface UpsertListeningRequest {
+  title: string;
+  description?: string;
+  audioUrl: string;
+  transcript?: string;
+  translation?: string;
+  order: number;
+  isPublished: boolean;
+  questions: UpsertListeningQuestionRequest[];
+}
+
+// ── Luyện Kanji ──
+
+export interface KanjiExample {
+  /** Từ ví dụ, vd: 日本 */
+  word: string;
+  /** Cách đọc, vd: にほん */
+  reading: string;
+  /** Nghĩa tiếng Việt */
+  meaning: string;
+}
+
+export interface KanjiItem {
+  id: string;
+  courseId: string;
+  character: string;
+  /** Âm On (katakana) */
+  onReading: string;
+  /** Âm Kun (hiragana) */
+  kunReading: string;
+  /** Âm Hán Việt */
+  hanViet: string;
+  meaning: string;
+  /** Số nét, 0 = không ghi */
+  strokeCount: number;
+  /** Nhóm hiển thị, vd "Bài 1"; rỗng = chưa phân nhóm */
+  group: string;
+  order: number;
+  examples: KanjiExample[];
+  updatedAt: string;
+}
+
+export type UpsertKanjiRequest = Omit<KanjiItem, 'id' | 'courseId' | 'updatedAt'>;

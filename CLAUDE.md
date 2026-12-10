@@ -21,3 +21,6 @@ Với **mỗi tính năng hoặc thay đổi** được yêu cầu:
 ### Thao tác xóa
 - Mọi thao tác xóa / gỡ / ẩn / xóa sạch dữ liệu phải hiện popup xác nhận (`ConfirmDialogService`) trước khi thực hiện, không dùng `window.confirm()`.
 - Xóa quan trọng (khóa học, xóa vĩnh viễn tài khoản học viên, file trong Quản lý file khóa học, xóa hàng loạt) phải bắt người dùng gõ lại mã ngẫu nhiên 6 ký tự (`requireTypedCode: true`). Xóa mềm còn khôi phục được (vd xóa tài khoản vào tab "Đã xóa") dùng popup thường. Chi tiết và mẫu code: skill `confirm-before-delete` (`.claude/skills/confirm-before-delete/SKILL.md`).
+
+### Popup form lớn
+- Popup / modal chứa form dài (phải cuộn, có trình soạn thảo, nhập nhiều dòng, đính kèm file) phải có **header và footer cố định, chỉ thân form cuộn**; mobile toàn màn hình; Esc đóng; bấm lưu khi lỗi thì cuộn tới ô lỗi đầu tiên. Chi tiết và mẫu code: skill `large-form-dialog` (`.claude/skills/large-form-dialog/SKILL.md`), mẫu chuẩn `shared/lesson-edit-dialog`.

@@ -14,8 +14,12 @@ import { SpeechService } from '../../services/speech.service';
 import { CourseDetail, LearningProgress, Lesson, LessonFile, LessonVocabulary, QuizAttemptHistoryItem, QuizSummaryStudent, QuizTypeLabels, StudentCourseFile } from '../../models';
 import { isOfficeFile, officeViewerUrl } from '../../utils/office-viewer';
 import { LessonContentViewComponent } from '../shared/lesson-content-view/lesson-content-view.component';
+import { LessonTitleStyleDirective } from '../../directives/lesson-title-style.directive';
+import { ListeningPracticeComponent } from './listening-practice/listening-practice.component';
+import { KanjiPracticeComponent } from './kanji-practice/kanji-practice.component';
+import { ancestorKeys, descendantKeys, flattenLessonTree, LessonTreeNode, MAX_LESSON_DEPTH } from '../../utils/lesson-tree';
 
-type LearningTab = 'lessons' | 'files' | 'quizzes';
+type LearningTab = 'lessons' | 'listening' | 'kanji' | 'files' | 'quizzes';
 type QuizPanel = 'list' | 'history';
 /** Tab bên trong nội dung một bài học */
 type LessonContentTab = 'content' | 'vocabulary';
@@ -29,7 +33,7 @@ type ViewableFile = Pick<StudentCourseFile, 'id' | 'fileName' | 'resourceType' |
 @Component({
   selector: 'app-learning-space',
   standalone: true,
-  imports: [RouterLink, DatePipe, LessonContentViewComponent],
+  imports: [RouterLink, DatePipe, LessonContentViewComponent, ListeningPracticeComponent, KanjiPracticeComponent, LessonTitleStyleDirective],
   templateUrl: './learning-space.component.html',
   styleUrls: ['./learning-space.component.css']
 })
@@ -92,6 +96,122 @@ export class LearningSpaceComponent implements OnInit, OnDestroy {
 
   selectedLesson = () => this.lessons()[this.selectedIndex()] ?? null;
 
+  // ── Cây bài học: lessons() là danh sách theo thứ tự đọc của cây, lessonNodes() cùng thứ tự kèm cấp / số ──
+  readonly lessonNodes = signal<LessonTreeNode<Lesson>[]>([]);
+  /** Các bài đang mở (hiện mục con) trong menu */
+  readonly expandedKeys = signal<ReadonlySet<string>>(new Set());
+  /** Cột đường dẫn hướng cho từng cấp con (cấp 2..4) */
+  readonly guideLevels = Array.from({ length: MAX_LESSON_DEPTH - 1 }, (_, i) => i + 1);
+  /** Khoảng thụt mỗi cấp (rem): cột mũi tên (1.5rem) + lề nút → mục con nằm thẳng dưới badge số của bài cha */
+  readonly treeIndent = computed(() => (this.isMobile() ? 1.5 : 1.75));
+  readonly hasNestedLessons = computed(() => this.lessonNodes().some(n => n.childCount > 0));
+  /** Mọi bài có mục con đều đang mở → nút gộp hiện "Thu gọn" */
+  readonly allExpanded = computed(() => {
+    const expanded = this.expandedKeys();
+    return this.lessonNodes().every(n => n.childCount === 0 || expanded.has(n.key));
+  });
+
+  /** Bài hiện trong menu (mọi bài cha đều đang mở), kèm `pos` = vị trí trong lessons() */
+  readonly visibleLessonNodes = computed(() => {
+    const expanded = this.expandedKeys();
+    const visible = new Set<string>();
+    const result: (LessonTreeNode<Lesson> & { pos: number })[] = [];
+    this.lessonNodes().forEach((node, pos) => {
+      if (node.parentKey && !(visible.has(node.parentKey) && expanded.has(node.parentKey))) return;
+      visible.add(node.key);
+      result.push({ ...node, pos });
+    });
+    return result;
+  });
+
+  readonly selectedNode = computed<LessonTreeNode<Lesson> | null>(() => this.lessonNodes()[this.selectedIndex()] ?? null);
+
+  /** Các bài cha của bài đang xem, từ cấp 1 xuống */
+  readonly selectedAncestors = computed(() => {
+    const node = this.selectedNode();
+    if (!node) return [];
+    const nodes = this.lessonNodes();
+    return ancestorKeys(nodes, node.key)
+      .map(key => nodes.findIndex(n => n.key === key))
+      .filter(pos => pos >= 0)
+      .map(pos => ({ ...nodes[pos], pos }));
+  });
+
+  readonly prevNode = computed<LessonTreeNode<Lesson> | null>(() => this.lessonNodes()[this.selectedIndex() - 1] ?? null);
+  readonly nextNode = computed<LessonTreeNode<Lesson> | null>(() => this.lessonNodes()[this.selectedIndex() + 1] ?? null);
+
+  /** Tiến độ các mục con của từng bài cha: số mục con cháu đã hoàn thành / tổng */
+  readonly branchProgress = computed(() => {
+    const nodes = this.lessonNodes();
+    const done = new Set(this.progress()?.completedLessonIds ?? []);
+    const result = new Map<string, { done: number; total: number }>();
+    for (const node of nodes) {
+      if (node.childCount === 0) continue;
+      const keys = descendantKeys(nodes, node.key);
+      let count = 0;
+      keys.forEach(k => { if (done.has(k)) count++; });
+      result.set(node.key, { done: count, total: keys.size });
+    }
+    return result;
+  });
+
+  /** Chọn bài nào thì tự mở các bài cha của nó (và chính nó nếu có mục con) */
+  private readonly expandSelectedEffect = effect(() => {
+    const node = this.selectedNode();
+    if (!node) return;
+    const keys = ancestorKeys(this.lessonNodes(), node.key);
+    if (node.childCount > 0) keys.push(node.key);
+    untracked(() => {
+      const current = this.expandedKeys();
+      if (keys.every(k => current.has(k))) return;
+      this.expandedKeys.set(new Set([...current, ...keys]));
+    });
+  });
+
+  isExpanded(key: string): boolean {
+    return this.expandedKeys().has(key);
+  }
+
+  toggleLessonExpand(key: string): void {
+    this.expandedKeys.update(set => {
+      const next = new Set(set);
+      if (next.has(key)) {
+        next.delete(key);
+        // Thu gọn cả nhánh con để lần mở sau gọn gàng
+        descendantKeys(this.lessonNodes(), key).forEach(k => next.delete(k));
+      } else {
+        next.add(key);
+      }
+      return next;
+    });
+  }
+
+  /** Nút gộp ở đầu menu: còn nhánh đóng thì mở hết, đã mở hết thì thu gọn */
+  toggleAllLessons(): void {
+    if (this.allExpanded()) this.collapseAll();
+    else this.expandAll();
+  }
+
+  expandAll(): void {
+    this.expandedKeys.set(new Set(this.lessonNodes().filter(n => n.childCount > 0).map(n => n.key)));
+  }
+
+  collapseAll(): void {
+    // Vẫn giữ mở nhánh chứa bài đang xem
+    const node = this.selectedNode();
+    this.expandedKeys.set(new Set(node ? ancestorKeys(this.lessonNodes(), node.key) : []));
+  }
+
+  /** Chuyển sang bài trước / sau theo thứ tự đọc của cây, cuộn lên đầu nội dung bài */
+  goToLesson(pos: number): void {
+    if (pos < 0 || pos >= this.lessons().length) return;
+    this.selectLesson(pos);
+    const main = document.getElementById('lesson-main');
+    if (main && main.getBoundingClientRect().top < 0) {
+      main.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
   // ── File đính kèm bài học (ảnh / video / tài liệu), cache theo lessonId ──
   readonly lessonFiles = signal<Record<string, LessonFile[]>>({});
   readonly lessonFilesLoading = signal(false);
@@ -143,7 +263,7 @@ export class LearningSpaceComponent implements OnInit, OnDestroy {
     if (!this.courseId) return;
 
     const tab = this.route.snapshot.queryParamMap.get('tab');
-    if (tab === 'files' || tab === 'quizzes') this.activeTab.set(tab);
+    if (tab === 'files' || tab === 'quizzes' || tab === 'listening' || tab === 'kanji') this.activeTab.set(tab);
 
     const queryLessonId = this.route.snapshot.queryParamMap.get('lessonId');
 
@@ -168,7 +288,13 @@ export class LearningSpaceComponent implements OnInit, OnDestroy {
 
     forkJoin(requests).subscribe({
       next: (data) => {
-        const sorted = data.lessons.sort((a, b) => a.order - b.order);
+        const tree = flattenLessonTree(data.lessons, {
+          key: l => l.lessonId,
+          parent: l => l.parentLessonId,
+          order: l => l.order
+        });
+        const sorted = tree.map(n => n.item);
+        this.lessonNodes.set(tree);
         this.lessons.set(sorted);
 
         if (data.progress) {

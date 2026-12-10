@@ -1,0 +1,76 @@
+<div class="page-container">
+  <div class="mb-4">
+    <a [routerLink]="['/admin/edit-course', courseId]" class="on-bg-link">← Quay lại chỉnh sửa khóa học</a>
+  </div>
+
+  <div class="mb-6 flex flex-col gap-3 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+      <h1 class="page-title">Luyện nghe</h1>
+      <p class="page-subtitle">
+        Khóa học: <strong class="text-primary-600">{{ courseTitle() || courseId }}</strong>
+      </p>
+    </div>
+    <button type="button" appFloatingCreate="Tạo bài luyện nghe" class="btn-primary w-full sm:w-auto" (click)="openCreate()">
+      + Tạo bài luyện nghe
+    </button>
+  </div>
+
+  @if (loading()) {
+    <div class="flex justify-center py-20">
+      <div class="spinner spinner-lg"></div>
+    </div>
+  } @else if (items().length === 0) {
+    <div class="card py-12 text-center">
+      <p class="mb-2 text-4xl">🎧</p>
+      <p class="text-slate-500">Chưa có bài luyện nghe nào.</p>
+      <button type="button" class="btn-primary mt-4 inline-flex" (click)="openCreate()">Tạo bài đầu tiên</button>
+    </div>
+  } @else {
+    <div class="space-y-3">
+      @for (item of items(); track item.id) {
+        <div class="card flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-sm text-slate-400">#{{ item.order }}</span>
+              <h2 class="text-base font-semibold text-slate-900">{{ item.title }}</h2>
+              @if (item.isPublished) {
+                <span class="rounded bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">Đã công bố</span>
+              } @else {
+                <span class="rounded bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700">Nháp</span>
+              }
+            </div>
+            @if (item.description) {
+              <p class="mt-1 line-clamp-2 text-sm text-slate-500">{{ item.description }}</p>
+            }
+            <p class="mt-1 text-xs text-slate-400">
+              {{ item.questions.length }} câu hỏi
+              · {{ item.transcript ? 'Có lời thoại' : 'Chưa có lời thoại' }}
+              · Cập nhật {{ item.updatedAt | date:'dd/MM/yyyy HH:mm' }}
+            </p>
+          </div>
+          <div class="flex flex-col gap-2 sm:flex-row">
+            <button type="button" class="btn-secondary w-full sm:w-auto" (click)="openEdit(item)">Sửa</button>
+            <button
+              type="button"
+              class="w-full rounded-lg border border-red-200 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50 sm:w-auto"
+              [disabled]="deletingId() === item.id"
+              (click)="deleteItem(item)">
+              {{ deletingId() === item.id ? 'Đang xóa...' : 'Xóa' }}
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>
+
+<!-- Popup tạo / sửa bài luyện nghe -->
+@if (formOpen()) {
+  <app-listening-edit-dialog
+    [courseId]="courseId"
+    [item]="editing()"
+    [nextOrder]="nextOrder()"
+    [saving]="saving()"
+    (save)="save($event)"
+    (cancel)="closeForm()" />
+}

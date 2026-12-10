@@ -1,0 +1,57 @@
+<article class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+  <header class="flex items-start gap-3">
+    <span class="flex h-8 min-w-8 shrink-0 items-center justify-center rounded-full bg-primary-100 px-2 text-sm font-semibold text-primary-700" [title]="number ? 'Vị trí trong cây bài học' : 'Thứ tự bài học'">
+      {{ number || order }}
+    </span>
+    <div class="min-w-0 flex-1 pt-1">
+      <h3 class="break-words font-semibold text-slate-900" [appLessonTitleStyle]="titleStyle">{{ title }}</h3>
+      @if (childCount > 0) {
+        <p class="mt-0.5 text-xs text-slate-500">{{ childCount }} mục con</p>
+      }
+    </div>
+    <div class="flex shrink-0 flex-wrap items-center justify-end gap-x-3 gap-y-1 pt-1">
+      @if (canAddChild) {
+        <button type="button" class="text-sm font-medium text-emerald-600 hover:underline disabled:opacity-50" [disabled]="disabled" title="Thêm mục con vào bài này" (click)="addChild.emit()">+ Mục con</button>
+      }
+      <button type="button" class="text-sm font-medium text-primary-600 hover:underline disabled:opacity-50" [disabled]="disabled" (click)="edit.emit()">✏️ Sửa</button>
+      <button type="button" class="text-sm text-red-500 hover:underline disabled:opacity-50" [disabled]="disabled" (click)="remove.emit()">Xóa</button>
+    </div>
+  </header>
+
+  <div #contentBox class="relative mt-3" [class.max-h-60]="!expanded()" [class.overflow-hidden]="!expanded()">
+    <div>
+      <app-lesson-content-view [content]="content" />
+    </div>
+    @if (!expanded() && contentOverflow()) {
+      <div class="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-white to-transparent"></div>
+    }
+  </div>
+
+  @if (vocabularies.length > 0) {
+    <div class="mt-3">
+      <p class="mb-1.5 text-xs font-medium text-slate-600">🈶 Từ vựng ({{ vocabularies.length }})</p>
+      <div class="flex flex-wrap gap-1.5">
+        @for (v of vocabularies; track $index) {
+          @if (expanded() || $index < vocabPreviewCount) {
+            <span class="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-xs text-slate-700">
+              <b class="text-slate-900">{{ v.word }}</b>
+              @if (v.reading) { <span class="text-slate-500"> ({{ v.reading }})</span> }
+              @if (v.meaning) { <span> – {{ v.meaning }}</span> }
+            </span>
+          }
+        }
+        @if (!expanded() && vocabularies.length > vocabPreviewCount) {
+          <span class="px-1 py-1 text-xs text-slate-400">+{{ vocabularies.length - vocabPreviewCount }} từ khác</span>
+        }
+      </div>
+    </div>
+  }
+
+  <ng-content />
+
+  @if (canExpand) {
+    <button type="button" class="mt-2 text-xs font-medium text-primary-600 hover:underline" (click)="expanded.set(!expanded())">
+      {{ expanded() ? 'Thu gọn ▴' : 'Xem đầy đủ ▾' }}
+    </button>
+  }
+</article>

@@ -112,6 +112,16 @@ export const routes: Routes = [
     loadComponent: () => import('./components/admin/course-files/course-files.component').then(m => m.CourseFilesComponent)
   },
   {
+    path: 'admin/course-listening/:courseId',
+    canActivate: [authGuard, roleGuard(['Admin'])],
+    loadComponent: () => import('./components/admin/course-listening/course-listening.component').then(m => m.CourseListeningComponent)
+  },
+  {
+    path: 'admin/course-kanji/:courseId',
+    canActivate: [authGuard, roleGuard(['Admin'])],
+    loadComponent: () => import('./components/admin/course-kanji/course-kanji.component').then(m => m.CourseKanjiComponent)
+  },
+  {
     path: 'admin/course-quizzes/:courseId',
     canActivate: [authGuard, roleGuard(['Admin'])],
     loadComponent: () => import('./components/admin/course-quizzes/course-quizzes.component').then(m => m.CourseQuizzesComponent)
