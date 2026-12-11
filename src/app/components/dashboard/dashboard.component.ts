@@ -8,7 +8,7 @@ import { UserService } from '../../services/user.service';
 import { LiveSessionService } from '../../services/live-session.service';
 import { AuthService } from '../../services/auth.service';
 import { ToastService } from '../../services/toast.service';
-import { CourseDetail, LearningProgress, StudentLiveSession, UserProfile } from '../../models';
+import { Course, LearningProgress, StudentLiveSession, UserProfile } from '../../models';
 
 @Component({
   selector: 'app-dashboard',
@@ -26,7 +26,7 @@ export class DashboardComponent implements OnInit {
   private readonly toast = inject(ToastService);
 
   profile = signal<UserProfile | null>(null);
-  courses = signal<CourseDetail[]>([]);
+  courses = signal<Course[]>([]);
   /** Map courseId → tiến độ học tập */
   progressMap = signal<Map<string, LearningProgress>>(new Map());
   loading = signal(true);
@@ -38,6 +38,15 @@ export class DashboardComponent implements OnInit {
     const id = this.profile()?.currentCourseId;
     return id ? this.courses().find(c => c.courseId === id) ?? null : null;
   });
+
+  /** Tiến độ của khóa đang học — hiển thị trên thẻ "Tiếp tục học" */
+  currentProgress = computed(() => {
+    const id = this.profile()?.currentCourseId;
+    return id ? this.progressMap().get(id) ?? null : null;
+  });
+
+  /** Bật/tắt khối thông tin cá nhân (ngày sinh, giới tính) ở dải chào */
+  showProfile = signal(false);
 
   getProgress(courseId: string): LearningProgress | undefined {
     return this.progressMap().get(courseId);

@@ -46,6 +46,15 @@ export class NotificationCenterService {
     this.persist();
   }
 
+  /** Đánh dấu đã đọc mọi thông báo chưa đọc thuộc một loại (vd 'Chat' khi admin mở trang Quản trị Chat). */
+  markTypeAsRead(type: AppNotificationType): void {
+    if (!this.itemsSignal().some(item => item.type === type && !item.read)) return;
+    this.itemsSignal.update(items =>
+      items.map(item => item.type === type && !item.read ? { ...item, read: true } : item)
+    );
+    this.persist();
+  }
+
   markAllAsRead(): void {
     this.itemsSignal.update(items => items.map(item => ({ ...item, read: true })));
     this.persist();

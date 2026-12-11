@@ -61,8 +61,19 @@
           <span class="sidebar-icon" aria-hidden="true">📁</span>
           <span class="sidebar-label">Quản lý file</span>
         </a>
-        <a routerLink="/admin/chat" class="sidebar-link" [class.sidebar-link-active]="isActive('admin-chat')" (click)="closeMenu()" [attr.title]="layout.sidebarCollapsed() ? 'Quản trị Chat' : null">
-          <span class="sidebar-icon" aria-hidden="true">💬</span>
+        <a
+          routerLink="/admin/chat"
+          class="sidebar-link sidebar-link-chat"
+          [class.sidebar-link-active]="isActive('admin-chat')"
+          (click)="closeMenu()"
+          [attr.title]="layout.sidebarCollapsed() ? 'Quản trị Chat' + (unreadChatCount() > 0 ? ' (' + unreadChatCount() + ' tin mới)' : '') : null"
+          [attr.aria-label]="unreadChatCount() > 0 ? 'Quản trị Chat, ' + unreadChatCount() + ' tin nhắn chưa đọc' : null">
+          <span class="sidebar-icon sidebar-icon-chat" [class.sidebar-icon-chat--unread]="unreadChatCount() > 0" aria-hidden="true">
+            💬
+            @if (unreadChatCount() > 0) {
+              <span class="sidebar-chat-badge">{{ unreadChatCount() > 9 ? '9+' : unreadChatCount() }}</span>
+            }
+          </span>
           <span class="sidebar-label">Quản trị Chat</span>
         </a>
       }
@@ -77,6 +88,108 @@
       </a>
     }
   </nav>
+
+  <!-- Thẻ trang trí: phong cảnh Nhật Bản (ẩn khi thu gọn / màn hình thấp) -->
+  <div class="sidebar-art" aria-hidden="true">
+    <div class="sidebar-art-scene">
+      <svg viewBox="0 0 220 120" class="block h-auto w-full" preserveAspectRatio="xMidYMax slice">
+        <defs>
+          <linearGradient id="sbSky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#fde7ec" />
+            <stop offset="1" stop-color="#fff7ed" />
+          </linearGradient>
+          <linearGradient id="sbFuji" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#7c93c3" />
+            <stop offset="1" stop-color="#a9b8dc" />
+          </linearGradient>
+          <linearGradient id="sbSea" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#93c5fd" />
+            <stop offset="1" stop-color="#1e40af" />
+          </linearGradient>
+          <clipPath id="sbSeaClip">
+            <path d="M74 120 Q86 105 104 104 L220 104 L220 120 Z" />
+          </clipPath>
+        </defs>
+        <rect width="220" height="120" fill="url(#sbSky)" />
+        <!-- Mặt trời -->
+        <circle cx="160" cy="40" r="20" fill="#ef4444" opacity="0.9" />
+        <!-- Núi Phú Sĩ -->
+        <path d="M17 109 L95 38 Q100 34 105 38 L183 109 Z" fill="url(#sbFuji)" />
+        <path d="M95 38 Q100 34 105 38 L120.4 52 L114 49.5 L108 55 L100 49 L92 55 L86 49.5 L79.6 52 Z" fill="#ffffff" />
+        <!-- Đồi -->
+        <!-- Đồi bờ trái -->
+        <path d="M0 100 Q40 86 85 98 Q95 101 102 108 L102 120 L0 120 Z" fill="#bbe5c4" />
+        <path d="M0 110 Q40 102 82 108 L94 120 L0 120 Z" fill="#8fd19e" />
+        <!-- Mỏm đất nhô ra biển (đặt chùa) -->
+        <path d="M155 108 Q163 96.5 185 96 Q207 96.5 215 108 Z" fill="#8fd19e" />
+        <!-- Chùa tháp 3 tầng -->
+        <g>
+          <!-- Chóp (sorin) -->
+          <rect x="184.2" y="48" width="1.6" height="14" fill="#b45309" />
+          <circle cx="185" cy="52" r="1.6" fill="#f59e0b" />
+          <circle cx="185" cy="56" r="1.3" fill="#f59e0b" />
+          <!-- Thân các tầng -->
+          <rect x="180" y="65" width="10" height="7" fill="#dc2626" />
+          <rect x="178" y="76" width="14" height="9" fill="#dc2626" />
+          <rect x="176" y="88" width="18" height="12" fill="#dc2626" />
+          <!-- Cửa sổ / cửa -->
+          <g fill="#fef3c7">
+            <rect x="183.5" y="67" width="3" height="4" />
+            <rect x="181" y="78" width="2.5" height="5" />
+            <rect x="186.5" y="78" width="2.5" height="5" />
+            <rect x="182.5" y="91" width="5" height="9" rx="1" />
+          </g>
+          <!-- Mái cong -->
+          <g fill="#374151">
+            <path d="M172 66 Q176 64.5 178.5 61.5 L191.5 61.5 Q194 64.5 198 66 Q185 64 172 66 Z" />
+            <path d="M168.5 77 Q173 75.5 176 72 L194 72 Q197 75.5 201.5 77 Q185 75 168.5 77 Z" />
+            <path d="M165 89.5 Q170 88 173.5 84 L196.5 84 Q200 88 205 89.5 Q185 87.5 165 89.5 Z" />
+          </g>
+          <!-- Nền đá -->
+          <rect x="172" y="100" width="26" height="4" rx="1" fill="#9ca3af" />
+        </g>
+        <!-- Biển và sóng (seigaiha) -->
+        <g clip-path="url(#sbSeaClip)">
+          <rect x="0" y="100" width="220" height="20" fill="url(#sbSea)" />
+          <g>
+            <path d="M60 106 q5 -4 10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 L260 120 L60 120 Z" fill="#60a5fa" />
+            <path d="M60 106 q5 -4 10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0" fill="none" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round" opacity="0.85" />
+          </g>
+          <g>
+            <path d="M60 112 q5 -3 10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 L260 120 L60 120 Z" fill="#3b82f6" />
+            <path d="M60 112 q5 -3 10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0" fill="none" stroke="#e0f2fe" stroke-width="1" opacity="0.8" />
+          </g>
+          <g>
+            <path d="M60 117 q5 -2.5 10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 L260 120 L60 120 Z" fill="#1d4ed8" />
+            <path d="M60 117 q5 -2.5 10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0" fill="none" stroke="#bfdbfe" stroke-width="0.8" opacity="0.7" />
+          </g>
+        </g>
+        <!-- Cổng torii -->
+        <g fill="#dc2626">
+          <rect x="22" y="62" width="44" height="4" rx="2" />
+          <rect x="26" y="70" width="36" height="3" />
+          <rect x="30" y="64" width="4" height="44" />
+          <rect x="54" y="64" width="4" height="44" />
+        </g>
+        <!-- Cành hoa anh đào -->
+        <path d="M220 4 Q195 10 182 24" stroke="#8b5e3c" stroke-width="2.5" fill="none" stroke-linecap="round" />
+        <g fill="#f9a8d4">
+          <circle cx="206" cy="8" r="5" />
+          <circle cx="194" cy="14" r="4.5" />
+          <circle cx="186" cy="22" r="4" />
+          <circle cx="212" cy="16" r="4" />
+        </g>
+        <g fill="#fbcfe8">
+          <circle cx="200" cy="6" r="3" />
+          <circle cx="190" cy="19" r="3" />
+        </g>
+      </svg>
+      <!-- Cánh hoa rơi -->
+      <span class="sidebar-petal" style="left: 72%; animation-delay: 0s"></span>
+      <span class="sidebar-petal" style="left: 55%; animation-delay: 2.2s"></span>
+      <span class="sidebar-petal" style="left: 85%; animation-delay: 4.1s"></span>
+    </div>
+  </div>
 
   <button
     type="button"
@@ -104,7 +217,7 @@
   <!-- Lời chào + ngày (song ngữ) -->
   <div class="topbar-greeting">
     <p class="truncate text-sm font-semibold text-slate-800 sm:text-base">
-      <span lang="ja">{{ greeting().ja }}</span>, {{ auth.isLoggedIn() ? auth.username() : 'bạn' }} 👋
+      <span lang="ja">{{ greeting().ja }}</span>, {{ auth.isLoggedIn() ? displayName() : 'bạn' }} 👋
       <span class="hidden font-normal text-slate-500 xl:inline">· {{ greeting().vi }}</span>
     </p>
     <p class="hidden truncate text-xs text-slate-500 md:block">
@@ -312,7 +425,11 @@
       [attr.aria-expanded]="userMenuOpen()"
       aria-label="Menu tài khoản">
       <span class="user-avatar" [class.user-avatar--guest]="!auth.isLoggedIn()">
-        {{ userInitial() }}
+        @if (auth.isLoggedIn() && myAvatarUrl()) {
+          <img [src]="myAvatarUrl()" alt="" class="user-avatar-img" />
+        } @else {
+          {{ userInitial() }}
+        }
       </span>
     </button>
 
@@ -321,12 +438,27 @@
       <div class="user-menu" role="menu">
         @if (auth.isLoggedIn()) {
           <div class="user-menu-header">
-            <span class="user-avatar user-avatar--lg">{{ userInitial() }}</span>
+            <button
+              type="button"
+              class="user-avatar user-avatar--lg user-avatar--editable"
+              title="Đổi ảnh đại diện"
+              aria-label="Đổi ảnh đại diện"
+              (click)="openAvatarDialog()">
+              @if (myAvatarUrl()) {
+                <img [src]="myAvatarUrl()" alt="" class="user-avatar-img" />
+              } @else {
+                {{ userInitial() }}
+              }
+              <span class="user-avatar-edit-badge" aria-hidden="true">📷</span>
+            </button>
             <div class="min-w-0">
-              <p class="truncate font-semibold text-slate-900">{{ auth.username() }}</p>
-              <p class="text-xs text-slate-500">{{ roleLabel() }}</p>
+              <p class="truncate font-semibold text-slate-900">{{ displayName() }}</p>
+              <p class="truncate text-xs text-slate-500">&#64;{{ auth.username() }} · {{ roleLabel() }}</p>
             </div>
           </div>
+          <a routerLink="/profile" class="user-menu-item" (click)="closeUserMenu()">
+            👤 Hồ sơ cá nhân
+          </a>
           <!-- Tạm tắt đổi mật khẩu cho Admin (tránh admin đổi xong quên, chưa có cơ chế khôi phục) -->
           @if (!auth.isAdmin()) {
             <a routerLink="/change-password" class="user-menu-item" (click)="closeUserMenu()">
@@ -351,3 +483,8 @@
     }
   </div>
 </header>
+
+<!-- Đặt ngoài header: header có backdrop-blur nên phần tử fixed bên trong sẽ bị giới hạn trong thanh -->
+@if (avatarDialogOpen()) {
+  <app-avatar-dialog [displayName]="displayName()" (closed)="avatarDialogOpen.set(false)" />
+}

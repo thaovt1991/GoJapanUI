@@ -1,4 +1,4 @@
-import { Component, DestroyRef, HostListener, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, HostListener, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { catchError, filter } from 'rxjs/operators';
@@ -10,7 +10,9 @@ import { LayoutService } from '../../../services/layout.service';
 import { RegistrationService } from '../../../services/registration.service';
 import { LiveSessionService } from '../../../services/live-session.service';
 import { SpeechService } from '../../../services/speech.service';
+import { UserService } from '../../../services/user.service';
 import { DAILY_WORDS } from '../../../data/daily-words';
+import { AvatarDialogComponent } from '../avatar-dialog/avatar-dialog.component';
 import { AdminLiveSession } from '../../../models';
 
 type NavKey =
@@ -30,7 +32,7 @@ type NavKey =
 @Component({
   selector: 'app-navbar',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, AvatarDialogComponent],
   templateUrl: './navbar.component.html',
   styleUrls: ['./navbar.component.css']
 })
@@ -52,9 +54,20 @@ export class NavbarComponent {
   readonly notificationMenuOpen = signal(false);
   readonly notificationTab = signal<'unread' | 'read'>('unread');
   readonly themeMenuOpen = signal(false);
+  readonly avatarDialogOpen = signal(false);
+  /** Ảnh đại diện của người đang đăng nhập (null → hiển thị chữ cái đầu). */
+  readonly myAvatarUrl = inject(UserService).myAvatarUrl;
+  /** Tên hiển thị: họ tên (tải từ hồ sơ), chưa có thì dùng username. */
+  readonly displayName = computed(() => this.myFullName() || this.auth.username() || '');
+  private readonly myFullName = inject(UserService).myFullName;
+
+  openAvatarDialog(): void {
+    this.closeUserMenu();
+    this.avatarDialogOpen.set(true);
+  }
 
   readonly userInitial = computed(() => {
-    const name = this.auth.username();
+    const name = this.displayName();
     return name ? name.trim().charAt(0).toUpperCase() : '?';
   });
 
@@ -107,10 +120,22 @@ export class NavbarComponent {
     return `${time} · ${day}`;
   });
 
+  /** Số tin nhắn Chat chưa đọc (từ chuông thông báo) — hiện badge trên icon "Quản trị Chat" */
+  readonly unreadChatCount = computed(() =>
+    this.notificationCenter.unreadItems().filter(item => item.type === 'Chat').length
+  );
+
   constructor(
     public auth: AuthService,
     public notificationCenter: NotificationCenterService
   ) {
+    // Đang ở trang Quản trị Chat → tự đánh dấu đã đọc các thông báo Chat (kể cả tin mới đến khi đang xem)
+    effect(() => {
+      if (this.currentPath().startsWith('/admin/chat') && this.unreadChatCount() > 0) {
+        untracked(() => this.notificationCenter.markTypeAsRead('Chat'));
+      }
+    });
+
     this.router.events
       .pipe(
         filter((e): e is NavigationEnd => e instanceof NavigationEnd),

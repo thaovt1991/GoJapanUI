@@ -46,8 +46,9 @@ export class CourseService {
     });
   }
 
-  getMyCourses(userId: string): Observable<CourseDetail[]> {
-    return this.http.get<CourseDetail[]>(`${this.baseUrl}/users/my-courses/${userId}`);
+  /** Khóa học đã đăng ký — dạng tóm tắt (không kèm nội dung / từ vựng bài học). */
+  getMyCourses(userId: string): Observable<Course[]> {
+    return this.http.get<Course[]>(`${this.baseUrl}/users/my-courses/${userId}`);
   }
 
   getLessons(courseId: string): Observable<Lesson[]> {

@@ -1,0 +1,128 @@
+<div class="avatar-dialog-backdrop" (click)="close()">
+  <div
+    class="avatar-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="avatar-dialog-title"
+    (click)="$event.stopPropagation()">
+
+    <header class="avatar-dialog-header">
+      <h2 id="avatar-dialog-title" class="text-lg font-bold text-slate-900">Ảnh đại diện</h2>
+      <button type="button" class="avatar-dialog-close" aria-label="Đóng" [disabled]="busy()" (click)="close()">&times;</button>
+    </header>
+
+    <div class="avatar-dialog-body">
+      @if (source(); as img) {
+        <!-- Khung cắt: kéo để căn, lăn chuột / thanh trượt để thu phóng -->
+        <div
+          class="avatar-crop"
+          [class.avatar-crop--dragging]="dragging()"
+          [style.width.px]="viewSize"
+          [style.height.px]="viewSize"
+          tabindex="0"
+          role="img"
+          aria-label="Vùng cắt ảnh. Kéo hoặc dùng phím mũi tên để căn, phím + / - để thu phóng."
+          (pointerdown)="onPointerDown($event)"
+          (pointermove)="onPointerMove($event)"
+          (pointerup)="onPointerUp()"
+          (pointercancel)="onPointerUp()"
+          (wheel)="onWheel($event)"
+          (keydown)="onCropKeydown($event)">
+          @if (imageBox(); as box) {
+            <img
+              [src]="img.src"
+              alt=""
+              draggable="false"
+              class="avatar-crop-image"
+              [style.width.px]="box.width"
+              [style.height.px]="box.height"
+              [style.left.px]="box.left"
+              [style.top.px]="box.top" />
+          }
+          <span class="avatar-crop-mask" aria-hidden="true"></span>
+        </div>
+
+        <div class="mt-4 flex w-full max-w-xs items-center gap-3">
+          <button type="button" class="avatar-zoom-btn" aria-label="Thu nhỏ" [disabled]="busy() || zoom() <= 1" (click)="setZoom(zoom() - 0.2)">−</button>
+          <input
+            type="range"
+            class="flex-1 accent-primary-600"
+            min="1"
+            [max]="maxZoom"
+            step="0.01"
+            aria-label="Thu phóng"
+            [value]="zoom()"
+            [disabled]="busy()"
+            (input)="onZoomInput($event)" />
+          <button type="button" class="avatar-zoom-btn" aria-label="Phóng to" [disabled]="busy() || zoom() >= maxZoom" (click)="setZoom(zoom() + 0.2)">+</button>
+        </div>
+        <p class="mt-2 text-center text-xs text-slate-500">Kéo ảnh để căn chỉnh vị trí</p>
+
+        <div class="mt-4 flex flex-wrap justify-center gap-2">
+          <label class="avatar-link-btn" [class.pointer-events-none]="busy()">
+            Chọn ảnh khác
+            <input type="file" class="sr-only" accept="image/jpeg,image/png,image/webp,image/gif" [disabled]="busy()" (change)="onFileSelected($event)" />
+          </label>
+          <button type="button" class="avatar-link-btn" [disabled]="busy()" (click)="cancelSelection()">Bỏ ảnh này</button>
+        </div>
+      } @else {
+        <!-- Ảnh hiện tại -->
+        <div class="avatar-current">
+          @if (currentUrl(); as url) {
+            <img [src]="url" alt="Ảnh đại diện hiện tại" class="h-full w-full object-cover" />
+          } @else {
+            <span>{{ initial() }}</span>
+          }
+        </div>
+        <p class="mt-2 text-sm text-slate-500">{{ currentUrl() ? 'Ảnh đại diện hiện tại' : 'Bạn chưa đặt ảnh đại diện' }}</p>
+
+        <label
+          class="avatar-drop"
+          [class.avatar-drop--active]="dragOver()"
+          (dragover)="onDragOver($event)"
+          (dragleave)="onDragLeave()"
+          (drop)="onDrop($event)">
+          <svg viewBox="0 0 24 24" class="h-8 w-8 text-primary-500" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 16V4m0 0-4 4m4-4 4 4" /><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+          </svg>
+          <span class="mt-2 text-sm text-slate-700">
+            Kéo thả ảnh vào đây hoặc <span class="font-semibold text-primary-600 underline">chọn ảnh</span>
+          </span>
+          <span class="mt-1 text-xs text-slate-400">JPG, PNG, WEBP, GIF · tối đa 10 MB</span>
+          <input type="file" class="sr-only" accept="image/jpeg,image/png,image/webp,image/gif" [disabled]="busy()" (change)="onFileSelected($event)" />
+        </label>
+      }
+
+      @if (uploading()) {
+        <div class="mt-4 w-full max-w-xs">
+          <div class="h-1.5 overflow-hidden rounded-full bg-slate-100">
+            <div class="h-full rounded-full bg-primary-600 transition-all" [style.width.%]="progress()"></div>
+          </div>
+          <p class="mt-1 text-center text-xs text-slate-500">Đang tải lên... {{ progress() }}%</p>
+        </div>
+      }
+
+      @if (error(); as message) {
+        <p class="mt-4 w-full rounded-lg bg-red-50 px-3 py-2 text-center text-sm text-red-600" role="alert">{{ message }}</p>
+      }
+    </div>
+
+    <footer class="avatar-dialog-footer">
+      @if (currentUrl() && !source()) {
+        <button type="button" class="avatar-remove-btn" [disabled]="busy()" (click)="removeAvatar()">
+          {{ removing() ? 'Đang gỡ...' : 'Gỡ ảnh' }}
+        </button>
+      }
+      <div class="ml-auto flex gap-2">
+        <button type="button" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50" [disabled]="busy()" (click)="close()">
+          {{ source() ? 'Hủy' : 'Đóng' }}
+        </button>
+        @if (source()) {
+          <button type="button" class="rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50" [disabled]="busy()" (click)="save()">
+            {{ uploading() ? 'Đang lưu...' : 'Lưu ảnh' }}
+          </button>
+        }
+      </div>
+    </footer>
+  </div>
+</div>

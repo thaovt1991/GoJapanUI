@@ -29,6 +29,11 @@ export const routes: Routes = [
     loadComponent: () => import('./components/change-password/change-password.component').then(m => m.ChangePasswordComponent)
   },
   {
+    path: 'profile',
+    canActivate: [authGuard],
+    loadComponent: () => import('./components/profile/profile.component').then(m => m.ProfileComponent)
+  },
+  {
     path: 'speaking',
     canActivate: [authGuard],
     loadComponent: () => import('./components/speaking-practice/speaking-practice.component').then(m => m.SpeakingPracticeComponent)

@@ -9,15 +9,31 @@ import { ConfirmDialogService } from '../../../services/confirm-dialog.service';
 import { ChatContact, ChatMessage, StudentSummary, UserOnlineStatus } from '../../../models';
 import { Subscription } from 'rxjs';
 import { DatePipe } from '@angular/common';
+import {
+  avatarColor,
+  buildChatRows,
+  ChatRow,
+  initials,
+  messageTime,
+  relativeTime,
+  sortMessages
+} from '../../shared/chat-ui/chat-ui.utils';
 
 const HIDDEN_CONTACTS_KEY = 'gojapan_admin_chat_hidden';
+
+/** Tin cuối cùng của một cuộc chat (chỉ biết được trong phiên đang mở trang). */
+interface ContactPreview {
+  text: string;
+  fromAdmin: boolean;
+  at: number;
+}
 
 @Component({
   selector: 'app-admin-chat',
   standalone: true,
   imports: [FormsModule, DatePipe],
   templateUrl: './admin-chat.component.html',
-  styleUrls: ['./admin-chat.component.css']
+  styleUrls: ['../../shared/chat-ui/chat-ui.css', './admin-chat.component.css']
 })
 export class AdminChatComponent implements OnInit, OnDestroy, AfterViewChecked {
   private readonly auth = inject(AuthService);
@@ -28,8 +44,14 @@ export class AdminChatComponent implements OnInit, OnDestroy, AfterViewChecked {
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
   @ViewChild('messageList') private messageList?: ElementRef<HTMLDivElement>;
+  @ViewChild('composer') private composer?: ElementRef<HTMLTextAreaElement>;
 
   isMobile = signal(false);
+  historyLoading = signal(false);
+  /** Số tin chưa đọc theo userId (tính từ lúc mở trang). */
+  unreadByUser = signal<Record<string, number>>({});
+  /** Tin cuối theo userId (tính từ lúc mở trang / tải lịch sử). */
+  previewByUser = signal<Record<string, ContactPreview>>({});
 
   /** Học viên đã có tin nhắn với Admin (từ API). */
   apiContacts = signal<ChatContact[]>([]);
@@ -38,7 +60,7 @@ export class AdminChatComponent implements OnInit, OnDestroy, AfterViewChecked {
   /** userId ẩn khỏi sidebar (chỉ UI, không xóa tin nhắn). */
   hiddenContactIds = signal<Set<string>>(new Set());
 
-  listSearch = '';
+  listSearch = signal('');
   messages = signal<ChatMessage[]>([]);
   selectedUserId = signal<string | null>(null);
   selectedUsername = signal('');
@@ -56,7 +78,9 @@ export class AdminChatComponent implements OnInit, OnDestroy, AfterViewChecked {
   readonly displayContacts = computed(() => {
     const hidden = this.hiddenContactIds();
     const merged = this.mergeContacts(this.apiContacts(), this.sessionContacts());
-    const q = this.listSearch.trim().toLowerCase();
+    const q = this.listSearch().trim().toLowerCase();
+    // Đọc preview để danh sách sắp xếp lại khi có tin mới trong phiên
+    this.previewByUser();
 
     return merged
       .filter(c => !hidden.has(c.userId))
@@ -66,12 +90,25 @@ export class AdminChatComponent implements OnInit, OnDestroy, AfterViewChecked {
         const username = (c.username ?? '').toLowerCase();
         return name.includes(q) || username.includes(q);
       })
-      .sort((a, b) => {
-        const ta = a.lastMessageAt ? new Date(a.lastMessageAt).getTime() : 0;
-        const tb = b.lastMessageAt ? new Date(b.lastMessageAt).getTime() : 0;
-        return tb - ta;
-      });
+      .sort((a, b) => this.contactLastTime(b) - this.contactLastTime(a));
   });
+
+  /** Contact đang mở (để lấy username, trạng thái cho thanh tiêu đề). */
+  readonly selectedContact = computed(() => {
+    const id = this.selectedUserId();
+    if (!id) return null;
+    return this.mergeContacts(this.apiContacts(), this.sessionContacts()).find(c => c.userId === id) ?? null;
+  });
+
+  /** Tin nhắn đã gom nhóm theo ngày và theo người gửi liên tiếp. */
+  readonly chatRows = computed<ChatRow[]>(() =>
+    buildChatRows(this.messages(), msg => msg.senderId === this.adminId)
+  );
+
+  // Hàm hiển thị dùng chung với khung chat học viên
+  readonly initials = initials;
+  readonly avatarColor = avatarColor;
+  readonly relativeTime = relativeTime;
 
   readonly pickerTotalPages = computed(() =>
     Math.max(1, Math.ceil(this.pickerTotalCount() / this.pickerPageSize))
@@ -132,6 +169,7 @@ export class AdminChatComponent implements OnInit, OnDestroy, AfterViewChecked {
   }
 
   backToContactList(): void {
+    this.historyLoading.set(false);
     this.selectedUserId.set(null);
     this.selectedUsername.set('');
     this.selectedOnline.set(false);
@@ -293,12 +331,24 @@ export class AdminChatComponent implements OnInit, OnDestroy, AfterViewChecked {
     this.selectedOnline.set(isOnline);
     this.chat.setAdminSelectedUserId(userId);
     this.messages.set([]);
+    this.clearUnreadFor(userId);
+    this.historyLoading.set(true);
     this.scheduleScrollToBottom();
 
     this.chat.getHistory(userId, this.adminId).subscribe({
       next: history => {
-        this.messages.set(this.sortMessages(history));
+        // Bỏ qua nếu admin đã chuyển sang cuộc chat khác trong lúc chờ
+        if (this.selectedUserId() !== userId) return;
+        const sorted = sortMessages(history);
+        this.messages.set(sorted);
+        const lastMsg = sorted[sorted.length - 1];
+        if (lastMsg) this.setPreview(userId, lastMsg);
+        this.historyLoading.set(false);
         this.scheduleScrollToBottom();
+        if (!this.isMobile()) this.focusComposer();
+      },
+      error: () => {
+        if (this.selectedUserId() === userId) this.historyLoading.set(false);
       }
     });
   }
@@ -309,12 +359,34 @@ export class AdminChatComponent implements OnInit, OnDestroy, AfterViewChecked {
     if (!userId || !content) return;
 
     this.draft = '';
+    this.resizeComposer();
     try {
       await this.chat.sendMessage(userId, content);
       this.loadContacts();
     } catch {
       this.draft = content;
+      this.toast.error('Gửi tin nhắn thất bại, vui lòng thử lại.');
+      requestAnimationFrame(() => this.resizeComposer());
     }
+  }
+
+  /** Enter → gửi, Shift+Enter → xuống dòng (bỏ qua khi đang gõ bộ gõ IME). */
+  onComposerKeydown(event: KeyboardEvent): void {
+    if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
+    event.preventDefault();
+    void this.send();
+  }
+
+  /** Ô nhập tự cao theo nội dung (tối đa ~6 dòng). */
+  resizeComposer(): void {
+    const el = this.composer?.nativeElement;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+  }
+
+  private focusComposer(): void {
+    requestAnimationFrame(() => this.composer?.nativeElement.focus());
   }
 
   private handleOnlineStatus(status: UserOnlineStatus): void {
@@ -336,6 +408,11 @@ export class AdminChatComponent implements OnInit, OnDestroy, AfterViewChecked {
 
     if (peerId && peerId !== 'BOT_SYSTEM') {
       this.unhideContact(peerId);
+      this.setPreview(peerId, msg);
+      // Tin học viên gửi tới, không phải cuộc chat đang mở → tăng số chưa đọc
+      if (msg.senderId === peerId && peerId !== this.selectedUserId()) {
+        this.unreadByUser.update(map => ({ ...map, [peerId]: (map[peerId] ?? 0) + 1 }));
+      }
     }
 
     const selected = this.selectedUserId();
@@ -355,19 +432,10 @@ export class AdminChatComponent implements OnInit, OnDestroy, AfterViewChecked {
 
     this.messages.update(list => {
       if (list.some(m => m.id === msg.id)) return list;
-      return this.sortMessages([...list, msg]);
+      return sortMessages([...list, msg]);
     });
     this.scheduleScrollToBottom();
     this.loadContacts();
-  }
-
-  private sortMessages(messages: ChatMessage[]): ChatMessage[] {
-    return [...messages].sort((a, b) => this.messageTime(a) - this.messageTime(b));
-  }
-
-  private messageTime(message: ChatMessage): number {
-    const time = new Date(message.timestamp).getTime();
-    return Number.isFinite(time) ? time : 0;
   }
 
   private scheduleScrollToBottom(): void {
@@ -426,15 +494,48 @@ export class AdminChatComponent implements OnInit, OnDestroy, AfterViewChecked {
     );
   }
 
-  bubbleClass(msg: ChatMessage): string {
-    if (msg.isFromBot) return 'ml-0 mr-4 sm:mr-8 rounded-xl bg-amber-50 p-3 text-amber-900';
-    if (msg.senderId === this.adminId) return 'ml-4 sm:ml-12 mr-0 rounded-xl bg-primary-600 p-3 text-white';
-    return 'ml-0 mr-4 sm:mr-12 rounded-xl bg-white p-3 text-slate-800 shadow-sm';
-  }
+  // ── Hiển thị ──
 
   senderLabel(msg: ChatMessage): string {
-    if (msg.isFromBot) return '🤖 Bot';
-    if (msg.senderId === this.adminId) return 'Admin (Bạn)';
-    return '👤 Học viên';
+    if (msg.isFromBot) return '🤖 Bot hệ thống';
+    if (msg.senderId === this.adminId) return 'Bạn';
+    return this.selectedUsername() || 'Học viên';
+  }
+
+  contactName(contact: ChatContact): string {
+    return contact.fullName || contact.username || contact.userId;
+  }
+
+  unreadCount(userId: string): number {
+    return this.unreadByUser()[userId] ?? 0;
+  }
+
+  preview(userId: string): ContactPreview | null {
+    return this.previewByUser()[userId] ?? null;
+  }
+
+  private contactLastTime(contact: ChatContact): number {
+    const api = contact.lastMessageAt ? new Date(contact.lastMessageAt).getTime() : 0;
+    const local = this.previewByUser()[contact.userId]?.at ?? 0;
+    return Math.max(Number.isFinite(api) ? api : 0, local);
+  }
+
+  private setPreview(userId: string, msg: ChatMessage): void {
+    const at = messageTime(msg) || Date.now();
+    const current = this.previewByUser()[userId];
+    if (current && current.at > at) return;
+    this.previewByUser.update(map => ({
+      ...map,
+      [userId]: { text: msg.content, fromAdmin: msg.senderId === this.adminId, at }
+    }));
+  }
+
+  private clearUnreadFor(userId: string): void {
+    if (!this.unreadByUser()[userId]) return;
+    this.unreadByUser.update(map => {
+      const next = { ...map };
+      delete next[userId];
+      return next;
+    });
   }
 }

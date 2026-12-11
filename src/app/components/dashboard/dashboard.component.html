@@ -1,7 +1,56 @@
 <div class="page-container">
-  <div class="mb-6 sm:mb-8">
-    <h1 class="page-title">Dashboard học viên</h1>
-    <p class="page-subtitle">Thông tin cá nhân và khóa học của bạn</p>
+  <!-- Dải chào: tên + thông tin đăng nhập; ngày sinh / giới tính mở khi cần -->
+  <div class="mb-5 sm:mb-6">
+    @if (profile(); as p) {
+      <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+        <div class="min-w-0">
+          <h1 class="page-title">Chào {{ p.fullName }} 👋</h1>
+          <div class="mt-2 flex flex-wrap items-center gap-2 text-sm">
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-primary-50 px-3 py-1 font-semibold text-primary-700 ring-1 ring-primary-100">
+              <span aria-hidden="true">👤</span>&#64;{{ p.username }}
+            </span>
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-slate-600 ring-1 ring-slate-200">
+              <span aria-hidden="true">🕒</span>Đăng nhập lần cuối
+              <strong class="font-semibold text-slate-900">
+                @if (p.lastLoginAt) {
+                  {{ p.lastLoginAt | date:'HH:mm dd/MM/yyyy' }}
+                } @else {
+                  chưa có
+                }
+              </strong>
+            </span>
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-orange-50 px-3 py-1 text-orange-700 ring-1 ring-orange-200">
+              <span aria-hidden="true">🔥</span><strong class="font-bold">{{ p.loginCount }}</strong> lần đăng nhập
+            </span>
+          </div>
+        </div>
+        <button
+          type="button"
+          class="shrink-0 text-sm font-medium text-primary-600 hover:underline"
+          [attr.aria-expanded]="showProfile()"
+          (click)="showProfile.set(!showProfile())">
+          Thông tin cá nhân {{ showProfile() ? '▴' : '▾' }}
+        </button>
+      </div>
+      @if (showProfile()) {
+        <dl class="mt-3 flex flex-wrap gap-x-6 gap-y-1 rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm">
+          <div class="flex gap-1.5">
+            <dt class="text-slate-500">Họ và tên:</dt>
+            <dd class="font-medium text-slate-800">{{ p.fullName }}</dd>
+          </div>
+          <div class="flex gap-1.5">
+            <dt class="text-slate-500">Ngày sinh:</dt>
+            <dd class="font-medium text-slate-800">{{ p.dateOfBirth | date:'dd/MM/yyyy' }}</dd>
+          </div>
+          <div class="flex gap-1.5">
+            <dt class="text-slate-500">Giới tính:</dt>
+            <dd class="font-medium text-slate-800">{{ p.gender }}</dd>
+          </div>
+        </dl>
+      }
+    } @else {
+      <h1 class="page-title">Dashboard học viên</h1>
+    }
   </div>
 
   @if (loading()) {
@@ -9,156 +58,134 @@
       <div class="spinner spinner-lg"></div>
     </div>
   } @else {
-    @if (profile(); as p) {
-      <div class="mb-8 grid gap-6 lg:grid-cols-2">
-        <!-- Thông tin cá nhân -->
-        <div class="card">
-          <h2 class="mb-4 text-lg font-bold text-slate-900">Thông tin cá nhân</h2>
-          <dl class="space-y-3 text-sm">
-            <div class="flex flex-col justify-between gap-1 border-b border-slate-100 pb-2 sm:flex-row">
-              <dt class="text-slate-500">Họ và tên</dt>
-              <dd class="font-medium text-slate-800">{{ p.fullName }}</dd>
-            </div>
-            <div class="flex flex-col justify-between gap-1 border-b border-slate-100 pb-2 sm:flex-row">
-              <dt class="text-slate-500">Username</dt>
-              <dd class="font-medium text-slate-800">{{ p.username }}</dd>
-            </div>
-            <div class="flex flex-col justify-between gap-1 border-b border-slate-100 pb-2 sm:flex-row">
-              <dt class="text-slate-500">Ngày sinh</dt>
-              <dd class="font-medium text-slate-800">{{ p.dateOfBirth | date:'dd/MM/yyyy' }}</dd>
-            </div>
-            <div class="flex flex-col justify-between gap-1 border-b border-slate-100 pb-2 sm:flex-row">
-              <dt class="text-slate-500">Giới tính</dt>
-              <dd class="font-medium text-slate-800">{{ p.gender }}</dd>
-            </div>
-          </dl>
-        </div>
-
-        <!-- Tracking -->
-        <div class="card">
-          <h2 class="mb-4 text-lg font-bold text-slate-900">Hoạt động đăng nhập</h2>
-          <dl class="space-y-3 text-sm">
-            <div class="flex flex-col justify-between gap-1 border-b border-slate-100 pb-2 sm:flex-row">
-              <dt class="text-slate-500">Số lần đăng nhập</dt>
-              <dd class="font-semibold text-primary-600">{{ p.loginCount }} lần</dd>
-            </div>
-            <div class="flex flex-col justify-between gap-1 border-b border-slate-100 pb-2 sm:flex-row">
-              <dt class="text-slate-500">Lần đăng nhập cuối</dt>
-              <dd class="font-medium text-slate-800">
-                @if (p.lastLoginAt) {
-                  {{ p.lastLoginAt | date:'HH:mm dd/MM/yyyy' }}
-                } @else {
-                  Chưa có
-                }
-              </dd>
-            </div>
-            <div class="flex flex-col justify-between gap-1 border-b border-slate-100 pb-2 sm:flex-row">
-              <dt class="text-slate-500">Trạng thái</dt>
-              <dd class="flex items-center gap-2 font-medium">
-                <span class="h-2.5 w-2.5 rounded-full" [class]="p.isOnline ? 'bg-emerald-500' : 'bg-slate-400'"></span>
-                {{ p.isOnline ? 'Online' : 'Offline' }}
-              </dd>
-            </div>
-          </dl>
-
-          <div class="mt-4 rounded-xl bg-primary-50 p-4">
-            <p class="text-xs font-semibold uppercase tracking-wide text-primary-600">Khóa học đang học</p>
-            @if (p.currentCourseTitle) {
-              <div class="mt-2 flex items-center gap-3">
-                <div class="h-[54px] w-24 shrink-0 overflow-hidden rounded-lg">
-                  @if (currentCourse()?.imageBase64) {
-                    <img [src]="currentCourse()!.imageBase64" [alt]="p.currentCourseTitle" class="h-full w-full object-cover" />
-                  } @else {
-                    <div class="course-cover-placeholder h-full w-full text-xs">日本語</div>
-                  }
+    <!-- Hàng trên: Tiếp tục học + Live sắp tới -->
+    @if (profile()?.currentCourseTitle || courses().length > 0 || upcomingLive().length > 0) {
+      <div class="mb-6 grid gap-4" [class]="upcomingLive().length > 0 ? 'lg:grid-cols-2' : ''">
+        @if (profile()?.currentCourseTitle || courses().length > 0) {
+          <div class="card">
+            <p class="text-xs font-semibold uppercase tracking-wide text-primary-600">Tiếp tục học</p>
+            @if (profile(); as p) {
+              @if (p.currentCourseTitle) {
+                <div class="mt-3 flex items-center gap-3">
+                  <div class="h-[54px] w-24 shrink-0 overflow-hidden rounded-lg">
+                    @if (currentCourse()?.imageBase64) {
+                      <img [src]="currentCourse()!.imageBase64" [alt]="p.currentCourseTitle" class="h-full w-full object-cover" />
+                    } @else {
+                      <div class="course-cover-placeholder h-full w-full text-xs">日本語</div>
+                    }
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <p class="truncate font-bold text-slate-900">{{ p.currentCourseTitle }}</p>
+                    @if (currentProgress()?.currentLessonTitle) {
+                      <p class="truncate text-sm text-slate-500">{{ currentProgress()!.currentLessonTitle }}</p>
+                    }
+                    @if (currentProgress(); as prog) {
+                      <div class="mt-1.5 flex items-center gap-2">
+                        <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200">
+                          <div class="h-full rounded-full bg-primary-600 transition-all" [style.width.%]="prog.progressPercentage"></div>
+                        </div>
+                        <span class="text-xs font-medium text-primary-600">{{ prog.progressPercentage }}%</span>
+                      </div>
+                    }
+                  </div>
                 </div>
-                <p class="min-w-0 text-lg font-bold text-slate-900">{{ p.currentCourseTitle }}</p>
-              </div>
-              <a [routerLink]="['/learning-space', p.currentCourseId]" class="btn-primary mt-3 inline-flex text-sm">
-                Tiếp tục học ngay
-              </a>
+                <a
+                  [routerLink]="['/learning-space', p.currentCourseId]"
+                  [queryParams]="currentProgress()?.currentLessonId ? { lessonId: currentProgress()!.currentLessonId } : null"
+                  class="btn-primary mt-3 w-full sm:w-auto">
+                  Tiếp tục học
+                </a>
+              } @else {
+                <p class="mt-1 text-sm text-slate-500">Bạn chưa vào học khóa nào gần đây — chọn một khóa bên dưới để bắt đầu.</p>
+              }
             } @else {
-              <p class="mt-1 text-sm text-slate-500">Bạn chưa vào học khóa nào gần đây.</p>
+              <p class="mt-1 text-sm text-slate-500">Chọn một khóa bên dưới để bắt đầu học.</p>
             }
           </div>
-        </div>
+        }
+
+        @if (upcomingLive().length > 0) {
+          <div class="card">
+            <div class="mb-2 flex items-center justify-between gap-3">
+              <p class="text-xs font-semibold uppercase tracking-wide text-primary-600">📅 Live sắp tới</p>
+              <a routerLink="/live-schedule" class="text-sm font-medium text-primary-600 hover:underline">Xem lịch →</a>
+            </div>
+            <ul class="divide-y divide-slate-100">
+              @for (s of upcomingLive(); track s.id) {
+                <li class="flex items-center justify-between gap-2 py-2 text-sm">
+                  <p class="min-w-0 truncate">
+                    <span class="font-medium text-slate-500">{{ s.startAt | date:'dd/MM HH:mm' }}</span>
+                    · <span class="font-semibold text-slate-900" [class.line-through]="s.isCancelled">{{ s.title }}</span>
+                    <span class="text-slate-500"> · {{ s.courseTitle }}</span>
+                  </p>
+                  @if (s.isCancelled) {
+                    <span class="shrink-0 rounded bg-red-50 px-2 py-0.5 text-xs font-medium text-red-600">Đã hủy</span>
+                  }
+                </li>
+              }
+            </ul>
+          </div>
+        }
       </div>
     }
 
-    <div class="card mb-8">
-      <div class="mb-3 flex items-center justify-between gap-3">
-        <h2 class="text-lg font-bold text-slate-900">📅 Buổi live sắp tới</h2>
-        <a routerLink="/live-schedule" class="text-sm font-medium text-primary-600 hover:underline">Xem lịch →</a>
-      </div>
-      @if (upcomingLive().length === 0) {
-        <p class="text-sm text-slate-500">Bạn chưa đăng ký buổi live nào sắp diễn ra.</p>
-      } @else {
-        <ul class="divide-y divide-slate-100">
-          @for (s of upcomingLive(); track s.id) {
-            <li class="flex flex-col gap-1 py-2.5 sm:flex-row sm:items-center sm:justify-between">
-              <div class="min-w-0">
-                <p class="font-semibold text-slate-900" [class.line-through]="s.isCancelled">{{ s.title }}</p>
-                <p class="text-sm text-slate-500">{{ s.startAt | date:'dd/MM, HH:mm' }} – {{ s.endAt | date:'HH:mm' }} · {{ s.courseTitle }}</p>
-              </div>
-              @if (s.isCancelled) {
-                <span class="shrink-0 rounded bg-red-50 px-2 py-0.5 text-xs font-medium text-red-600">Đã hủy</span>
-              }
-            </li>
-          }
-        </ul>
-      }
-    </div>
-
-    <h2 class="mb-4 text-xl font-bold text-slate-900">Khóa học đã đăng ký</h2>
+    <h2 class="mb-3 text-lg font-bold text-slate-900">Khóa học đã đăng ký</h2>
 
     @if (courses().length === 0) {
-      <div class="card py-16 text-center">
+      <div class="card py-12 text-center">
         <p class="text-lg text-slate-500">Bạn chưa đăng ký khóa học nào.</p>
         <a routerLink="/courses" class="btn-primary mt-4 inline-flex">Khám phá khóa học</a>
       </div>
     } @else {
-      <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         @for (course of courses(); track course.courseId) {
           <article class="card course-card flex flex-col overflow-hidden">
-            <div class="course-card-cover -mx-4 -mt-4 mb-4 aspect-video sm:-mx-6 sm:-mt-6">
-              @if (course.imageBase64) {
-                <img [src]="course.imageBase64" [alt]="course.title" class="h-full w-full object-cover" loading="lazy" />
-              } @else {
-                <div class="course-cover-placeholder h-full w-full text-4xl">日本語</div>
+            <!-- Ảnh bìa (bấm → Tổng quan) + thanh tiến độ mỏng ở mép dưới -->
+            <div class="relative -mx-4 -mt-4 mb-3 sm:-mx-6 sm:-mt-6">
+              <a [routerLink]="['/course-overview', course.courseId]" class="course-card-cover block aspect-[2/1]" tabindex="-1" aria-hidden="true">
+                @if (course.imageBase64) {
+                  <img [src]="course.imageBase64" [alt]="course.title" class="h-full w-full object-cover" loading="lazy" />
+                } @else {
+                  <div class="course-cover-placeholder h-full w-full text-3xl">日本語</div>
+                }
+              </a>
+              @if (getProgress(course.courseId); as prog) {
+                <div class="absolute inset-x-0 bottom-0 h-1 bg-black/20">
+                  <div class="h-full bg-primary-500 transition-all" [style.width.%]="prog.progressPercentage"></div>
+                </div>
+                <span class="absolute right-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-xs font-semibold text-primary-600 shadow-sm">
+                  {{ prog.progressPercentage }}%
+                </span>
               }
             </div>
-            <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-primary-600">{{ course.courseId }}</p>
-            <h3 class="text-lg font-bold text-slate-900">{{ course.title }}</h3>
-            <p class="mt-2 flex-1 text-sm text-slate-500">{{ course.description }}</p>
-            <div class="mt-4 text-sm text-slate-600">
-              <p>👨‍🏫 {{ course.lecturer }}</p>
-              <p>📖 {{ course.lessons.length }} bài học</p>
-            </div>
 
-            @if (getProgress(course.courseId); as prog) {
-              <div class="mt-4">
-                <div class="mb-1 flex justify-between text-xs font-medium text-slate-600">
-                  <span>Tiến độ</span>
-                  <span class="text-primary-600">{{ prog.progressPercentage }}%</span>
-                </div>
-                <div class="h-2 w-full overflow-hidden rounded-full bg-slate-200">
-                  <div class="h-full rounded-full bg-primary-600 transition-all" [style.width.%]="prog.progressPercentage"></div>
-                </div>
-              </div>
-            }
+            <h3 class="font-bold text-slate-900">
+              <a [routerLink]="['/course-overview', course.courseId]" class="hover:text-primary-600">{{ course.title }}</a>
+            </h3>
+            <p class="mt-1 line-clamp-2 flex-1 text-sm text-slate-500">{{ course.description }}</p>
+            <p class="mt-2 truncate text-xs text-slate-600">👨‍🏫 {{ course.lecturer }} · 📖 {{ course.lessonCount }} bài</p>
 
-            <div class="mt-6 space-y-2">
-              <a [routerLink]="['/course-overview', course.courseId]" class="btn-secondary w-full text-center">
-                Tổng quan khóa học
-              </a>
+            <div class="mt-3 flex gap-2">
               <a
                 [routerLink]="['/learning-space', course.courseId]"
                 [queryParams]="getProgress(course.courseId)?.currentLessonId ? { lessonId: getProgress(course.courseId)!.currentLessonId } : null"
-                class="btn-primary w-full text-center">
+                class="btn-primary flex-1 px-3">
                 {{ studyLabel(course.courseId) }}
               </a>
-              <a [routerLink]="['/learning-space', course.courseId]" [queryParams]="{ tab: 'files' }" class="btn-secondary w-full text-center">
-                📁 Tài liệu chia sẻ
+              <a
+                [routerLink]="['/course-overview', course.courseId]"
+                class="btn-secondary w-10 shrink-0 px-0"
+                title="Tổng quan khóa học"
+                aria-label="Tổng quan khóa học">
+                ℹ️
+              </a>
+              <a
+                [routerLink]="['/learning-space', course.courseId]"
+                [queryParams]="{ tab: 'files' }"
+                class="btn-secondary w-10 shrink-0 px-0"
+                title="Tài liệu chia sẻ"
+                aria-label="Tài liệu chia sẻ">
+                📁
               </a>
             </div>
           </article>

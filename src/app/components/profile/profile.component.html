@@ -1,0 +1,112 @@
+<div class="page-container page-container-md">
+  <div class="mb-4 sm:mb-6">
+    <h1 class="page-title">Hồ sơ cá nhân</h1>
+    <p class="page-subtitle">Cập nhật ảnh đại diện và thông tin cá nhân của bạn</p>
+  </div>
+
+  @if (loading()) {
+    <div class="flex justify-center py-16"><div class="spinner"></div></div>
+  } @else if (loadError()) {
+    <div class="card text-center">
+      <p class="text-sm text-red-600">{{ loadError() }}</p>
+      <button type="button" class="btn-secondary mt-4" (click)="load()">Thử lại</button>
+    </div>
+  } @else {
+  @if (profile(); as p) {
+    <div class="grid gap-4 sm:gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
+      <!-- Cột trái: ảnh đại diện + tóm tắt -->
+      <section class="card flex flex-col items-center text-center">
+        <button
+          type="button"
+          class="profile-avatar"
+          title="Đổi ảnh đại diện"
+          aria-label="Đổi ảnh đại diện"
+          (click)="avatarDialogOpen.set(true)">
+          @if (avatarUrl()) {
+            <img [src]="avatarUrl()" alt="" class="h-full w-full rounded-full object-cover" />
+          } @else {
+            {{ initial() }}
+          }
+          <span class="profile-avatar-badge" aria-hidden="true">📷</span>
+        </button>
+        <p class="mt-4 w-full truncate text-lg font-semibold text-slate-900">{{ displayName() }}</p>
+        <p class="text-sm text-slate-500">&#64;{{ p.username }}</p>
+        <span class="mt-2 rounded-full bg-primary-50 px-3 py-0.5 text-xs font-medium text-primary-700">{{ roleLabel() }}</span>
+        <button type="button" class="btn-secondary mt-4 w-full" (click)="avatarDialogOpen.set(true)">
+          🖼️ Đổi ảnh đại diện
+        </button>
+        <!-- Tạm tắt đổi mật khẩu cho Admin (tránh admin đổi xong quên, chưa có cơ chế khôi phục) -->
+        @if (!auth.isAdmin()) {
+          <a routerLink="/change-password" class="btn-secondary mt-2 w-full">🔒 Đổi mật khẩu</a>
+        }
+      </section>
+
+      <div class="space-y-4 sm:space-y-6">
+        <!-- Thông tin cá nhân (sửa được) -->
+        <section class="card">
+          <h2 class="mb-4 text-base font-semibold text-slate-900">Thông tin cá nhân</h2>
+          <form [formGroup]="form" (ngSubmit)="save()" class="profile-form space-y-4" novalidate>
+            <div>
+              <label for="profile-fullname" class="mb-1 block text-sm font-medium text-slate-700">Họ và tên <span class="text-red-500">*</span></label>
+              <input id="profile-fullname" type="text" formControlName="fullName" class="input-field" maxlength="100" autocomplete="name" placeholder="Nhập họ và tên" />
+              @if (form.controls.fullName.touched && form.controls.fullName.invalid) {
+                <p class="mt-1 text-xs text-red-500">Họ và tên bắt buộc (tối đa 100 ký tự)</p>
+              }
+            </div>
+
+            <div class="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label for="profile-dob" class="mb-1 block text-sm font-medium text-slate-700">Ngày sinh <span class="text-red-500">*</span></label>
+                <input id="profile-dob" type="date" formControlName="dateOfBirth" class="input-field" [max]="today" />
+                @if (form.controls.dateOfBirth.touched && form.controls.dateOfBirth.invalid) {
+                  <p class="mt-1 text-xs text-red-500">Ngày sinh bắt buộc</p>
+                }
+              </div>
+              <div>
+                <label for="profile-gender" class="mb-1 block text-sm font-medium text-slate-700">Giới tính <span class="text-red-500">*</span></label>
+                <select id="profile-gender" formControlName="gender" class="input-field">
+                  <option value="">-- Chọn giới tính --</option>
+                  @for (g of genders; track g) {
+                    <option [value]="g">{{ g }}</option>
+                  }
+                </select>
+                @if (form.controls.gender.touched && form.controls.gender.invalid) {
+                  <p class="mt-1 text-xs text-red-500">Giới tính bắt buộc</p>
+                }
+              </div>
+            </div>
+
+            <div class="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
+              <button type="button" class="btn-secondary" [disabled]="saving() || form.pristine" (click)="resetForm()">Hoàn tác</button>
+              <button type="submit" class="btn-primary" [disabled]="saving() || form.pristine">
+                {{ saving() ? 'Đang lưu...' : 'Lưu thay đổi' }}
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Thông tin tài khoản (chỉ xem) -->
+        <section class="card">
+          <h2 class="text-base font-semibold text-slate-900">Thông tin tài khoản</h2>
+          <p class="mb-4 mt-1 text-xs text-slate-500">Email và số điện thoại dùng để nhận mã OTP. Liên hệ quản trị viên nếu cần thay đổi.</p>
+          <dl class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+            <div><dt class="text-xs text-slate-500">Tên đăng nhập</dt><dd class="break-all font-medium text-slate-800">{{ p.username }}</dd></div>
+            <div><dt class="text-xs text-slate-500">Vai trò</dt><dd class="font-medium text-slate-800">{{ roleLabel() }}</dd></div>
+            <div><dt class="text-xs text-slate-500">Email</dt><dd class="break-all font-medium text-slate-800">{{ p.email || '—' }}</dd></div>
+            <div><dt class="text-xs text-slate-500">Số điện thoại</dt><dd class="font-medium text-slate-800">{{ p.phoneNumber || '—' }}</dd></div>
+            @if (auth.isStudent()) {
+              <div><dt class="text-xs text-slate-500">Khóa học hiện tại</dt><dd class="font-medium text-slate-800">{{ p.currentCourseTitle || '—' }}</dd></div>
+            }
+            <div><dt class="text-xs text-slate-500">Số lần đăng nhập</dt><dd class="font-medium text-slate-800">{{ p.loginCount }}</dd></div>
+            <div><dt class="text-xs text-slate-500">Lần đăng nhập gần nhất</dt><dd class="font-medium text-slate-800">{{ p.lastLoginAt ? (p.lastLoginAt | date: 'HH:mm dd/MM/yyyy') : '—' }}</dd></div>
+          </dl>
+        </section>
+      </div>
+    </div>
+  }
+  }
+</div>
+
+@if (avatarDialogOpen()) {
+  <app-avatar-dialog [displayName]="displayName()" (closed)="avatarDialogOpen.set(false)" />
+}

@@ -1,69 +1,106 @@
-<div class="page-container">
-  <div class="mb-4 sm:mb-6">
+<div class="page-container !max-w-none flex h-[calc(100dvh-3.5rem)] flex-col">
+  <div class="mb-3 shrink-0 sm:mb-4">
     <h1 class="page-title">Quản trị Chat</h1>
-    <p class="page-subtitle">Danh sách cuộc chat đang mở — thêm học viên khi cần</p>
+    <p class="page-subtitle">Trò chuyện và hỗ trợ học viên theo thời gian thực</p>
   </div>
 
-  <div class="card flex h-[calc(100dvh-11rem)] min-h-[300px] flex-col overflow-hidden !p-0 md:h-[calc(100dvh-14rem)] md:min-h-[480px] md:flex-row">
-    <!-- Danh sách chat -->
+  <div class="chat-shell card flex min-h-[320px] flex-1 flex-col overflow-hidden !p-0 md:min-h-[480px] md:flex-row">
+    <!-- ── Danh sách cuộc chat ── -->
     <aside
-      class="flex w-full shrink-0 flex-col border-b border-slate-200 bg-slate-50 md:w-80 md:border-b-0 md:border-r"
+      class="flex w-full shrink-0 flex-col border-b border-slate-200 bg-white md:w-80 md:border-b-0 md:border-r lg:w-96"
       [class.hidden]="showMobileChatPanel()">
-      <div class="border-b border-slate-200 px-3 py-3 sm:px-4">
-        <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <p class="text-sm font-semibold text-slate-700 sm:text-base">Đang chat ({{ displayContacts().length }})</p>
-          <button type="button" class="btn-primary w-full !py-1.5 !px-2.5 text-xs sm:w-auto" (click)="openPicker()">
-            + Chọn học viên
+      <div class="border-b border-slate-100 px-3 pb-3 pt-3 sm:px-4">
+        <div class="mb-3 flex items-center justify-between gap-2">
+          <p class="text-base font-bold text-slate-900">
+            Đoạn chat
+            <span class="ml-1 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-500">{{ displayContacts().length }}</span>
+          </p>
+          <button
+            type="button"
+            class="chat-icon-btn bg-primary-50 text-primary-600 hover:bg-primary-100"
+            title="Chọn học viên để nhắn tin"
+            aria-label="Chọn học viên để nhắn tin"
+            (click)="openPicker()">
+            <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
           </button>
         </div>
-        <input
-          type="text"
-          class="input-field mt-2 !py-2 text-sm"
-          placeholder="Lọc danh sách..."
-          [(ngModel)]="listSearch"
-        />
+        <label class="chat-search">
+          <svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+          <input
+            type="text"
+            class="min-w-0 flex-1 border-0 bg-transparent p-0 text-sm text-slate-700 outline-none placeholder:text-slate-400 focus:ring-0"
+            placeholder="Tìm trong danh sách chat..."
+            aria-label="Tìm trong danh sách chat"
+            [ngModel]="listSearch()"
+            (ngModelChange)="listSearch.set($event)" />
+          @if (listSearch()) {
+            <button type="button" class="text-slate-400 hover:text-slate-600" aria-label="Xóa từ khóa" (click)="listSearch.set('')">✕</button>
+          }
+        </label>
       </div>
-      <div class="min-h-0 flex-1 overflow-y-auto">
+
+      <div class="chat-scroll min-h-0 flex-1 overflow-y-auto p-2">
         @if (displayContacts().length === 0) {
-          <div class="p-4 text-center text-sm text-slate-400">
-            <p>Chưa có cuộc chat nào.</p>
-            <button type="button" class="btn-secondary mt-3 !py-1.5 !px-3 text-xs" (click)="openPicker()">
-              Chọn học viên để nhắn tin
-            </button>
+          <div class="flex flex-col items-center px-4 py-10 text-center">
+            <span class="mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-slate-100 text-2xl">💬</span>
+            @if (listSearch()) {
+              <p class="text-sm text-slate-500">Không có cuộc chat nào khớp “{{ listSearch() }}”.</p>
+            } @else {
+              <p class="text-sm font-medium text-slate-600">Chưa có cuộc chat nào</p>
+              <p class="mt-1 text-xs text-slate-400">Chọn một học viên để bắt đầu trò chuyện.</p>
+              <button type="button" class="btn-primary mt-4 !px-4 !py-2 text-sm" (click)="openPicker()">+ Chọn học viên</button>
+            }
           </div>
         }
+
         @for (contact of displayContacts(); track contact.userId) {
+          @let name = contactName(contact);
+          @let unread = unreadCount(contact.userId);
+          @let last = preview(contact.userId);
           <div
-            class="group flex border-b border-slate-100 transition hover:bg-white"
-            [class.bg-white]="selectedUserId() === contact.userId"
-            [class.border-l-4]="selectedUserId() === contact.userId"
-            [class.border-l-primary-600]="selectedUserId() === contact.userId">
+            class="contact-item group"
+            [class.contact-item--active]="selectedUserId() === contact.userId">
             <button
               type="button"
-              class="flex min-w-0 flex-1 flex-col gap-1 px-3 py-3 text-left sm:px-4"
+              class="flex min-w-0 flex-1 items-center gap-3 px-2 py-2.5 text-left"
               (click)="selectUser(contact)">
-              <div class="flex items-center justify-between gap-2">
-                <span class="truncate font-medium text-slate-800">
-                  {{ contact.fullName ?? contact.username ?? contact.userId }}
+              <span class="chat-avatar h-11 w-11 text-sm" [style.background-color]="avatarColor(contact.userId)">
+                {{ initials(name) }}
+                @if (contact.avatarUrl) {
+                  <img [src]="contact.avatarUrl" alt="" class="chat-avatar-img" loading="lazy" />
+                }
+                @if (contact.isOnline) {
+                  <span class="chat-avatar-online" aria-label="Đang online"></span>
+                }
+              </span>
+              <span class="min-w-0 flex-1">
+                <span class="flex items-baseline justify-between gap-2">
+                  <span class="truncate text-sm text-slate-900" [class.font-bold]="unread > 0" [class.font-semibold]="unread === 0">{{ name }}</span>
+                  <span class="shrink-0 text-[11px]" [class]="unread > 0 ? 'font-semibold text-primary-600' : 'text-slate-400'">
+                    {{ relativeTime(last?.at ?? contact.lastMessageAt) }}
+                  </span>
                 </span>
-                <span class="shrink-0 flex items-center gap-1 text-xs" [class]="contact.isOnline ? 'text-emerald-600' : 'text-slate-400'">
-                  <span class="h-2 w-2 rounded-full" [class]="contact.isOnline ? 'bg-emerald-500' : 'bg-slate-400'"></span>
-                  <span class="hidden sm:inline">{{ contact.isOnline ? 'Online' : 'Offline' }}</span>
+                <span class="mt-0.5 flex items-center justify-between gap-2">
+                  @if (last) {
+                    <span class="truncate text-xs" [class]="unread > 0 ? 'font-semibold text-slate-800' : 'text-slate-500'">
+                      {{ last.fromAdmin ? 'Bạn: ' : '' }}{{ last.text }}
+                    </span>
+                  } @else if (contact.lastMessageAt) {
+                    <span class="truncate text-xs text-slate-400">{{ contact.username ? '@' + contact.username : 'Bấm để xem tin nhắn' }}</span>
+                  } @else {
+                    <span class="truncate text-xs font-medium text-primary-500">Cuộc chat mới</span>
+                  }
+                  @if (unread > 0) {
+                    <span class="chat-count-badge" [attr.aria-label]="unread + ' tin chưa đọc'">{{ unread > 9 ? '9+' : unread }}</span>
+                  }
                 </span>
-              </div>
-              @if (contact.username) {
-                <span class="truncate text-xs text-slate-500">{{ '@' + contact.username }}</span>
-              }
-              @if (contact.lastMessageAt) {
-                <span class="text-xs text-slate-400">Tin nhắn: {{ contact.lastMessageAt | date:'HH:mm dd/MM' }}</span>
-              } @else {
-                <span class="text-xs text-primary-500">Cuộc chat mới</span>
-              }
+              </span>
             </button>
             <button
               type="button"
-              class="shrink-0 px-2 text-slate-400 hover:text-red-500 md:text-slate-300 md:opacity-0 md:group-hover:opacity-100"
+              class="contact-hide-btn"
               title="Ẩn khỏi danh sách"
+              aria-label="Ẩn khỏi danh sách"
               (click)="removeFromChatList(contact.userId, $event)">
               ✕
             </button>
@@ -72,59 +109,136 @@
       </div>
     </aside>
 
-    <!-- Khung chat -->
+    <!-- ── Khung chat ── -->
     <section
-      class="flex min-h-0 min-w-0 flex-1 flex-col"
+      class="flex min-h-0 min-w-0 flex-1 flex-col bg-slate-50"
       [class.hidden]="isMobile() && !selectedUserId()">
       @if (!selectedUserId()) {
-        <div class="flex flex-1 flex-col items-center justify-center gap-3 p-4 text-center text-slate-400">
-          <span class="text-4xl">💬</span>
-          <p class="text-sm sm:text-base">Chọn cuộc chat hoặc bấm <strong class="text-slate-600">Chọn học viên</strong></p>
+        <div class="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
+          <span class="mb-2 flex h-20 w-20 items-center justify-center rounded-full bg-primary-50 text-4xl">💬</span>
+          <p class="text-base font-semibold text-slate-700">Chọn một cuộc chat để bắt đầu</p>
+          <p class="max-w-xs text-sm text-slate-400">Chọn học viên ở danh sách bên trái, hoặc bấm nút bên dưới để nhắn tin cho học viên mới.</p>
+          <button type="button" class="btn-secondary mt-3 !px-4 !py-2 text-sm" (click)="openPicker()">+ Chọn học viên</button>
         </div>
       } @else {
-        <div class="border-b border-slate-200 px-3 py-3 sm:px-4">
-          <div class="flex items-center gap-2">
-            @if (isMobile()) {
-              <button type="button" class="btn-secondary !px-2 !py-1.5 text-sm" (click)="backToContactList()">←</button>
-            }
-            <p class="min-w-0 flex-1 truncate text-sm font-semibold text-slate-800 sm:text-base">
-              Chat: {{ selectedUsername() }}
-            </p>
-            @if (selectedOnline()) {
-              <span class="shrink-0 flex items-center gap-1 text-xs text-emerald-600">
-                <span class="h-2 w-2 rounded-full bg-emerald-500"></span> Online
-              </span>
-            } @else {
-              <span class="shrink-0 flex items-center gap-1 text-xs text-slate-400">
-                <span class="h-2 w-2 rounded-full bg-slate-400"></span> Off
-              </span>
-            }
-          </div>
-        </div>
-
-        <div #messageList class="min-h-0 flex-1 space-y-3 overflow-y-auto bg-slate-50 p-3 sm:p-4">
-          @if (messages().length === 0) {
-            <p class="py-8 text-center text-sm text-slate-400">
-              Chưa có tin nhắn. Gửi tin đầu tiên bên dưới.
-            </p>
+        @let peerName = selectedUsername() || 'Học viên';
+        <!-- Thanh tiêu đề -->
+        <header class="flex items-center gap-3 border-b border-slate-200 bg-white px-3 py-2.5 sm:px-4">
+          @if (isMobile()) {
+            <button type="button" class="chat-icon-btn text-slate-600 hover:bg-slate-100" aria-label="Quay lại danh sách" (click)="backToContactList()">
+              <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+            </button>
           }
-          @for (msg of messages(); track msg.id) {
-            <div [class]="bubbleClass(msg)">
-              <p class="mb-0.5 text-xs font-semibold opacity-70">{{ senderLabel(msg) }}</p>
-              <p class="break-words text-sm">{{ msg.content }}</p>
-              <p class="mt-1 text-right text-[10px] opacity-60">{{ msg.timestamp | date:'HH:mm dd/MM' }}</p>
+          <span class="chat-avatar h-10 w-10 text-sm" [style.background-color]="avatarColor(selectedUserId()!)">
+            {{ initials(peerName) }}
+            @if (selectedContact()?.avatarUrl) {
+              <img [src]="selectedContact()!.avatarUrl" alt="" class="chat-avatar-img" />
+            }
+            @if (selectedOnline()) {
+              <span class="chat-avatar-online"></span>
+            }
+          </span>
+          <div class="min-w-0 flex-1">
+            <p class="truncate text-sm font-bold text-slate-900 sm:text-base">{{ peerName }}</p>
+            <p class="flex items-center gap-1.5 truncate text-xs" [class]="selectedOnline() ? 'text-emerald-600' : 'text-slate-400'">
+              <span class="h-1.5 w-1.5 shrink-0 rounded-full" [class]="selectedOnline() ? 'bg-emerald-500' : 'bg-slate-300'"></span>
+              {{ selectedOnline() ? 'Đang hoạt động' : 'Ngoại tuyến' }}
+              @if (selectedContact()?.username) {
+                <span class="text-slate-300">·</span>
+                <span class="truncate text-slate-400">{{ '@' + selectedContact()!.username }}</span>
+              }
+            </p>
+          </div>
+        </header>
+
+        <!-- Tin nhắn -->
+        <div #messageList class="chat-scroll chat-messages min-h-0 flex-1 overflow-y-auto px-3 py-4 sm:px-6">
+          @if (historyLoading()) {
+            <div class="flex justify-center py-10"><div class="spinner"></div></div>
+          } @else if (messages().length === 0) {
+            <div class="flex h-full flex-col items-center justify-center gap-2 py-8 text-center">
+              <span class="chat-avatar h-16 w-16 text-xl" [style.background-color]="avatarColor(selectedUserId()!)">
+                {{ initials(peerName) }}
+                @if (selectedContact()?.avatarUrl) {
+                  <img [src]="selectedContact()!.avatarUrl" alt="" class="chat-avatar-img" />
+                }
+              </span>
+              <p class="mt-1 text-sm font-semibold text-slate-700">{{ peerName }}</p>
+              <p class="text-xs text-slate-400">Chưa có tin nhắn. Hãy gửi lời chào đầu tiên 👋</p>
             </div>
           }
+
+          @if (!historyLoading()) {
+            @for (row of chatRows(); track row.key) {
+              @if (row.kind === 'date') {
+                <div class="chat-date-divider"><span>{{ row.label }}</span></div>
+              } @else {
+                <div
+                  class="chat-row"
+                  [class.chat-row--mine]="row.mine"
+                  [class.chat-row--first]="row.first">
+                  @if (!row.mine) {
+                    <div class="w-10 shrink-0">
+                      @if (row.first) {
+                        @if (row.bot) {
+                          <span class="chat-avatar h-10 w-10 bg-amber-400 text-base">🤖</span>
+                        } @else {
+                          <span class="chat-avatar h-10 w-10 text-xs" [style.background-color]="avatarColor(selectedUserId()!)">
+                            {{ initials(peerName) }}
+                            @if (selectedContact()?.avatarUrl) {
+                              <img [src]="selectedContact()!.avatarUrl" alt="" class="chat-avatar-img" />
+                            }
+                          </span>
+                        }
+                      }
+                    </div>
+                  }
+                  <div class="flex min-w-0 max-w-[80%] flex-col sm:max-w-[65%]" [class.items-end]="row.mine" [class.items-start]="!row.mine">
+                    <div
+                      class="chat-bubble"
+                      [class.chat-bubble--mine]="row.mine"
+                      [class.chat-bubble--bot]="row.bot"
+                      [class.chat-bubble--peer]="!row.mine && !row.bot"
+                      [class.chat-bubble--first]="row.first"
+                      [class.chat-bubble--last]="row.last"
+                      [attr.title]="row.msg.timestamp | date:'HH:mm dd/MM/yyyy'">
+                      @if (row.first && !row.mine) {
+                        <span class="chat-bubble-name">{{ senderLabel(row.msg) }}</span>
+                      }
+                      <span class="chat-bubble-text">{{ row.msg.content }}</span>
+                      <span class="chat-bubble-time">{{ row.msg.timestamp | date:'HH:mm' }}</span>
+                    </div>
+                  </div>
+                </div>
+              }
+            }
+          }
         </div>
 
-        <form (ngSubmit)="send()" class="flex gap-2 border-t border-slate-200 p-3 sm:p-4">
-          <input
-            [(ngModel)]="draft"
-            name="draft"
-            class="input-field min-w-0 flex-1"
-            placeholder="Nhập tin nhắn..." />
-          <button type="submit" class="btn-primary shrink-0 !px-3" [disabled]="!draft.trim()">Gửi</button>
+        <!-- Ô nhập -->
+        <form (ngSubmit)="send()" class="flex items-end gap-2 border-t border-slate-200 bg-white p-2.5 sm:p-3">
+          <div class="chat-composer flex-1">
+            <textarea
+              #composer
+              rows="1"
+              [(ngModel)]="draft"
+              name="draft"
+              class="block max-h-40 w-full resize-none border-0 bg-transparent px-4 py-2.5 text-sm text-slate-800 outline-none placeholder:text-slate-400 focus:ring-0"
+              placeholder="Nhập tin nhắn..."
+              aria-label="Nội dung tin nhắn"
+              (input)="resizeComposer()"
+              (keydown)="onComposerKeydown($event)"></textarea>
+          </div>
+          <button
+            type="submit"
+            class="chat-send-btn"
+            [disabled]="!draft.trim()"
+            title="Gửi (Enter)"
+            aria-label="Gửi tin nhắn">
+            <svg viewBox="0 0 24 24" class="h-5 w-5" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z" /></svg>
+          </button>
         </form>
+        <p class="hidden bg-white px-4 pb-2 text-[11px] text-slate-400 sm:block">Enter để gửi · Shift + Enter để xuống dòng</p>
       }
     </section>
   </div>

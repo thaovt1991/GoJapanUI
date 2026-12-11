@@ -28,10 +28,68 @@
 
 .sidebar-icon {
   @apply flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-base;
+  /* Dùng thuộc tính `scale` (không phải transform) để không đè animation nảy/lắc của icon Chat */
+  scale: 1;
+  transition: scale 0.2s ease-out, background-color 0.2s ease-out;
+}
+
+/* Hover / focus bàn phím → icon to ra; rời đi → tự thu nhỏ mượt nhờ transition */
+.sidebar-link:hover .sidebar-icon,
+.sidebar-link:focus-visible .sidebar-icon {
+  scale: 1.15;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-icon {
+    transition: none;
+  }
+
+  .sidebar-link:hover .sidebar-icon,
+  .sidebar-link:focus-visible .sidebar-icon {
+    scale: 1;
+  }
 }
 
 .sidebar-link-active .sidebar-icon {
   @apply bg-primary-100;
+}
+
+/* ── Icon "Quản trị Chat": nền gradient, badge + nảy khi có tin chưa đọc ── */
+.sidebar-icon.sidebar-icon-chat {
+  @apply relative bg-gradient-to-br from-primary-500 to-accent-500 shadow-sm shadow-primary-500/30;
+}
+
+.sidebar-link-active .sidebar-icon.sidebar-icon-chat {
+  @apply ring-2 ring-primary-100;
+}
+
+.sidebar-icon-chat--unread {
+  animation: chat-icon-bounce 2.4s ease-in-out infinite;
+}
+
+.sidebar-chat-badge {
+  @apply absolute -right-1.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-white bg-red-500 px-1 text-[10px] font-bold leading-none text-white;
+  animation: chat-badge-ping 1.5s ease-out infinite;
+}
+
+@keyframes chat-icon-bounce {
+  0%, 70%, 100% { transform: translateY(0); }
+  78% { transform: translateY(-4px); }
+  86% { transform: translateY(0); }
+  92% { transform: translateY(-2px); }
+}
+
+@keyframes chat-badge-ping {
+  0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.6); }
+  70% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-icon-chat--unread,
+  .sidebar-chat-badge {
+    animation: none;
+  }
 }
 
 .app-topbar {
@@ -65,6 +123,22 @@
 
 .user-avatar--guest {
   @apply bg-slate-400;
+}
+
+.user-avatar {
+  @apply relative shrink-0 overflow-visible;
+}
+
+.user-avatar-img {
+  @apply absolute inset-0 h-full w-full rounded-full bg-white object-cover;
+}
+
+.user-avatar--editable {
+  @apply cursor-pointer transition hover:ring-2 hover:ring-primary-500 hover:ring-offset-2;
+}
+
+.user-avatar-edit-badge {
+  @apply absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full border border-slate-200 bg-white text-[10px] shadow-sm;
 }
 
 .user-menu-backdrop {
@@ -184,6 +258,57 @@
 /* ── Nút thu gọn / mở rộng sidebar (desktop) ── */
 .sidebar-collapse-btn {
   @apply hidden shrink-0 items-center gap-3 border-t border-slate-200 px-6 py-3 text-sm font-medium text-slate-500 transition hover:bg-slate-50 hover:text-primary-700 lg:flex;
+}
+
+/* ── Thẻ trang trí cuối sidebar (phong cảnh Nhật) ── */
+.sidebar-art {
+  @apply mx-3 mb-3 shrink-0 overflow-hidden rounded-2xl border border-primary-100 bg-white shadow-sm;
+}
+
+.sidebar-art-scene {
+  @apply relative overflow-hidden;
+}
+
+.sidebar-petal {
+  @apply pointer-events-none absolute top-0 h-2 w-2 rounded-full bg-pink-300;
+  border-radius: 80% 0 80% 0;
+  opacity: 0;
+  animation: sidebar-petal-fall 6.5s linear infinite;
+}
+
+@keyframes sidebar-petal-fall {
+  0% { transform: translate(0, -6px) rotate(0deg); opacity: 0; }
+  10% { opacity: 0.9; }
+  100% { transform: translate(-40px, 120px) rotate(300deg); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-petal {
+    animation: none;
+    display: none;
+  }
+}
+
+/* Màn hình hơi thấp (vd laptop zoom 125%): bản gọn — giữ phần đáy (biển, chùa, torii, núi), cắt bớt bầu trời */
+@media (max-height: 760px) {
+  .sidebar-art-scene {
+    max-height: 96px;
+  }
+
+  .sidebar-art-scene svg {
+    height: 96px;
+  }
+}
+
+/* Màn hình rất thấp: ẩn hẳn để nhường chỗ cho menu */
+@media (max-height: 560px) {
+  .sidebar-art {
+    display: none;
+  }
+}
+
+.sidebar-collapsed .sidebar-art {
+  @apply lg:hidden;
 }
 
 /* ── Trạng thái sidebar thu gọn (chỉ áp dụng từ lg trở lên) ── */

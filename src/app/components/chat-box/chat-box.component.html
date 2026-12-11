@@ -1,56 +1,133 @@
 @if (auth.isLoggedIn() && auth.isStudent()) {
-  <div class="fixed bottom-0 right-0 z-50 w-full max-w-full p-3 sm:bottom-4 sm:right-4 sm:w-auto sm:max-w-none sm:p-0">
-    @if (!isOpen()) {
-      <div class="flex justify-end">
+  @if (!isOpen()) {
+    <!-- Nút chat nổi -->
+    <button
+      type="button"
+      class="chat-fab fixed bottom-4 right-4 z-50 flex h-14 w-14 items-center justify-center rounded-full text-white sm:bottom-6 sm:right-6"
+      [class.chat-fab--unread]="showUnreadBadge()"
+      (click)="openChat()"
+      [attr.aria-label]="showUnreadBadge() ? 'Có ' + chat.unreadCount() + ' tin nhắn mới — mở chat' : 'Mở chat hỗ trợ'"
+      title="Chat hỗ trợ">
+      <svg viewBox="0 0 24 24" class="h-7 w-7" fill="currentColor" aria-hidden="true">
+        <path d="M12 3C6.48 3 2 6.94 2 11.8c0 2.6 1.29 4.93 3.33 6.54-.13 1.2-.6 2.48-1.6 3.46 2.06-.1 3.86-.88 5.06-1.86.99.25 2.06.38 3.21.38 5.52 0 10-3.94 10-8.8S17.52 3 12 3Zm-4.5 10.05a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5Zm4.5 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5Zm4.5 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5Z" />
+      </svg>
+      @if (showUnreadBadge()) {
+        <span class="chat-unread-badge" aria-hidden="true">{{ unreadLabel() }}</span>
+      }
+    </button>
+  } @else {
+    <!-- Khung chat: mobile toàn màn hình, desktop popup góc phải -->
+    <section
+      class="chat-panel fixed inset-0 z-50 flex flex-col overflow-hidden bg-white sm:inset-auto sm:bottom-6 sm:right-6 sm:h-[min(36rem,calc(100dvh-6rem))] sm:w-[24rem] sm:rounded-2xl sm:border sm:border-slate-200 sm:shadow-2xl"
+      [class.chat-panel--expanded]="expanded()"
+      role="dialog"
+      aria-label="Chat hỗ trợ trực tuyến">
+      <!-- Header -->
+      <header class="chat-panel-header flex shrink-0 items-center gap-3 px-3 py-3 text-white sm:px-4">
+        <span class="chat-avatar h-10 w-10 bg-white/20 text-lg ring-2 ring-white/30" aria-hidden="true">
+          🎧
+          <span class="chat-avatar-online chat-status-dot" [attr.data-state]="connectionState()"></span>
+        </span>
+        <div class="min-w-0 flex-1">
+          <p class="truncate text-sm font-bold sm:text-base">Hỗ trợ trực tuyến</p>
+          <p class="truncate text-xs text-white/80">{{ statusText() }}</p>
+        </div>
         <button
           type="button"
-          class="chat-fab relative flex h-14 w-14 items-center justify-center rounded-full bg-primary-600 text-2xl text-white shadow-lg transition hover:bg-primary-700"
-          [class.chat-fab--unread]="showUnreadBadge()"
-          (click)="openChat()"
-          [attr.aria-label]="showUnreadBadge() ? 'Có tin nhắn mới — mở chat' : 'Mở chat hỗ trợ'">
-          💬
-          @if (showUnreadBadge()) {
-            <span class="chat-unread-dot" aria-hidden="true"></span>
+          class="chat-icon-btn chat-expand-btn text-white hover:bg-white/15"
+          [attr.aria-label]="expanded() ? 'Thu khung chat về cỡ nhỏ' : 'Phóng to khung chat'"
+          [attr.aria-pressed]="expanded()"
+          [title]="expanded() ? 'Thu nhỏ khung' : 'Phóng to'"
+          (click)="toggleExpanded()">
+          @if (expanded()) {
+            <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7" /></svg>
+          } @else {
+            <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>
           }
         </button>
-      </div>
-    } @else {
-      <div class="chat-panel mx-auto flex h-[min(75dvh,28rem)] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:mx-0 sm:h-[28rem] sm:max-w-none sm:w-96">
-        <div class="flex items-center justify-between bg-primary-600 px-4 py-3 text-white">
-          <div class="min-w-0">
-            <p class="truncate font-semibold">Hỗ trợ trực tuyến</p>
-            <p class="text-xs text-primary-100">Chat với Admin &amp; Bot</p>
-          </div>
-          <button type="button" class="shrink-0 text-xl leading-none hover:opacity-80" (click)="closeChat()">✕</button>
-        </div>
+        <button type="button" class="chat-icon-btn text-white hover:bg-white/15" aria-label="Thu nhỏ khung chat" title="Thu nhỏ (Esc)" (click)="closeChat()">
+          <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </button>
+      </header>
 
-        <div #messageList class="min-h-0 flex-1 space-y-3 overflow-y-auto bg-slate-50 p-3">
-          @if (loading()) {
-            <p class="text-center text-sm text-slate-400">Đang tải lịch sử...</p>
-          }
-          @for (msg of messages(); track msg.id) {
-            <div [class]="bubbleClass(msg)">
-              <p class="mb-0.5 text-xs font-semibold opacity-70">{{ senderLabel(msg) }}</p>
-              <p class="break-words text-sm">{{ msg.content }}</p>
-              <p class="mt-1 text-right text-[10px] opacity-60">{{ msg.timestamp | date:'HH:mm dd/MM' }}</p>
+      <!-- Tin nhắn -->
+      <div #messageList class="chat-scroll chat-messages min-h-0 flex-1 overflow-y-auto px-3 py-3">
+        @if (loading()) {
+          <div class="flex justify-center py-10"><div class="spinner"></div></div>
+        } @else if (connectionState() === 'error') {
+          <div class="flex h-full flex-col items-center justify-center gap-2 px-4 text-center">
+            <span class="flex h-14 w-14 items-center justify-center rounded-full bg-slate-100 text-2xl">📡</span>
+            <p class="text-sm font-semibold text-slate-700">Không kết nối được tới máy chủ chat</p>
+            <p class="text-xs text-slate-400">Vui lòng kiểm tra mạng rồi thử lại.</p>
+            <button type="button" class="btn-primary mt-2 !px-4 !py-2 text-sm" (click)="openChat()">Thử lại</button>
+          </div>
+        } @else {
+          @if (messages().length === 0) {
+            <div class="flex h-full flex-col items-center justify-center gap-2 px-4 text-center">
+              <span class="flex h-16 w-16 items-center justify-center rounded-full bg-primary-50 text-3xl">👋</span>
+              <p class="text-sm font-semibold text-slate-700">Xin chào!</p>
+              <p class="max-w-[16rem] text-xs text-slate-500">Bạn cần hỗ trợ gì về khóa học? Hãy gửi tin nhắn, Admin sẽ phản hồi sớm nhất.</p>
             </div>
           }
-        </div>
 
-        <div class="border-t border-slate-200 p-3">
-          <form (ngSubmit)="send()" class="flex gap-2">
-            <input
-              [(ngModel)]="draft"
-              name="draft"
-              class="input-field min-w-0 flex-1 !py-2"
-              placeholder="Nhập tin nhắn..."
-              [disabled]="!connected()" />
-            <button type="submit" class="btn-primary shrink-0 !px-3 !py-2" [disabled]="!draft.trim() || !connected()">
-              Gửi
-            </button>
-          </form>
-        </div>
+          @for (row of chatRows(); track row.key) {
+            @if (row.kind === 'date') {
+              <div class="chat-date-divider"><span>{{ row.label }}</span></div>
+            } @else {
+              <div class="chat-row" [class.chat-row--mine]="row.mine" [class.chat-row--first]="row.first">
+                @if (!row.mine) {
+                  <div class="w-8 shrink-0">
+                    @if (row.first) {
+                      <span class="chat-avatar h-8 w-8 text-sm" [class]="row.bot ? 'bg-amber-400' : 'bg-primary-600'">{{ row.bot ? '🤖' : '🎧' }}</span>
+                    }
+                  </div>
+                }
+                <div class="flex min-w-0 max-w-[80%] flex-col" [class.items-end]="row.mine" [class.items-start]="!row.mine">
+                  <div
+                    class="chat-bubble"
+                    [class.chat-bubble--mine]="row.mine"
+                    [class.chat-bubble--bot]="row.bot"
+                    [class.chat-bubble--peer]="!row.mine && !row.bot"
+                    [class.chat-bubble--first]="row.first"
+                    [class.chat-bubble--last]="row.last"
+                    [attr.title]="row.msg.timestamp | date:'HH:mm dd/MM/yyyy'">
+                    @if (row.first && !row.mine) {
+                      <span class="chat-bubble-name">{{ senderLabel(row.msg) }}</span>
+                    }
+                    <span class="chat-bubble-text">{{ row.msg.content }}</span>
+                    <span class="chat-bubble-time">{{ row.msg.timestamp | date:'HH:mm' }}</span>
+                  </div>
+                </div>
+              </div>
+            }
+          }
+        }
       </div>
-    }
-  </div>
+
+      <!-- Ô nhập -->
+      <form (ngSubmit)="send()" class="chat-panel-footer flex shrink-0 items-end gap-2 border-t border-slate-200 bg-white p-2.5">
+        <div class="chat-composer flex-1">
+          <textarea
+            #composer
+            rows="1"
+            [(ngModel)]="draft"
+            name="draft"
+            class="block max-h-32 w-full resize-none border-0 bg-transparent px-4 py-2.5 text-sm text-slate-800 outline-none placeholder:text-slate-400 focus:ring-0 disabled:cursor-not-allowed"
+            [placeholder]="connected() ? 'Nhập tin nhắn...' : 'Đang chờ kết nối...'"
+            aria-label="Nội dung tin nhắn"
+            [disabled]="!connected()"
+            (input)="resizeComposer()"
+            (keydown)="onComposerKeydown($event)"></textarea>
+        </div>
+        <button
+          type="submit"
+          class="chat-send-btn"
+          [disabled]="!draft.trim() || !connected()"
+          title="Gửi (Enter)"
+          aria-label="Gửi tin nhắn">
+          <svg viewBox="0 0 24 24" class="h-5 w-5" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z" /></svg>
+        </button>
+      </form>
+    </section>
+  }
 }

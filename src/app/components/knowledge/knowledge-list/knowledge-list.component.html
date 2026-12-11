@@ -1,21 +1,20 @@
 <div class="page-container">
-  <div class="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-center sm:justify-between">
+  <div class="mb-4 flex flex-col gap-4 sm:mb-6 sm:flex-row sm:items-center sm:justify-between">
     <div>
       <h1 class="page-title">Kiến thức về Nhật Bản</h1>
       <p class="page-subtitle">Văn hóa, con người, lễ hội, ẩm thực và cuộc sống ở Nhật Bản</p>
     </div>
-    @if (auth.isAdmin()) {
-      <a routerLink="/admin/knowledge/new" appFloatingCreate="Đăng bài" class="btn-primary w-full text-center sm:w-auto">+ Đăng bài</a>
-    }
-  </div>
-
-  <div class="mb-6">
-    <input
-      type="search"
-      class="input-field sm:max-w-md"
-      placeholder="🔍 Tìm theo tiêu đề hoặc tóm tắt..."
-      [(ngModel)]="search"
-      (ngModelChange)="onSearchChange($event)" />
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:shrink-0">
+      <input
+        type="search"
+        class="input-field sm:w-72"
+        placeholder="🔍 Tìm bài viết..."
+        [(ngModel)]="search"
+        (ngModelChange)="onSearchChange($event)" />
+      @if (auth.isAdmin()) {
+        <a routerLink="/admin/knowledge/new" appFloatingCreate="Đăng bài" class="btn-primary w-full whitespace-nowrap text-center sm:w-auto">+ Đăng bài</a>
+      }
+    </div>
   </div>
 
   @if (loading()) {

@@ -1,4 +1,4 @@
-import { Injectable, inject, OnDestroy, signal } from '@angular/core';
+import { Injectable, computed, inject, OnDestroy, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import * as signalR from '@microsoft/signalr';
 import { Subject, Observable } from 'rxjs';
@@ -28,9 +28,13 @@ export class ChatService implements OnDestroy {
   private chatOpen = false;
   /** Thời điểm (ms) tin nhắn đến cuối cùng đã xem — tránh badge đỏ sai. */
   private lastReadAtMs = 0;
-  private readonly unreadSignal = signal(false);
+  /** Số tin nhắn đến chưa đọc khi khung chat học viên đang đóng. */
+  private readonly unreadCountSignal = signal(0);
+  /** Id các tin đã đếm — tránh đếm trùng khi SignalR gửi lại cùng một tin. */
+  private readonly countedUnreadIds = new Set<string>();
+  readonly unreadCount = this.unreadCountSignal.asReadonly();
   /** Có tin nhắn mới chưa đọc (chỉ hiện trên nút chat khi khung đóng). */
-  readonly hasUnread = this.unreadSignal.asReadonly();
+  readonly hasUnread = computed(() => this.unreadCountSignal() > 0);
 
   private readonly messageSubject = new Subject<ChatMessage>();
   private readonly onlineStatusSubject = new Subject<UserOnlineStatus>();
@@ -102,7 +106,7 @@ export class ChatService implements OnDestroy {
       }
     }
     this.lastReadAtMs = Math.max(latest, Date.now());
-    this.unreadSignal.set(false);
+    this.resetUnread();
   }
 
   /** Tin đến khi khung chat đang mở — cập nhật mốc đã đọc. */
@@ -111,12 +115,17 @@ export class ChatService implements OnDestroy {
     if (!userId || !this.isIncomingForStudent(message, userId)) return;
 
     this.lastReadAtMs = Math.max(this.lastReadAtMs, this.messageTimeMs(message));
-    this.unreadSignal.set(false);
+    this.resetUnread();
+  }
+
+  private resetUnread(): void {
+    this.unreadCountSignal.set(0);
+    this.countedUnreadIds.clear();
   }
 
   clearUnread(): void {
     this.lastReadAtMs = Date.now();
-    this.unreadSignal.set(false);
+    this.resetUnread();
   }
 
   setAdminSelectedUserId(userId: string | null): void {
@@ -219,7 +228,7 @@ export class ChatService implements OnDestroy {
     }
     this.chatOpen = false;
     this.lastReadAtMs = 0;
-    this.unreadSignal.set(false);
+    this.resetUnread();
   }
 
   /** Chuẩn hóa payload SignalR (camelCase / PascalCase). */
@@ -256,12 +265,15 @@ export class ChatService implements OnDestroy {
 
     if (this.chatOpen) {
       this.lastReadAtMs = Math.max(this.lastReadAtMs, msgTime);
-      this.unreadSignal.set(false);
+      this.resetUnread();
       return;
     }
 
     if (msgTime > this.lastReadAtMs) {
-      this.unreadSignal.set(true);
+      const key = message.id || `${message.senderId}|${message.timestamp}|${message.content}`;
+      if (this.countedUnreadIds.has(key)) return;
+      this.countedUnreadIds.add(key);
+      this.unreadCountSignal.update(n => n + 1);
     }
   }
 

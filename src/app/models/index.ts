@@ -13,6 +13,8 @@ export interface ChatContact {
   fullName?: string;
   isOnline: boolean;
   lastMessageAt?: string;
+  /** URL ảnh đại diện; không có = hiển thị chữ cái đầu. */
+  avatarUrl?: string | null;
 }
 
 export interface UserProfile {
@@ -26,6 +28,17 @@ export interface UserProfile {
   isOnline: boolean;
   currentCourseId?: string;
   currentCourseTitle?: string;
+  /** URL ảnh đại diện; không có = hiển thị chữ cái đầu. */
+  avatarUrl?: string | null;
+  email?: string;
+  phoneNumber?: string;
+}
+
+/** Payload người dùng tự cập nhật hồ sơ (Email / SĐT dùng nhận OTP nên không cho tự sửa). */
+export interface UpdateMyProfileRequest {
+  fullName: string;
+  dateOfBirth: string;
+  gender: string;
 }
 
 export interface UserOnlineStatus {
@@ -116,14 +129,15 @@ export interface Course {
   /** Giá khuyến mãi, null/undefined = không giảm giá */
   salePrice?: number | null;
   isHidden: boolean;
-  lessons: LessonSummary[];
+  /** Số bài học — danh sách khóa học không trả mảng bài học, chi tiết lấy qua getCourseDetail */
+  lessonCount: number;
   /** Ảnh đại diện dạng data URL base64, rỗng = chưa có ảnh */
   imageBase64?: string;
   /** Số học viên đã đăng ký — chỉ có khi Admin gọi danh sách khóa học */
   enrolledCount?: number | null;
 }
 
-export interface CourseDetail extends Omit<Course, 'lessons'> {
+export interface CourseDetail extends Omit<Course, 'lessonCount'> {
   lessons: Lesson[];
 }
 
@@ -254,6 +268,7 @@ export interface StudentSummary {
   isOnline: boolean;
   enrolledCourseCount: number;
   createdAt: string;
+  avatarUrl?: string | null;
 }
 
 export interface EnrolledCourseSummary {
@@ -281,6 +296,7 @@ export interface StudentDetail {
   createdAt: string;
   enrolledCourses: EnrolledCourseSummary[];
   courseProgresses: StudentCourseProgress[];
+  avatarUrl?: string | null;
 }
 
 /** Học viên đã xóa mềm — nằm trong danh sách "Đã xóa" 30 ngày trước khi bị xóa vĩnh viễn. */

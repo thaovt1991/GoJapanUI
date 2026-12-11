@@ -70,7 +70,7 @@
   }
 
   .page-container {
-    @apply mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-8 lg:px-8;
+    @apply mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-6 lg:px-8;
   }
 
   .page-container-md {
@@ -82,12 +82,12 @@
   }
 
   .page-title {
-    @apply text-2xl font-bold sm:text-3xl;
+    @apply text-xl font-bold leading-tight sm:text-2xl;
     color: var(--app-fg);
   }
 
   .page-subtitle {
-    @apply mt-1 text-sm sm:mt-2 sm:text-base;
+    @apply mt-1 text-sm;
     color: var(--app-fg-muted);
   }
 
@@ -328,4 +328,9 @@
   .lesson-tree-child {
     padding-left: 1rem;
   }
+}
+
+/* Khung chat học viên mở toàn màn hình trên mobile → khóa cuộn trang phía sau */
+body.chat-box-open {
+  overflow: hidden;
 }
