@@ -1,5 +1,7 @@
 <div>
-  <label class="mb-1 block text-xs font-medium text-slate-600">Nội dung bài học</label>
+  @if (label) {
+    <label class="mb-1 block text-xs font-medium text-slate-600">{{ label }}</label>
+  }
 
   <div #wrapper class="lesson-editor relative rounded-lg bg-white" [class.lesson-editor--disabled]="disabled">
     <div #editor></div>

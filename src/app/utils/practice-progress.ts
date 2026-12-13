@@ -1,11 +1,13 @@
 /**
- * Tiến độ Luyện nghe / Luyện Kanji lưu ở localStorage (theo người dùng + khóa học).
+ * Tiến độ Luyện nghe / Luyện Kanji / bài tập Đọc hiểu, Ngữ pháp lưu ở localStorage (theo người dùng + khóa học).
  * Đổi máy / xóa dữ liệu trình duyệt thì mất — chấp nhận ở giai đoạn đầu.
  */
 
 const PREFIX = 'gojapan.practice';
 
-function storageKey(kind: 'kanji-known' | 'listening-result', userId: string | null, courseId: string): string {
+type StorageKind = 'kanji-known' | 'listening-result' | 'reading-result' | 'grammar-result';
+
+function storageKey(kind: StorageKind, userId: string | null, courseId: string): string {
   return `${PREFIX}.${kind}.${userId ?? 'guest'}.${courseId}`;
 }
 
@@ -49,6 +51,17 @@ export function loadListeningResults(userId: string | null, courseId: string): R
 
 export function saveListeningResults(userId: string | null, courseId: string, results: Record<string, ListeningResult>): void {
   writeJson(storageKey('listening-result', userId, courseId), results);
+}
+
+/** Kết quả bài tập gần nhất của mỗi bài đọc hiểu / ngữ pháp (cùng cấu trúc với luyện nghe). */
+export function loadArticleResults(kind: 'reading' | 'grammar', userId: string | null, courseId: string): Record<string, ListeningResult> {
+  return readJson<Record<string, ListeningResult>>(storageKey(`${kind}-result`, userId, courseId), {});
+}
+
+export function saveArticleResults(
+  kind: 'reading' | 'grammar', userId: string | null, courseId: string, results: Record<string, ListeningResult>
+): void {
+  writeJson(storageKey(`${kind}-result`, userId, courseId), results);
 }
 
 /** Tách chuỗi cách đọc "ニチ、ジツ" / "ひ, か" thành mảng. */

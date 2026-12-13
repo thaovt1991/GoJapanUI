@@ -16,10 +16,11 @@ import { isOfficeFile, officeViewerUrl } from '../../utils/office-viewer';
 import { LessonContentViewComponent } from '../shared/lesson-content-view/lesson-content-view.component';
 import { LessonTitleStyleDirective } from '../../directives/lesson-title-style.directive';
 import { ListeningPracticeComponent } from './listening-practice/listening-practice.component';
+import { StudyArticlePracticeComponent } from './study-article-practice/study-article-practice.component';
 import { KanjiPracticeComponent } from './kanji-practice/kanji-practice.component';
 import { ancestorKeys, descendantKeys, flattenLessonTree, LessonTreeNode, MAX_LESSON_DEPTH } from '../../utils/lesson-tree';
 
-type LearningTab = 'lessons' | 'listening' | 'kanji' | 'files' | 'quizzes';
+type LearningTab = 'lessons' | 'listening' | 'kanji' | 'reading' | 'grammar' | 'files' | 'quizzes';
 type QuizPanel = 'list' | 'history';
 /** Tab bên trong nội dung một bài học */
 type LessonContentTab = 'content' | 'vocabulary';
@@ -33,7 +34,7 @@ type ViewableFile = Pick<StudentCourseFile, 'id' | 'fileName' | 'resourceType' |
 @Component({
   selector: 'app-learning-space',
   standalone: true,
-  imports: [RouterLink, DatePipe, LessonContentViewComponent, ListeningPracticeComponent, KanjiPracticeComponent, LessonTitleStyleDirective],
+  imports: [RouterLink, DatePipe, LessonContentViewComponent, ListeningPracticeComponent, KanjiPracticeComponent, StudyArticlePracticeComponent, LessonTitleStyleDirective],
   templateUrl: './learning-space.component.html',
   styleUrls: ['./learning-space.component.css']
 })
@@ -263,7 +264,9 @@ export class LearningSpaceComponent implements OnInit, OnDestroy {
     if (!this.courseId) return;
 
     const tab = this.route.snapshot.queryParamMap.get('tab');
-    if (tab === 'files' || tab === 'quizzes' || tab === 'listening' || tab === 'kanji') this.activeTab.set(tab);
+    if (tab === 'files' || tab === 'quizzes' || tab === 'listening' || tab === 'kanji' || tab === 'reading' || tab === 'grammar') {
+      this.activeTab.set(tab);
+    }
 
     const queryLessonId = this.route.snapshot.queryParamMap.get('lessonId');
 

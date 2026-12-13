@@ -888,3 +888,33 @@ export interface KanjiItem {
 }
 
 export type UpsertKanjiRequest = Omit<KanjiItem, 'id' | 'courseId' | 'updatedAt'>;
+
+// ── Đọc hiểu / Ngữ pháp ──
+
+/** Cũng là đoạn route API: /api/(admin/)courses/{courseId}/{kind} */
+export type StudyArticleKind = 'reading' | 'grammar';
+
+/** Bài đọc hiểu / bài ngữ pháp: nội dung HTML (trình soạn thảo) + câu trắc nghiệm tự luyện (có thể rỗng). */
+export interface StudyArticle {
+  id: string;
+  courseId: string;
+  title: string;
+  description: string;
+  /** HTML từ trình soạn thảo, hiển thị bằng app-lesson-content-view */
+  content: string;
+  order: number;
+  isPublished: boolean;
+  /** Cùng cấu trúc câu hỏi luyện nghe */
+  questions: ListeningQuestion[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface UpsertStudyArticleRequest {
+  title: string;
+  description?: string;
+  content: string;
+  order: number;
+  isPublished: boolean;
+  questions: UpsertListeningQuestionRequest[];
+}

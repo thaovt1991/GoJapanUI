@@ -65,6 +65,9 @@ export class LessonContentEditorComponent implements OnInit, OnChanges, OnDestro
 
   @Input({ required: true }) control!: FormControl<string>;
   @Input() disabled = false;
+  /** Nhãn phía trên trình soạn thảo (rỗng = không hiện nhãn) */
+  @Input() label = 'Nội dung bài học';
+  @Input() placeholder = 'Nhập nội dung bài học... Dán ảnh bằng Ctrl+V hoặc kéo thả ảnh vào đây.';
 
   @ViewChild('wrapper', { static: true }) private wrapperRef!: ElementRef<HTMLDivElement>;
   @ViewChild('editor', { static: true }) private editorRef!: ElementRef<HTMLDivElement>;
@@ -119,7 +122,7 @@ export class LessonContentEditorComponent implements OnInit, OnChanges, OnDestro
 
     const quill = new Quill(this.editorRef.nativeElement, {
       theme: 'snow',
-      placeholder: 'Nhập nội dung bài học... Dán ảnh bằng Ctrl+V hoặc kéo thả ảnh vào đây.',
+      placeholder: this.placeholder,
       modules: {
         toolbar: {
           container: TOOLBAR,

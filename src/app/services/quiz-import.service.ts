@@ -55,6 +55,23 @@ export class QuizImportService {
     await this.writeTemplate(rows, [40, 16, 16, 16, 16, 10, 40], 'mau-cau-hoi-luyen-nghe.xlsx');
   }
 
+  /** Tải file Excel mẫu câu hỏi tự luyện cho bài ngữ pháp / đọc hiểu (trắc nghiệm + giải thích). */
+  async downloadPracticeTemplate(kind: 'grammar' | 'reading'): Promise<void> {
+    const header = ['Câu hỏi', 'A', 'B', 'C', 'D', 'Đáp án', 'Giải thích'];
+    const rows = kind === 'grammar'
+      ? [
+          header,
+          ['毎朝コーヒーを（　）います。', '飲んで', '飲み', '飲む', '飲んだ', 'A', 'Vて + います: thói quen lặp lại hằng ngày.'],
+          ['雨が（　）、出かけません。', '降ったら', '降るので', '降って', '', 'B', '〜ので: chỉ nguyên nhân, lý do.']
+        ]
+      : [
+          header,
+          ['田中さんは週末に何をしましたか。', '映画を見た', '買い物をした', '家で休んだ', '', 'A', 'Đoạn văn có câu 「週末に映画を見ました」.'],
+          ['Tác giả cảm thấy thế nào?', 'Vui', 'Buồn', 'Mệt', 'Lo lắng', 'A', 'Câu cuối 「とても楽しかったです」.']
+        ];
+    await this.writeTemplate(rows, [40, 16, 16, 16, 16, 10, 40], kind === 'grammar' ? 'mau-cau-hoi-ngu-phap.xlsx' : 'mau-cau-hoi-doc-hieu.xlsx');
+  }
+
   private async writeTemplate(rows: (string | number)[][], widths: number[], fileName: string): Promise<void> {
     const XLSX = await import('xlsx');
     const ws = XLSX.utils.aoa_to_sheet(rows);

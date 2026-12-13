@@ -41,6 +41,12 @@
       <button type="button" class="tab-btn" [class.tab-active]="activeTab() === 'kanji'" (click)="switchTab('kanji')">
         <span class="font-jp">漢</span> Luyện Kanji
       </button>
+      <button type="button" class="tab-btn" [class.tab-active]="activeTab() === 'reading'" (click)="switchTab('reading')">
+        📄 Đọc hiểu
+      </button>
+      <button type="button" class="tab-btn" [class.tab-active]="activeTab() === 'grammar'" (click)="switchTab('grammar')">
+        📝 Ngữ pháp
+      </button>
       @if (auth.isStudent()) {
         <button type="button" class="tab-btn" [class.tab-active]="activeTab() === 'files'" (click)="switchTab('files')">
           📁 Tài liệu
@@ -336,6 +342,14 @@
 
     @if (activeTab() === 'kanji') {
       <app-kanji-practice [courseId]="courseId" />
+    }
+
+    @if (activeTab() === 'reading') {
+      <app-study-article-practice kind="reading" [courseId]="courseId" />
+    }
+
+    @if (activeTab() === 'grammar') {
+      <app-study-article-practice kind="grammar" [courseId]="courseId" />
     }
 
     @if (activeTab() === 'files' && auth.isStudent()) {
