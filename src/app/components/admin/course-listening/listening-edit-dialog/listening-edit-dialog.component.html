@@ -39,7 +39,7 @@
 
       <div class="rounded-lg border p-3" [class.border-slate-200]="!err('audio')" [class.border-red-300]="err('audio')">
         <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <label for="listening-audio" class="block text-sm font-medium text-slate-700">Audio / video *</label>
+          <label for="listening-audio" class="block text-sm font-medium text-slate-700">Audio / video * và ảnh minh họa</label>
           <div class="flex overflow-hidden rounded-lg border border-slate-200 text-sm" role="radiogroup" aria-label="Loại media">
             <label class="flex cursor-pointer items-center gap-1.5 px-3 py-1" [class]="form.mediaType === 'audio' ? 'bg-primary-600 text-white' : 'bg-white text-slate-600 hover:bg-slate-50'">
               <input type="radio" class="sr-only" name="listening-media-type" value="audio" [(ngModel)]="form.mediaType" />
@@ -70,6 +70,12 @@
             <audio class="mt-3 w-full" controls preload="none" [src]="form.audioUrl.trim()"></audio>
           }
         }
+
+        <!-- Ảnh minh họa: nhiều ảnh, có thứ tự — chung khung với audio / video -->
+        <div class="mt-3 border-t border-slate-200 pt-3">
+          <app-image-list-editor [(images)]="form.imageUrls" [maxImages]="maxImages" [compact]="true" (uploadingChange)="imageUploading.set($event)"
+            hint="Không bắt buộc. Ảnh hiện dưới trình phát cho học viên (vd: tranh của đề &quot;nhìn tranh chọn đáp án&quot;)." />
+        </div>
       </div>
 
       <div class="grid gap-4 sm:grid-cols-2">

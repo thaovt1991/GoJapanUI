@@ -1,0 +1,40 @@
+<div [class]="compact() ? '' : 'rounded-lg border border-slate-200 p-3'">
+  <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+    <span class="text-sm font-medium text-slate-700">{{ label() }} ({{ images().length }}/{{ maxImages() }})</span>
+    <label class="btn-secondary cursor-pointer whitespace-nowrap !py-1.5 text-center text-sm"
+      [class.pointer-events-none]="slotsLeft() === 0" [class.opacity-60]="slotsLeft() === 0">
+      @if (uploads() > 0) { <span class="spinner"></span> Đang tải {{ uploads() }} ảnh... } @else { ⬆ Tải ảnh }
+      <input type="file" class="hidden" multiple [accept]="imageAccept" (change)="onFilesSelected($event)" [disabled]="slotsLeft() === 0" />
+    </label>
+  </div>
+  <div class="flex flex-col gap-2 sm:flex-row">
+    <input class="input-field flex-1" [(ngModel)]="urlDraft" [ngModelOptions]="{ standalone: true }"
+      (keydown.enter)="$event.preventDefault(); addUrl()"
+      placeholder="Hoặc dán link ảnh (https://...) rồi bấm Thêm" [attr.aria-label]="'Link ' + label()" />
+    <button type="button" class="btn-secondary whitespace-nowrap" [disabled]="!urlDraft.trim() || slotsLeft() === 0" (click)="addUrl()">+ Thêm</button>
+  </div>
+  <p class="mt-1 text-xs text-slate-500">
+    @if (hint()) { {{ hint() }} }
+    Chọn được nhiều ảnh một lúc · jpg, png, gif, webp, bmp, tối đa 10 MB / ảnh.
+  </p>
+  @if (images().length > 0) {
+    <ul class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      @for (url of images(); track url; let ii = $index; let first = $first; let last = $last) {
+        <li class="relative overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
+          <a [href]="url" target="_blank" rel="noopener" [title]="'Mở ảnh ' + (ii + 1) + ' trong tab mới'">
+            <img [src]="url" [alt]="'Ảnh ' + (ii + 1)" class="aspect-[4/3] w-full object-contain" loading="lazy" (error)="onImageError($event)" />
+          </a>
+          <span class="absolute left-1.5 top-1.5 rounded bg-slate-900/60 px-1.5 text-xs font-medium text-white">{{ ii + 1 }}</span>
+          <button type="button" class="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-slate-500 shadow hover:bg-red-50 hover:text-red-600"
+            (click)="remove(ii)" [attr.aria-label]="'Xóa ảnh ' + (ii + 1)" title="Xóa ảnh">✕</button>
+          <div class="flex border-t border-slate-200 bg-white text-sm">
+            <button type="button" class="flex-1 py-1 text-slate-500 hover:bg-slate-100 disabled:opacity-30" [disabled]="first"
+              (click)="move(ii, -1)" [attr.aria-label]="'Đưa ảnh ' + (ii + 1) + ' lên trước'" title="Đưa lên trước">◀</button>
+            <button type="button" class="flex-1 border-l border-slate-200 py-1 text-slate-500 hover:bg-slate-100 disabled:opacity-30" [disabled]="last"
+              (click)="move(ii, 1)" [attr.aria-label]="'Đưa ảnh ' + (ii + 1) + ' ra sau'" title="Đưa ra sau">▶</button>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</div>

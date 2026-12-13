@@ -13,11 +13,15 @@ import {
   QUIZ_MEDIA_ACCEPT, QUIZ_MEDIA_MAX_BYTES, toEmbedVideoUrl
 } from '../../../utils/media-url';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { ImageListEditorComponent } from '../../shared/image-list-editor/image-list-editor.component';
+
+/** Ảnh minh họa gắn theo đoạn nghe (lưu chép vào từng câu) — khớp BE: QuizService.MaxQuestionImages */
+const MAX_QUESTION_IMAGES = 10;
 
 @Component({
   selector: 'app-quiz-editor',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, ImageListEditorComponent],
   templateUrl: './quiz-editor.component.html',
   styleUrls: ['./quiz-editor.component.css']
 })
@@ -42,7 +46,10 @@ export class QuizEditorComponent implements OnInit {
   readonly mediaAccept = QUIZ_MEDIA_ACCEPT;
   /** Các câu (theo control, không theo chỉ số vì chỉ số đổi khi xóa câu) đang tải file lên */
   private readonly uploadingControls = signal<ReadonlySet<AbstractControl>>(new Set());
-  readonly anyUploading = computed(() => this.uploadingControls().size > 0);
+  /** Các câu đang tải ảnh minh họa lên */
+  private readonly imageUploadingControls = signal<ReadonlySet<AbstractControl>>(new Set());
+  readonly anyUploading = computed(() => this.uploadingControls().size > 0 || this.imageUploadingControls().size > 0);
+  readonly maxQuestionImages = MAX_QUESTION_IMAGES;
   private readonly embedUrlCache = new Map<string, SafeResourceUrl>();
 
   // ── Import câu hỏi từ file ──
@@ -113,6 +120,7 @@ export class QuizEditorComponent implements OnInit {
             ...q,
             sharedAudio: idx > 0 && !!q.audioUrl && q.audioUrl === sorted[idx - 1].audioUrl
           })));
+          this.consolidateGroupImages();
         }
         this.pageLoading.set(false);
       },
@@ -128,6 +136,7 @@ export class QuizEditorComponent implements OnInit {
     content?: string;
     audioUrl?: string | null;
     passage?: string | null;
+    imageUrls?: string[];
     isWriting?: boolean;
     options?: { optionId: string; text: string }[];
     correctOptionId?: string | null;
@@ -167,6 +176,7 @@ export class QuizEditorComponent implements OnInit {
       audioUrl: [q?.audioUrl ?? ''],
       sharedAudio: [q?.sharedAudio ?? false],
       passage: [q?.passage ?? ''],
+      imageUrls: this.fb.nonNullable.control<string[]>([...(q?.imageUrls ?? [])]),
       isWriting: [q?.isWriting ?? false],
       correctOptionId: [q?.correctOptionId ?? optionIdA],
       correctTextAnswer: [q?.correctTextAnswer ?? ''],
@@ -217,19 +227,25 @@ export class QuizEditorComponent implements OnInit {
   async removeQuestion(index: number): Promise<void> {
     if (this.questions.length <= 1) return;
     if (this.isUploading(index)) {
-      this.toast.error('Câu này đang tải file audio / video, vui lòng đợi xong rồi xóa.');
+      this.toast.error('Câu này đang tải file audio / video hoặc ảnh, vui lòng đợi xong rồi xóa.');
       return;
     }
+    // Câu duy nhất của đoạn nghe → ảnh của đoạn mất theo
+    const lostImages = this.isListening && this.isGroupHead(index) && this.isGroupEnd(index) ? this.imagesAt(index).length : 0;
     const ok = await this.confirmDialog.confirm({
       title: 'Xóa câu hỏi',
-      message: `Xóa câu hỏi số ${index + 1}? Nội dung câu hỏi và các đáp án đã nhập sẽ bị mất.`
+      message: `Xóa câu hỏi số ${index + 1}? Nội dung câu hỏi và các đáp án đã nhập sẽ bị mất.${lostImages ? ` Đây là câu duy nhất của đoạn nghe nên ${lostImages} ảnh minh họa của đoạn cũng bị xóa vĩnh viễn khi bấm Lưu.` : ''}`
     });
     if (!ok) return;
 
     // Xóa câu đầu đoạn nghe → câu kế tiếp trong đoạn nhận lại audio, đoạn nghe không mất
     const next = this.questions.at(index + 1);
     if (this.isGroupHead(index) && next?.get('sharedAudio')?.value) {
-      next.patchValue({ sharedAudio: false, audioUrl: this.questions.at(index).get('audioUrl')?.value ?? '' });
+      next.patchValue({
+        sharedAudio: false,
+        audioUrl: this.questions.at(index).get('audioUrl')?.value ?? '',
+        imageUrls: this.imagesAt(index)
+      });
     }
     this.questions.removeAt(index);
     if (index === 0 && this.questions.length > 0) this.questions.at(0).patchValue({ sharedAudio: false });
@@ -285,23 +301,56 @@ export class QuizEditorComponent implements OnInit {
     this.focusQuestion(end + 1);
   }
 
-  /** Tách câu thành đoạn nghe mới (các câu dùng chung phía sau đi theo). */
+  /** Tách câu thành đoạn nghe mới (các câu dùng chung phía sau đi theo); đoạn mới chưa có ảnh. */
   splitGroup(index: number): void {
-    this.questions.at(index).patchValue({ sharedAudio: false, audioUrl: '' });
+    this.questions.at(index).patchValue({ sharedAudio: false, audioUrl: '', imageUrls: [] });
   }
 
   /** Gộp đoạn nghe bắt đầu tại câu index vào đoạn phía trên (bỏ audio của đoạn này). */
   async mergeIntoPrevGroup(index: number): Promise<void> {
     if (index === 0 || this.isUploading(index)) return;
     const url = (this.questions.at(index).get('audioUrl')?.value ?? '').trim();
+    const images = this.imagesAt(index);
+    const head = this.groupHeadOf(index - 1);
+    const merged = [...this.imagesAt(head), ...images.filter(u => !this.imagesAt(head).includes(u))];
+    if (merged.length > MAX_QUESTION_IMAGES) {
+      this.toast.error(`Gộp xong đoạn nghe sẽ có ${merged.length} ảnh, vượt quá ${MAX_QUESTION_IMAGES} ảnh / đoạn. Hãy xóa bớt ảnh trước khi gộp.`);
+      return;
+    }
     if (url) {
       const ok = await this.confirmDialog.confirm({
         title: 'Gộp vào đoạn nghe trên',
-        message: `Gộp đoạn nghe ${this.groupNumber(index)} vào đoạn nghe phía trên? Audio / video của đoạn này sẽ bị gỡ khỏi bài (file vẫn còn trong Quản lý file khóa học).`
+        message: `Gộp đoạn nghe ${this.groupNumber(index)} vào đoạn nghe phía trên? Audio / video của đoạn này sẽ bị gỡ khỏi bài (file vẫn còn trong Quản lý file khóa học).${images.length ? ` ${images.length} ảnh minh họa được chuyển sang đoạn nghe phía trên.` : ''}`
       });
       if (!ok) return;
     }
-    this.questions.at(index).patchValue({ sharedAudio: true, audioUrl: '' });
+    this.questions.at(head).patchValue({ imageUrls: merged });
+    this.questions.at(index).patchValue({ sharedAudio: true, audioUrl: '', imageUrls: [] });
+  }
+
+  // ───────────────────────── Ảnh minh họa theo đoạn nghe ─────────────────────────
+  // Ảnh của đoạn nằm ở control imageUrls của câu đầu đoạn; câu sau trong đoạn để rỗng. Khi lưu chép vào từng câu.
+
+  private imagesAt(index: number): string[] {
+    return [...((this.questions.at(index)?.get('imageUrls')?.value as string[] | undefined) ?? [])];
+  }
+
+  private groupHeadOf(index: number): number {
+    let i = index;
+    while (i > 0 && !this.isGroupHead(i)) i--;
+    return i;
+  }
+
+  /** Mở đề: gộp ảnh của mọi câu trong đoạn lên câu đầu đoạn (theo thứ tự câu, bỏ trùng). */
+  private consolidateGroupImages(): void {
+    for (let i = 0; i < this.questions.length; i++) {
+      if (this.isGroupHead(i)) continue;
+      const head = this.groupHeadOf(i);
+      const headImages = this.imagesAt(head);
+      const extra = this.imagesAt(i).filter(u => !headImages.includes(u));
+      if (extra.length) this.questions.at(head).patchValue({ imageUrls: [...headImages, ...extra] });
+      this.questions.at(i).patchValue({ imageUrls: [] });
+    }
   }
 
   /** Đánh lại thứ tự 1..n theo vị trí — câu chèn giữa đoạn nghe không bị đẩy xuống cuối khi lưu. */
@@ -310,7 +359,15 @@ export class QuizEditorComponent implements OnInit {
   }
 
   isUploading(index: number): boolean {
-    return this.uploadingControls().has(this.questions.at(index));
+    const ctrl = this.questions.at(index);
+    return this.uploadingControls().has(ctrl) || this.imageUploadingControls().has(ctrl);
+  }
+
+  /** Ảnh minh họa của đoạn nghe đang tải lên / tải xong (khóa Lưu, Xóa câu, Gộp đoạn trong lúc tải) */
+  setImageUploading(ctrl: AbstractControl, on: boolean): void {
+    const next = new Set(this.imageUploadingControls());
+    if (on) next.add(ctrl); else next.delete(ctrl);
+    this.imageUploadingControls.set(next);
   }
 
   private setUploading(ctrl: AbstractControl, on: boolean): void {
@@ -370,7 +427,7 @@ export class QuizEditorComponent implements OnInit {
 
   submit(): void {
     if (this.anyUploading()) {
-      this.toast.error('Đang tải file audio / video, vui lòng đợi xong rồi lưu.');
+      this.toast.error('Đang tải file audio / video hoặc ảnh, vui lòng đợi xong rồi lưu.');
       return;
     }
     if (this.form.invalid) {
@@ -394,6 +451,12 @@ export class QuizEditorComponent implements OnInit {
       }
       return groupAudio;
     });
+    // Ảnh minh họa của đoạn nghe (nằm ở câu đầu đoạn) chép vào mọi câu trong đoạn
+    let groupImages: string[] = [];
+    const imagesOf = raw.questions.map((q, idx) => {
+      if (idx === 0 || !q.sharedAudio) groupImages = [...(q.imageUrls ?? [])];
+      return groupImages;
+    });
     if (quizType === 'Listening' && missingAudioGroup) {
       this.toast.error(`Đoạn nghe ${missingAudioGroup} chưa có audio / video: tải file lên hoặc dán link.`);
       return;
@@ -411,6 +474,8 @@ export class QuizEditorComponent implements OnInit {
         content: q.content.trim(),
         audioUrl: quizType === 'Listening' ? (audioOf[idx] || null) : null,
         passage: quizType === 'ReadingWriting' ? (q.passage?.trim() || null) : null,
+        // Đổi sang loại khác Nghe: ảnh ẩn khỏi giao diện nhưng vẫn giữ, không xóa
+        imageUrls: quizType === 'Listening' ? [...imagesOf[idx]] : [...(q.imageUrls ?? [])],
         isWriting,
         options: isWriting ? [] : filledOptions,
         correctOptionId: isWriting ? null : (q.correctOptionId || filledOptions[0]?.optionId || null),

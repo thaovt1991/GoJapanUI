@@ -7,6 +7,8 @@ import { QUIZ_IMPORT_ACCEPT, QuizImportService } from '../../../../services/quiz
 import { ListeningExercise, ListeningMediaType, UpsertListeningRequest } from '../../../../models';
 import { guessListeningMediaType, LISTENING_MEDIA_ACCEPT, listeningMediaTypeOfFile } from '../../../../utils/listening-media';
 import { QuizImportResult } from '../../../../utils/quiz-import-parser';
+import { ImageListEditorComponent } from '../../../shared/image-list-editor/image-list-editor.component';
+import { FilePickerGuard } from '../../../../utils/file-picker-guard';
 
 interface OptionForm {
   optionId: string | null;
@@ -28,6 +30,8 @@ interface ListeningForm {
   mediaType: ListeningMediaType;
   transcript: string;
   translation: string;
+  /** Ảnh minh họa theo thứ tự hiển thị */
+  imageUrls: string[];
   order: number;
   isPublished: boolean;
   questions: QuestionForm[];
@@ -54,6 +58,8 @@ interface ImportPreview {
 const MAX_MEDIA_BYTES = 100 * 1024 * 1024;
 const MAX_OPTIONS = 6;
 const MAX_TITLE = 200;
+/** Khớp BE: PracticeService.MaxListeningImages */
+const MAX_IMAGES = 20;
 
 /** Số popup đang mở — popup cũ có thể hủy SAU khi popup mới đã khóa cuộn trang. */
 let openDialogs = 0;
@@ -66,7 +72,7 @@ let openDialogs = 0;
 @Component({
   selector: 'app-listening-edit-dialog',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, ImageListEditorComponent],
   templateUrl: './listening-edit-dialog.component.html'
 })
 export class ListeningEditDialogComponent implements OnInit, AfterViewInit, DoCheck, OnDestroy {
@@ -82,7 +88,8 @@ export class ListeningEditDialogComponent implements OnInit, AfterViewInit, DoCh
   @Input() nextOrder = 1;
   @Input() saving = false;
   @Output() save = new EventEmitter<UpsertListeningRequest>();
-  @Output() cancel = new EventEmitter<void>();
+  /** Không đặt tên `cancel`: trùng sự kiện gốc `cancel` của <input type="file"> (bắn khi đóng cửa sổ chọn file, nổi bọt lên tới thẻ popup) → trang cha đóng nhầm popup. */
+  @Output() closed = new EventEmitter<void>();
 
   @ViewChild('body') private body?: ElementRef<HTMLElement>;
   @ViewChild('titleInput') private titleInput?: ElementRef<HTMLInputElement>;
@@ -91,6 +98,11 @@ export class ListeningEditDialogComponent implements OnInit, AfterViewInit, DoCh
   readonly maxOptions = MAX_OPTIONS;
   readonly maxTitle = MAX_TITLE;
   readonly uploading = signal(false);
+
+  // ── Ảnh minh họa ──
+  readonly maxImages = MAX_IMAGES;
+  /** Đang có ảnh tải lên (khóa nút Lưu) */
+  readonly imageUploading = signal(false);
 
   // ── Nhập câu hỏi từ file ──
   readonly importAccept = QUIZ_IMPORT_ACCEPT;
@@ -109,13 +121,15 @@ export class ListeningEditDialogComponent implements OnInit, AfterViewInit, DoCh
   private snapshot = '';
   private pointerDownOnBackdrop = false;
   private closing = false;
+  /** Đóng cửa sổ chọn file (Esc / bấm đúp) không được đóng nhầm popup */
+  private readonly filePicker = new FilePickerGuard();
 
   get heading(): string {
     return this.item ? 'Sửa bài luyện nghe' : 'Tạo bài luyện nghe';
   }
 
   get busy(): boolean {
-    return this.saving || this.uploading() || this.importing();
+    return this.saving || this.uploading() || this.importing() || this.imageUploading();
   }
 
   get errorCount(): number {
@@ -138,6 +152,7 @@ export class ListeningEditDialogComponent implements OnInit, AfterViewInit, DoCh
   }
 
   ngOnDestroy(): void {
+    this.filePicker.destroy();
     openDialogs = Math.max(0, openDialogs - 1);
     if (openDialogs === 0) document.body.classList.remove('overflow-hidden');
   }
@@ -152,6 +167,8 @@ export class ListeningEditDialogComponent implements OnInit, AfterViewInit, DoCh
   onEscape(event: Event): void {
     if (event.defaultPrevented) return;
     event.preventDefault();
+    // Esc dùng để đóng cửa sổ chọn file (trình duyệt vẫn gửi xuống trang) → bỏ qua
+    if (this.filePicker.blocking) return;
     // Đang xem trước câu hỏi từ file → Esc chỉ đóng popup xem trước
     if (this.importPreview()) {
       this.cancelImport();
@@ -166,7 +183,7 @@ export class ListeningEditDialogComponent implements OnInit, AfterViewInit, DoCh
 
   onBackdropClick(event: Event): void {
     // Chỉ đóng khi cả nhấn và thả chuột đều ở nền tối (tránh đóng khi kéo chọn chữ ra ngoài)
-    if (this.pointerDownOnBackdrop && event.target === event.currentTarget) void this.requestClose();
+    if (this.pointerDownOnBackdrop && event.target === event.currentTarget && !this.filePicker.blocking) void this.requestClose();
     this.pointerDownOnBackdrop = false;
   }
 
@@ -190,7 +207,7 @@ export class ListeningEditDialogComponent implements OnInit, AfterViewInit, DoCh
       this.closing = false;
       if (!ok) return;
     }
-    this.cancel.emit();
+    this.closed.emit();
   }
 
   // ── Audio / video ──
@@ -328,7 +345,7 @@ export class ListeningEditDialogComponent implements OnInit, AfterViewInit, DoCh
   }
 
   onPreviewBackdropClick(event: Event): void {
-    if (this.previewPointerDown && event.target === event.currentTarget) this.cancelImport();
+    if (this.previewPointerDown && event.target === event.currentTarget && !this.filePicker.blocking) this.cancelImport();
     this.previewPointerDown = false;
   }
 
@@ -421,6 +438,7 @@ export class ListeningEditDialogComponent implements OnInit, AfterViewInit, DoCh
       mediaType: f.mediaType,
       transcript: f.transcript,
       translation: f.translation,
+      imageUrls: [...f.imageUrls],
       order: Number(f.order) || 0,
       isPublished: f.isPublished,
       questions: f.questions.map(q => {
@@ -507,6 +525,7 @@ function emptyForm(): ListeningForm {
     mediaType: 'audio',
     transcript: '',
     translation: '',
+    imageUrls: [],
     order: 1,
     isPublished: true,
     questions: []
@@ -531,6 +550,7 @@ function fromItem(item: ListeningExercise): ListeningForm {
     mediaType: item.mediaType === 'video' ? 'video' : 'audio',
     transcript: item.transcript,
     translation: item.translation,
+    imageUrls: [...(item.imageUrls ?? [])],
     order: item.order,
     isPublished: item.isPublished,
     questions: item.questions.map(q => ({

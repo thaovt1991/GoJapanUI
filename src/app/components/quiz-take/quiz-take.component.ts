@@ -8,10 +8,12 @@ import { ConfirmDialogService } from '../../services/confirm-dialog.service';
 import { QuizTake, SubmitQuizAnswerItem, QuizTypeLabels } from '../../models';
 import { isAudioFileUrl, isEmbedVideoUrl, isVideoFileUrl, listeningGroupLabels, toEmbedVideoUrl } from '../../utils/media-url';
 
+import { ImageGalleryComponent } from '../shared/image-gallery/image-gallery.component';
+
 @Component({
   selector: 'app-quiz-take',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, ImageGalleryComponent],
   templateUrl: './quiz-take.component.html',
   styleUrls: ['./quiz-take.component.css']
 })

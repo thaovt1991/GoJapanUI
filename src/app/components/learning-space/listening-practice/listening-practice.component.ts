@@ -4,6 +4,7 @@ import { PracticeService } from '../../../services/practice.service';
 import { AuthService } from '../../../services/auth.service';
 import { ListeningExercise, ListeningQuestion } from '../../../models';
 import { ListeningResult, loadListeningResults, saveListeningResults } from '../../../utils/practice-progress';
+import { ImageGalleryComponent } from '../../shared/image-gallery/image-gallery.component';
 
 const SPEEDS = [0.75, 1, 1.25] as const;
 
@@ -11,7 +12,7 @@ const SPEEDS = [0.75, 1, 1.25] as const;
 @Component({
   selector: 'app-listening-practice',
   standalone: true,
-  imports: [DatePipe],
+  imports: [DatePipe, ImageGalleryComponent],
   templateUrl: './listening-practice.component.html'
 })
 export class ListeningPracticeComponent {

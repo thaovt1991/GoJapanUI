@@ -147,6 +147,14 @@ Câu 3: Viết hiragana của "nước"
                     <audio class="mt-2 w-full" controls preload="none" [src]="q.get('audioUrl')?.value.trim()"></audio>
                   }
                 }
+
+                <!-- Ảnh minh họa của đoạn nghe (dùng chung cho mọi câu trong đoạn) -->
+                <div class="mt-3 border-t border-primary-200 pt-3">
+                  <app-image-list-editor [compact]="true" [maxImages]="maxQuestionImages"
+                    [images]="q.get('imageUrls')?.value ?? []" (imagesChange)="q.get('imageUrls')?.setValue($event); q.markAsDirty()"
+                    (uploadingChange)="setImageUploading(q, $event)"
+                    hint="Không bắt buộc. Dùng chung cho mọi câu trong đoạn, hiện dưới trình phát khi học viên làm bài (vd: tranh của đề &quot;nhìn tranh chọn đáp án&quot;)." />
+                </div>
               </div>
             }
             <div [id]="'question-' + i" class="scroll-mt-24 rounded-lg border border-slate-200 bg-slate-50 p-4" [class.listening-indent]="isListening">

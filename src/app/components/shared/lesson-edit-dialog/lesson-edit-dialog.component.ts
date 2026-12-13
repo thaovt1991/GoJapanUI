@@ -3,6 +3,7 @@ import { FormGroup } from '@angular/forms';
 import { ConfirmDialogService } from '../../../services/confirm-dialog.service';
 import { LessonFieldsComponent } from '../lesson-fields/lesson-fields.component';
 import { LessonParentOption } from '../../../utils/lesson-tree';
+import { FilePickerGuard } from '../../../utils/file-picker-guard';
 
 /** Số popup đang mở — popup cũ có thể hủy SAU khi popup mới (Lưu & thêm tiếp) đã khóa cuộn trang. */
 let openDialogs = 0;
@@ -37,13 +38,16 @@ export class LessonEditDialogComponent implements OnInit, AfterViewInit, OnDestr
   @Output() save = new EventEmitter<void>();
   /** Chỉ ở chế độ create: thêm bài rồi mở popup trống cho bài kế tiếp */
   @Output() saveAndNext = new EventEmitter<void>();
-  @Output() cancel = new EventEmitter<void>();
+  /** Không đặt tên `cancel`: trùng sự kiện gốc `cancel` của <input type="file"> (bắn khi đóng cửa sổ chọn file, nổi bọt lên tới thẻ popup) → trang cha đóng nhầm popup. */
+  @Output() closed = new EventEmitter<void>();
 
   @ViewChild('body') private body?: ElementRef<HTMLElement>;
 
   private snapshot = '';
   private pointerDownOnBackdrop = false;
   private closing = false;
+  /** Đóng cửa sổ chọn file (Esc / bấm đúp) không được đóng nhầm popup */
+  private readonly filePicker = new FilePickerGuard();
 
   ngOnInit(): void {
     this.snapshot = JSON.stringify(this.group.getRawValue());
@@ -58,6 +62,7 @@ export class LessonEditDialogComponent implements OnInit, AfterViewInit, OnDestr
   }
 
   ngOnDestroy(): void {
+    this.filePicker.destroy();
     openDialogs = Math.max(0, openDialogs - 1);
     if (openDialogs === 0) document.body.classList.remove('overflow-hidden');
   }
@@ -71,6 +76,8 @@ export class LessonEditDialogComponent implements OnInit, AfterViewInit, OnDestr
   onEscape(event: Event): void {
     if (event.defaultPrevented) return;
     event.preventDefault();
+    // Esc dùng để đóng cửa sổ chọn file (trình duyệt vẫn gửi xuống trang) → bỏ qua
+    if (this.filePicker.blocking) return;
     void this.requestClose();
   }
 
@@ -80,7 +87,7 @@ export class LessonEditDialogComponent implements OnInit, AfterViewInit, OnDestr
 
   onBackdropClick(event: Event): void {
     // Chỉ đóng khi cả nhấn và thả chuột đều ở nền tối (tránh đóng khi kéo chọn chữ ra ngoài)
-    if (this.pointerDownOnBackdrop && event.target === event.currentTarget) void this.requestClose();
+    if (this.pointerDownOnBackdrop && event.target === event.currentTarget && !this.filePicker.blocking) void this.requestClose();
     this.pointerDownOnBackdrop = false;
   }
 
@@ -104,7 +111,7 @@ export class LessonEditDialogComponent implements OnInit, AfterViewInit, OnDestr
       this.closing = false;
       if (!ok) return;
     }
-    this.cancel.emit();
+    this.closed.emit();
   }
 
   /** Footer luôn hiện nên lỗi có thể nằm khuất trong thân form → cuộn tới ô lỗi đầu tiên */

@@ -149,7 +149,7 @@
           (parentChange)="onDraftParentChange(e.draft, $event)"
           (save)="saveEdit()"
           (saveAndNext)="saveEdit(true)"
-          (cancel)="cancelEdit()">
+          (closed)="cancelEdit()">
           @if (e.original?.controls?.lessonId?.value; as lessonId) {
             <app-lesson-attachments
               [courseId]="courseId"

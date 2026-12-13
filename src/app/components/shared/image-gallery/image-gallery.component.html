@@ -1,0 +1,32 @@
+@if (list().length > 0) {
+  <ul class="grid gap-3"
+    [class]="list().length === 1 ? (compact() ? 'grid-cols-1 sm:max-w-xs' : 'grid-cols-1') : (compact() ? 'grid-cols-3 sm:grid-cols-5' : 'grid-cols-2 sm:grid-cols-3')">
+    @for (url of list(); track url; let ii = $index) {
+      <li>
+        <button type="button" class="block w-full overflow-hidden rounded-lg border border-slate-200 bg-slate-50 hover:border-primary-300 focus:outline-none focus:ring-2 focus:ring-primary-400"
+          (click)="open(ii)" [attr.aria-label]="'Xem ' + label().toLowerCase() + ' ' + (ii + 1) + ' cỡ lớn'">
+          <img [src]="url" [alt]="label() + ' ' + (ii + 1)" loading="lazy" class="w-full object-contain"
+            [class]="list().length === 1 && !compact() ? 'max-h-[60dvh]' : 'aspect-[4/3]'" />
+        </button>
+      </li>
+    }
+  </ul>
+}
+
+@if (viewerIndex() !== null) {
+  <div class="fixed inset-0 z-[120] flex flex-col bg-slate-950/90" role="dialog" aria-modal="true" [attr.aria-label]="'Xem ' + label().toLowerCase()" (click)="close()">
+    <div class="flex shrink-0 items-center justify-between px-4 py-3 text-white">
+      <span class="text-sm">{{ label() }} {{ viewerIndex()! + 1 }} / {{ list().length }}</span>
+      <button type="button" class="flex h-9 w-9 items-center justify-center rounded-lg text-xl hover:bg-white/10" title="Đóng (Esc)" aria-label="Đóng" (click)="close()">✕</button>
+    </div>
+    <div class="relative flex min-h-0 flex-1 items-center justify-center px-2 pb-4 sm:px-16">
+      <img [src]="list()[viewerIndex()!]" [alt]="label() + ' ' + (viewerIndex()! + 1)" class="max-h-full max-w-full rounded object-contain" (click)="$event.stopPropagation()" />
+      @if (list().length > 1) {
+        <button type="button" class="absolute left-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-2xl text-white hover:bg-white/25"
+          aria-label="Ảnh trước" (click)="$event.stopPropagation(); step(-1)">‹</button>
+        <button type="button" class="absolute right-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-2xl text-white hover:bg-white/25"
+          aria-label="Ảnh sau" (click)="$event.stopPropagation(); step(1)">›</button>
+      }
+    </div>
+  </div>
+}

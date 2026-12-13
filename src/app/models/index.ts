@@ -478,6 +478,8 @@ export interface QuizQuestionAdmin {
   correctTextAnswer?: string | null;
   points: number;
   order: number;
+  /** Ảnh minh họa của câu (câu Nghe) theo thứ tự hiển thị — câu cũ có thể thiếu trường */
+  imageUrls?: string[];
 }
 
 export interface QuizSummaryAdmin {
@@ -515,6 +517,8 @@ export interface UpsertQuizQuestionRequest {
   correctTextAnswer?: string | null;
   points: number;
   order: number;
+  /** Ảnh minh họa của câu theo thứ tự hiển thị */
+  imageUrls: string[];
 }
 
 export interface UpsertQuizRequest {
@@ -585,6 +589,8 @@ export interface QuizQuestionStudent {
   options: QuizOption[];
   points: number;
   order: number;
+  /** Ảnh minh họa của câu (câu Nghe) theo thứ tự hiển thị — câu cũ có thể thiếu trường */
+  imageUrls?: string[];
 }
 
 export interface QuizTake {
@@ -627,6 +633,8 @@ export interface QuizAnswerResult {
   pointsEarned: number;
   points: number;
   order: number;
+  /** Ảnh minh họa của câu (câu Nghe) theo thứ tự hiển thị — câu cũ có thể thiếu trường */
+  imageUrls?: string[];
 }
 
 export interface QuizResult {
@@ -816,6 +824,8 @@ export interface ListeningExercise {
   transcript: string;
   /** Bản dịch tiếng Việt */
   translation: string;
+  /** Ảnh minh họa theo thứ tự hiển thị (bài cũ có thể thiếu trường) */
+  imageUrls?: string[];
   order: number;
   isPublished: boolean;
   questions: ListeningQuestion[];
@@ -839,6 +849,8 @@ export interface UpsertListeningRequest {
   mediaType: ListeningMediaType;
   transcript?: string;
   translation?: string;
+  /** Ảnh minh họa theo thứ tự hiển thị */
+  imageUrls: string[];
   order: number;
   isPublished: boolean;
   questions: UpsertListeningQuestionRequest[];

@@ -8,10 +8,12 @@ import { ToastService } from '../../services/toast.service';
 import { QuizResult, QuizTypeLabels } from '../../models';
 import { isAudioFileUrl, isEmbedVideoUrl, isVideoFileUrl, listeningGroupLabels, toEmbedVideoUrl } from '../../utils/media-url';
 
+import { ImageGalleryComponent } from '../shared/image-gallery/image-gallery.component';
+
 @Component({
   selector: 'app-quiz-result',
   standalone: true,
-  imports: [RouterLink, DatePipe],
+  imports: [RouterLink, DatePipe, ImageGalleryComponent],
   templateUrl: './quiz-result.component.html',
   styleUrls: ['./quiz-result.component.css']
 })

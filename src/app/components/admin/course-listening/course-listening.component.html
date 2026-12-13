@@ -46,6 +46,7 @@
             <p class="mt-1 text-xs text-slate-400">
               {{ item.questions.length }} câu hỏi
               · {{ item.transcript ? 'Có lời thoại' : 'Chưa có lời thoại' }}
+              @if (item.imageUrls?.length) { · 🖼 {{ item.imageUrls!.length }} ảnh }
               · Cập nhật {{ item.updatedAt | date:'dd/MM/yyyy HH:mm' }}
             </p>
           </div>
@@ -73,5 +74,5 @@
     [nextOrder]="nextOrder()"
     [saving]="saving()"
     (save)="save($event)"
-    (cancel)="closeForm()" />
+    (closed)="closeForm()" />
 }

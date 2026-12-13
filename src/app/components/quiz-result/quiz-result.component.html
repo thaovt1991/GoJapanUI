@@ -75,6 +75,9 @@
                 } @else {
                   <a [href]="a.audioUrl" target="_blank" rel="noopener" class="text-sm text-primary-600 hover:underline">Mở file nghe</a>
                 }
+                @if (res.quizType === 'Listening' && a.imageUrls?.length) {
+                  <app-image-gallery class="mt-2 block" [images]="a.imageUrls" [compact]="true" />
+                }
               </div>
             }
 

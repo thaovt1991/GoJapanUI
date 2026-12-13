@@ -24,6 +24,8 @@ Mẫu chuẩn: `src/app/components/shared/lesson-edit-dialog/` (popup Thêm / S�
    - Dùng `dvh` (không dùng `vh`) để thanh địa chỉ trình duyệt mobile không che footer.
 3. **Khóa cuộn trang nền**: thêm class `overflow-hidden` vào `body` khi mở, gỡ khi đóng. Dùng bộ đếm số popup đang mở (biến module) để popup cũ hủy muộn không mở khóa nhầm khi popup mới đã mở (vd "Lưu & thêm tiếp").
 4. **Đóng popup**: nút ✕, nút Hủy, phím **Esc** (`@HostListener('document:keydown.escape')`) và bấm nền tối (chỉ khi cả nhấn và thả chuột đều trên nền) đều đi qua **một** hàm `requestClose()`. Có thay đổi chưa lưu thì hỏi lại bằng `ConfirmDialogService`. Dùng cờ `closing` để không mở 2 popup xác nhận cùng lúc.
+   - **Không đặt tên output trùng sự kiện DOM gốc** (`cancel`, `close`, `change`, `input`, `submit`, `select`, `toggle`...): Angular nghe cả sự kiện DOM cùng tên nổi bọt lên thẻ component. Vd output `cancel` → đóng cửa sổ chọn file (`<input type="file">` bắn `cancel` nổi bọt) làm trang cha đóng luôn popup. Dùng `closed` cho sự kiện đóng popup.
+   - **Popup có ô chọn file** (`<input type="file">`, kể cả trong component con): bắt buộc dùng `FilePickerGuard` (`utils/file-picker-guard.ts`). Người dùng bấm Esc để đóng cửa sổ chọn file của hệ điều hành thì trình duyệt vẫn gửi Esc xuống trang (bấm đúp chọn file cũng có thể rơi cú bấm xuống nền tối) → popup bị đóng nhầm. Trong `onEscape` và `onBackdropClick` bỏ qua khi `filePicker.blocking`; `ngOnDestroy` gọi `filePicker.destroy()`.
 5. **Lỗi validate**: bấm Lưu khi form chưa hợp lệ → `markAllAsTouched()` rồi **cuộn thân form tới ô lỗi đầu tiên** (`input/textarea/select.ng-invalid` hoặc phần tử có class `field-error`) và focus nếu là ô nhập. Thông báo lỗi của các control tự viết (trình soạn thảo...) gắn class `field-error` để tìm được.
 6. **Form trống ở chế độ thêm mới**: tự focus ô đầu tiên trong `ngAfterViewInit` (`preventScroll: true`).
 7. Trang cha cần vẽ lại popup trống (vd sau "Lưu & thêm tiếp") thì bọc bằng `@for (e of [state]; track e)` để tạo instance mới.
@@ -65,6 +67,8 @@ let openDialogs = 0;
 
 export class XxxDialogComponent implements OnInit, OnDestroy {
   @ViewChild('body') private body?: ElementRef<HTMLElement>;
+  /** Chỉ cần khi popup có ô chọn file */
+  private readonly filePicker = new FilePickerGuard();
 
   ngOnInit(): void {
     openDialogs++;
@@ -72,6 +76,7 @@ export class XxxDialogComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.filePicker.destroy();
     openDialogs = Math.max(0, openDialogs - 1);
     if (openDialogs === 0) document.body.classList.remove('overflow-hidden');
   }
@@ -80,7 +85,13 @@ export class XxxDialogComponent implements OnInit, OnDestroy {
   onEscape(event: Event): void {
     if (event.defaultPrevented) return;
     event.preventDefault();
+    if (this.filePicker.blocking) return; // Esc vừa dùng để đóng cửa sổ chọn file
     void this.requestClose();
+  }
+
+  onBackdropClick(event: Event): void {
+    if (this.pointerDownOnBackdrop && event.target === event.currentTarget && !this.filePicker.blocking) void this.requestClose();
+    this.pointerDownOnBackdrop = false;
   }
 
   submit(): void {
@@ -110,3 +121,4 @@ export class XxxDialogComponent implements OnInit, OnDestroy {
 - Mobile (DevTools ~375px): popup phủ kín màn hình, footer không bị thanh địa chỉ che.
 - Esc / ✕ / Hủy / bấm nền khi có thay đổi → hỏi xác nhận; không thay đổi → đóng ngay.
 - Bấm Lưu khi thiếu ô bắt buộc → cuộn tới ô lỗi đầu tiên.
+- Có ô chọn file: mở cửa sổ chọn file rồi bấm Esc / Cancel / nút ✕ của cửa sổ → popup vẫn mở.

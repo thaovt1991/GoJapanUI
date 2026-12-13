@@ -80,6 +80,11 @@
           </div>
         </div>
 
+        <!-- Ảnh minh họa -->
+        @if (ex.imageUrls?.length) {
+          <app-image-gallery class="mt-4 block" [images]="ex.imageUrls" />
+        }
+
         <!-- Lời thoại -->
         @if (ex.transcript || ex.translation) {
           <div class="mt-4 flex flex-wrap gap-2">
