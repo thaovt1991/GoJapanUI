@@ -223,6 +223,10 @@ export interface StudentNotification {
   isApproved?: boolean;
   courseId?: string;
   courseName?: string;
+  /** Practice_Reviewed: bài tập được giáo viên đánh giá */
+  practiceKind?: PracticeKind;
+  exerciseId?: string;
+  submissionId?: string;
 }
 
 // ── Course Registration Approval ──

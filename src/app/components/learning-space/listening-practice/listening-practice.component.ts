@@ -1,6 +1,7 @@
 import { Component, computed, effect, ElementRef, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { PracticeService } from '../../../services/practice.service';
+import { PracticeFocusService } from '../../../services/practice-focus.service';
 import { PracticeSubmission, PracticeSubmissionDetail, StudentListeningExercise } from '../../../models';
 import { ImageGalleryComponent } from '../../shared/image-gallery/image-gallery.component';
 import { PracticeExerciseRunnerComponent } from '../../shared/practice-exercise-runner/practice-exercise-runner.component';
@@ -19,6 +20,7 @@ const SPEEDS = [0.75, 1, 1.25] as const;
 })
 export class ListeningPracticeComponent {
   private readonly practiceService = inject(PracticeService);
+  private readonly practiceFocus = inject(PracticeFocusService);
 
   readonly courseId = input.required<string>();
 
@@ -72,9 +74,39 @@ export class ListeningPracticeComponent {
   readonly showTranscript = signal(false);
   readonly showTranslation = signal(false);
 
+  /** Bài luyện nghe cần mở sẵn (từ thông báo) */
+  private readonly focus = computed(() => {
+    const f = this.practiceFocus.focus();
+    return f && f.kind === 'listening' && f.courseId === this.courseId() ? f : null;
+  });
+  readonly openRequest = computed(() => {
+    const f = this.focus();
+    return f && f.exerciseId === this.selectedId() ? f : null;
+  });
+
   private readonly loadEffect = effect(() => {
     const courseId = this.courseId();
     untracked(() => this.load(courseId));
+  });
+
+  /** Có yêu cầu mở bài (thông báo) → chọn bài đó khi danh sách đã tải */
+  private readonly focusEffect = effect(() => {
+    const f = this.focus();
+    const items = this.items();
+    if (!f) return;
+    untracked(() => {
+      if (items.some(x => x.id === f.exerciseId) && f.exerciseId !== this.selectedId()) {
+        this.player()?.nativeElement.pause();
+        this.selectedId.set(f.exerciseId);
+      }
+      this.loadSubmissions();
+    });
+  });
+
+  /** Giáo viên vừa đánh giá (thông báo real-time) → tải lại nhãn "đã nhận xét" */
+  private readonly reviewedEffect = effect(() => {
+    if (this.practiceFocus.reviewedTick() === 0) return;
+    untracked(() => this.loadSubmissions());
   });
 
   /** Đổi bài → reset trạng thái nghe / trả lời */
@@ -103,7 +135,8 @@ export class ListeningPracticeComponent {
     this.practiceService.listListening(courseId).subscribe({
       next: (list) => {
         this.items.set(list);
-        this.selectedId.set(list[0]?.id ?? null);
+        const focusId = this.focus()?.exerciseId;
+        this.selectedId.set(list.some(x => x.id === focusId) ? focusId! : list[0]?.id ?? null);
         this.loading.set(false);
       },
       error: (err) => {
@@ -146,6 +179,8 @@ export class ListeningPracticeComponent {
 
   select(id: string): void {
     if (id === this.selectedId()) return;
+    // Học viên tự chọn bài khác → bỏ yêu cầu mở bài từ thông báo
+    if (this.focus()) this.practiceFocus.clear();
     this.player()?.nativeElement.pause();
     this.selectedId.set(id);
   }

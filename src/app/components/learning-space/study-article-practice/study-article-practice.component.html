@@ -71,6 +71,7 @@
             [exercise]="ex"
             [submissions]="submissionsOf(ex.id)"
             [heading]="kind() === 'reading' ? 'Câu hỏi' : 'Bài tập'"
+            [openRequest]="openRequest()"
             (changed)="loadSubmissions()" />
         }
 

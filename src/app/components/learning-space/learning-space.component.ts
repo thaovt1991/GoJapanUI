@@ -1,6 +1,6 @@
 import { Component, computed, DestroyRef, effect, inject, OnDestroy, OnInit, signal, untracked } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
 import { forkJoin } from 'rxjs';
 import { CourseService } from '../../services/course.service';
@@ -18,6 +18,8 @@ import { LessonTitleStyleDirective } from '../../directives/lesson-title-style.d
 import { ListeningPracticeComponent } from './listening-practice/listening-practice.component';
 import { StudyArticlePracticeComponent } from './study-article-practice/study-article-practice.component';
 import { KanjiPracticeComponent } from './kanji-practice/kanji-practice.component';
+import { PracticeFocusService, isPracticeKind, learningTabOfPractice } from '../../services/practice-focus.service';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ancestorKeys, descendantKeys, flattenLessonTree, LessonTreeNode, MAX_LESSON_DEPTH } from '../../utils/lesson-tree';
 
 type LearningTab = 'lessons' | 'listening' | 'kanji' | 'reading' | 'grammar' | 'files' | 'quizzes';
@@ -49,6 +51,8 @@ export class LearningSpaceComponent implements OnInit, OnDestroy {
   private readonly toast = inject(ToastService);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly practiceFocus = inject(PracticeFocusService);
+  private readonly router = inject(Router);
   readonly speech = inject(SpeechService);
 
   isMobile = signal(false);
@@ -267,6 +271,25 @@ export class LearningSpaceComponent implements OnInit, OnDestroy {
     if (tab === 'files' || tab === 'quizzes' || tab === 'listening' || tab === 'kanji' || tab === 'reading' || tab === 'grammar') {
       this.activeTab.set(tab);
     }
+
+    // Mở sẵn kết quả bài tập (từ thông báo "giáo viên đã nhận xét"): ?practiceKind=&exerciseId=&submissionId=
+    // Theo dõi cả khi đang ở trang học mà bấm thông báo (cùng route → component không tạo lại)
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      const kind = params.get('practiceKind');
+      const exerciseId = params.get('exerciseId');
+      const submissionId = params.get('submissionId');
+      if (!isPracticeKind(kind) || !exerciseId || !submissionId) return;
+      this.switchTab(learningTabOfPractice(kind));
+      this.practiceFocus.open({ courseId: this.courseId, kind, exerciseId, submissionId });
+      // Bỏ tham số khỏi URL: bấm lại cùng thông báo vẫn mở được (router bỏ qua điều hướng trùng URL)
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { practiceKind: null, exerciseId: null, submissionId: null, tab: learningTabOfPractice(kind) },
+        queryParamsHandling: 'merge',
+        replaceUrl: true
+      });
+    });
+    this.destroyRef.onDestroy(() => this.practiceFocus.clear());
 
     const queryLessonId = this.route.snapshot.queryParamMap.get('lessonId');
 

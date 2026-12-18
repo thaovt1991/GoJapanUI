@@ -5,6 +5,7 @@ import { AuthService } from '../../../services/auth.service';
 import { ChatService } from '../../../services/chat.service';
 import { NotificationCenterService } from '../../../services/notification-center.service';
 import { ToastService } from '../../../services/toast.service';
+import { PracticeFocusService, learningTabOfPractice } from '../../../services/practice-focus.service';
 import { AdminNotification, StudentNotification } from '../../../models';
 
 /**
@@ -21,6 +22,7 @@ export class NotificationListenerComponent {
   private readonly chat = inject(ChatService);
   private readonly notificationCenter = inject(NotificationCenterService);
   private readonly toast = inject(ToastService);
+  private readonly practiceFocus = inject(PracticeFocusService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -120,6 +122,11 @@ export class NotificationListenerComponent {
   }
 
   private handleStudentNotification(n: StudentNotification): void {
+    if (n.type === 'Practice_Reviewed') {
+      this.handlePracticeReviewed(n);
+      return;
+    }
+
     if (n.type === 'New_Message') {
       this.notificationCenter.add({
         type: 'Chat',
@@ -147,5 +154,37 @@ export class NotificationListenerComponent {
         this.toast.error(n.content);
       }
     }
+  }
+
+  /** Giáo viên vừa đánh giá bài tập → chuông thông báo + toast "Xem nhận xét" (mở đúng bài, hiện kết quả). */
+  private handlePracticeReviewed(n: StudentNotification): void {
+    const { courseId, practiceKind, exerciseId, submissionId } = n;
+    const canOpen = !!(courseId && practiceKind && exerciseId && submissionId);
+    const queryParams = canOpen
+      ? { tab: learningTabOfPractice(practiceKind!), practiceKind, exerciseId, submissionId }
+      : undefined;
+
+    this.notificationCenter.add({
+      type: 'Practice_Reviewed',
+      title: n.courseName ? `Nhận xét bài tập – ${n.courseName}` : 'Giáo viên đã nhận xét bài tập',
+      content: n.content,
+      createdAt: n.timestamp,
+      route: courseId ? `/learning-space/${courseId}` : undefined,
+      queryParams
+    });
+
+    // Tab đang mở tải lại nhãn "đã nhận xét"
+    this.practiceFocus.notifyReviewed();
+
+    if (!canOpen) {
+      this.toast.show(n.content);
+      return;
+    }
+    this.toast.showWithAction(
+      n.content,
+      'Xem nhận xét',
+      () => this.router.navigate(['/learning-space', courseId], { queryParams }),
+      'info'
+    );
   }
 }

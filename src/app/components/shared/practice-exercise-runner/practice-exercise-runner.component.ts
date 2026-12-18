@@ -3,6 +3,7 @@ import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { PracticeService } from '../../../services/practice.service';
 import { ToastService } from '../../../services/toast.service';
 import { ConfirmDialogService } from '../../../services/confirm-dialog.service';
+import { PracticeFocus } from '../../../services/practice-focus.service';
 import { PracticeKind, PracticeQuestion, PracticeStart, PracticeSubmission, PracticeSubmissionDetail } from '../../../models';
 
 /** Bài tập cần cho việc làm bài (luyện nghe / đọc hiểu / ngữ pháp / bài tập Kanji đều có các trường này). */
@@ -43,6 +44,8 @@ export class PracticeExerciseRunnerComponent implements OnDestroy {
   readonly submissions = input<PracticeSubmission[]>([]);
   /** Tiêu đề khối, vd "Câu hỏi" / "Bài tập" */
   readonly heading = input('Bài tập');
+  /** Mở sẵn kết quả lượt nộp (từ thông báo "giáo viên đã nhận xét") — mỗi lần bấm thông báo là object mới */
+  readonly openRequest = input<PracticeFocus | null>(null);
 
   /** Đã bắt đầu / nộp bài → trang cha tải lại danh sách lượt làm */
   readonly changed = output<void>();
@@ -81,6 +84,21 @@ export class PracticeExerciseRunnerComponent implements OnDestroy {
   private readonly resetEffect = effect(() => {
     this.exercise().id;
     untracked(() => this.reset());
+  });
+
+  /** Đặt sau resetEffect: đổi bài thì reset trước rồi mới mở kết quả được yêu cầu */
+  private readonly openEffect = effect(() => {
+    const req = this.openRequest();
+    const exerciseId = this.exercise().id;
+    if (!req || req.exerciseId !== exerciseId) return;
+    const id = req.submissionId;
+    untracked(() => {
+      // Đang làm bài thì không chen ngang
+      if (this.phase() === 'doing' || this.phase() === 'submitting' || this.phase() === 'starting') return;
+      // Mở lại để lấy nhận xét mới nhất kể cả khi đang xem đúng lượt này
+      this.result.set(null);
+      this.viewResult(id);
+    });
   });
 
   ngOnDestroy(): void {

@@ -132,6 +132,7 @@
             [exercise]="ex"
             [submissions]="submissionsOf(ex.id)"
             heading="Câu hỏi"
+            [openRequest]="openRequest()"
             (changed)="loadSubmissions()"
             (resultChange)="onResultChange($event)" />
         }

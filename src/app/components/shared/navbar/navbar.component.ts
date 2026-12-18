@@ -271,6 +271,8 @@ export class NavbarComponent {
         return '📝';
       case 'Registration_Update':
         return '✅';
+      case 'Practice_Reviewed':
+        return '📋';
       default:
         return '🔔';
     }

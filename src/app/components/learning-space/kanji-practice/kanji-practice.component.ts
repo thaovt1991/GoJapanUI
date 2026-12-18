@@ -6,6 +6,7 @@ import { SpeechService } from '../../../services/speech.service';
 import { KanjiItem } from '../../../models';
 import { loadKnownKanji, saveKnownKanji, shuffle, splitReadings, uniqueGroups } from '../../../utils/practice-progress';
 import { StudyArticlePracticeComponent } from '../study-article-practice/study-article-practice.component';
+import { PracticeFocusService } from '../../../services/practice-focus.service';
 
 type KanjiMode = 'list' | 'flashcard' | 'quiz';
 /** Học chữ (tự luyện) hoặc Bài tập Kanji giáo viên soạn (nộp bài, giáo viên đánh giá) */
@@ -33,6 +34,7 @@ export class KanjiPracticeComponent implements OnDestroy {
   private readonly practiceService = inject(PracticeService);
   private readonly auth = inject(AuthService);
   readonly speech = inject(SpeechService);
+  private readonly practiceFocus = inject(PracticeFocusService);
 
   readonly courseId = input.required<string>();
 
@@ -79,6 +81,12 @@ export class KanjiPracticeComponent implements OnDestroy {
   readonly currentQuiz = computed(() => this.quiz()[this.quizIndex()] ?? null);
   /** Cần ít nhất 4 chữ để có 4 đáp án khác nhau */
   readonly canQuiz = computed(() => this.filtered().length >= 4);
+
+  /** Thông báo mở bài tập Kanji → chuyển sang mục Bài tập Kanji */
+  private readonly focusEffect = effect(() => {
+    const f = this.practiceFocus.focus();
+    if (f?.kind === 'kanji-exercise' && f.courseId === this.courseId()) untracked(() => this.setSection('exercise'));
+  });
 
   private readonly loadEffect = effect(() => {
     const courseId = this.courseId();

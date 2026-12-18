@@ -2,7 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Params } from '@angular/router';
 import { AuthService } from './auth.service';
 
-export type AppNotificationType = 'Chat' | 'Registration' | 'Registration_Update' | 'Info';
+export type AppNotificationType = 'Chat' | 'Registration' | 'Registration_Update' | 'Practice_Reviewed' | 'Info';
 
 export interface AppNotification {
   id: string;
