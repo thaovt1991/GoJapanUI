@@ -6,11 +6,19 @@ import { QuizService } from '../../../services/quiz.service';
 import { CourseService } from '../../../services/course.service';
 import { ToastService } from '../../../services/toast.service';
 import { QuizAttemptHistoryItem, QuizSummaryAdmin, QuizTypeLabels } from '../../../models';
+import { PracticeSubmissionsPanelComponent } from '../practice-submissions/practice-submissions-panel/practice-submissions-panel.component';
 
+/** Tab của trang: lượt làm bài kiểm tra / bài tập đã nộp */
+export type HistoryTab = 'quizzes' | 'practice';
+
+/**
+ * Admin: lịch sử làm bài của một khóa học — tab Bài kiểm tra (lượt thi) và tab Bài tập (xem bài nộp, chấm điểm, nhận xét).
+ * Route: admin/course-quizzes/:courseId/history?tab=practice
+ */
 @Component({
   selector: 'app-course-quiz-history',
   standalone: true,
-  imports: [RouterLink, DatePipe, FormsModule],
+  imports: [RouterLink, DatePipe, FormsModule, PracticeSubmissionsPanelComponent],
   templateUrl: './course-quiz-history.component.html',
   styleUrls: ['./course-quiz-history.component.css']
 })
@@ -23,6 +31,7 @@ export class CourseQuizHistoryComponent implements OnInit {
 
   courseId = '';
   courseTitle = '';
+  readonly tab = signal<HistoryTab>('quizzes');
   loading = signal(true);
   searching = signal(false);
   quizzes = signal<QuizSummaryAdmin[]>([]);
@@ -70,6 +79,8 @@ export class CourseQuizHistoryComponent implements OnInit {
       return;
     }
 
+    if (this.route.snapshot.queryParamMap.get('tab') === 'practice') this.tab.set('practice');
+
     // Mặc định: 30 ngày gần nhất
     const today = new Date();
     const from = new Date(today);
@@ -110,6 +121,18 @@ export class CourseQuizHistoryComponent implements OnInit {
         this.searching.set(false);
         this.loading.set(false);
       }
+    });
+  }
+
+  /** Đổi tab, ghi lên URL để tải lại trang / gửi link vẫn mở đúng tab */
+  switchTab(tab: HistoryTab): void {
+    if (this.tab() === tab) return;
+    this.tab.set(tab);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { tab: tab === 'practice' ? 'practice' : null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true
     });
   }
 

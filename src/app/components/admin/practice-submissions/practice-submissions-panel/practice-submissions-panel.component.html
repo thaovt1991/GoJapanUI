@@ -1,0 +1,98 @@
+<div class="card mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+  <div>
+    <label for="ps-kind" class="mb-1 block text-xs font-medium text-slate-600">Loại bài tập</label>
+    <select id="ps-kind" class="input-field" [(ngModel)]="kind" (ngModelChange)="search()">
+      <option value="">Tất cả</option>
+      @for (k of kinds; track k) {
+        <option [value]="k">{{ kindLabels[k] }}</option>
+      }
+    </select>
+  </div>
+  <div>
+    <label for="ps-status" class="mb-1 block text-xs font-medium text-slate-600">Trạng thái</label>
+    <select id="ps-status" class="input-field" [(ngModel)]="status" (ngModelChange)="search()">
+      <option value="pending">Chưa đánh giá</option>
+      <option value="reviewed">Đã đánh giá</option>
+      <option value="all">Tất cả</option>
+    </select>
+  </div>
+  <div>
+    <label for="ps-student" class="mb-1 block text-xs font-medium text-slate-600">Học viên</label>
+    <input id="ps-student" class="input-field" [(ngModel)]="studentSearch" placeholder="Tên hoặc email" (keyup.enter)="search()" />
+  </div>
+  <div class="flex items-end gap-2">
+    <button type="button" class="btn-primary flex-1" [disabled]="loading()" (click)="search()">
+      {{ loading() ? 'Đang tìm...' : 'Tìm kiếm' }}
+    </button>
+    <button type="button" class="btn-secondary" (click)="clearFilters()">Xóa lọc</button>
+  </div>
+</div>
+
+@if (loading()) {
+  <div class="flex justify-center py-20">
+    <div class="spinner spinner-lg"></div>
+  </div>
+} @else if (items().length === 0) {
+  <div class="card py-12 text-center text-slate-500">
+    <p class="mb-2 text-4xl">📥</p>
+    <p>{{ status === 'pending' ? 'Không còn bài nào chờ đánh giá.' : 'Không có bài nộp nào khớp bộ lọc.' }}</p>
+  </div>
+} @else {
+  <div class="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+    <p class="text-sm text-slate-500">
+      {{ visible().length }} bài nộp · <span class="text-amber-700">{{ pendingCount() }} chưa đánh giá</span>
+    </p>
+    @if (exercises().length > 1) {
+      <select class="input-field !py-1.5 sm:w-80" [ngModel]="exerciseFilter()" (ngModelChange)="exerciseFilter.set($event)" aria-label="Lọc theo bài">
+        <option value="">Tất cả bài</option>
+        @for (e of exercises(); track e.key) {
+          <option [value]="e.key">{{ e.label }}</option>
+        }
+      </select>
+    }
+  </div>
+
+  <div class="card !p-0 overflow-hidden">
+    <ul class="divide-y divide-slate-100">
+      @for (s of visible(); track s.id) {
+        <li class="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-semibold text-slate-900">{{ s.studentName }}</span>
+              <span class="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{{ kindLabels[s.kind] }}</span>
+              <span class="min-w-0 truncate font-jp text-sm text-slate-700">{{ s.exerciseTitle }}</span>
+            </div>
+            <p class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-500">
+              <span>Nộp {{ s.submittedAt | date:'HH:mm dd/MM/yyyy' }}</span>
+              <span>Làm {{ durationText(s) }}{{ s.timeLimitMinutes ? ' / ' + s.timeLimitMinutes + ' phút' : '' }}</span>
+              <span>Đúng {{ s.correctCount }}/{{ s.totalQuestions }}</span>
+              <span class="font-medium text-slate-800">Điểm {{ s.finalScore | number:'1.0-1' }}/10</span>
+              @if (s.autoSubmitted) {
+                <span class="rounded bg-amber-50 px-2 py-0.5 text-xs text-amber-700">Hết giờ, tự nộp</span>
+              }
+              @if (s.reviewedAt) {
+                <span class="rounded bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">Đã đánh giá</span>
+              } @else {
+                <span class="rounded bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700">Chưa đánh giá</span>
+              }
+            </p>
+            @if (s.teacherComment) {
+              <p class="mt-1 line-clamp-2 text-sm text-slate-600">💬 {{ s.teacherComment }}</p>
+            }
+          </div>
+          <button type="button" class="btn-secondary w-full shrink-0 sm:w-auto" (click)="openReview(s)">
+            {{ s.reviewedAt ? 'Xem / sửa đánh giá' : 'Xem & đánh giá' }}
+          </button>
+        </li>
+      }
+    </ul>
+  </div>
+}
+
+@if (reviewingId(); as id) {
+  <app-practice-review-dialog
+    [courseId]="courseId"
+    [submissionId]="id"
+    (saved)="onReviewed($event)"
+    (closed)="closeReview()" />
+}

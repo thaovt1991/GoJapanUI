@@ -1,36 +1,38 @@
 <div class="page-container page-container-md">
-  <div class="mb-4 flex flex-col gap-3 sm:mb-6 sm:flex-row sm:items-end sm:justify-between">
-    <div>
-      <h1 class="page-title">Chỉnh sửa khóa học</h1>
-      <p class="page-subtitle">
-        Mã khóa học: <strong class="text-primary-600">{{ courseId }}</strong>
-        <span class="text-slate-400"> (không thể thay đổi)</span>
-      </p>
-    </div>
-    <div class="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:justify-end">
-      <a [routerLink]="['/admin/course-quizzes', courseId]" class="btn-secondary w-full text-center sm:w-auto">
-        Quản lý bài kiểm tra
-      </a>
-      <a [routerLink]="['/admin/course-listening', courseId]" class="btn-secondary w-full text-center sm:w-auto">
-        🎧 Luyện nghe
-      </a>
-      <a [routerLink]="['/admin/course-kanji', courseId]" class="btn-secondary w-full text-center sm:w-auto">
-        <span class="font-jp">漢</span> Luyện Kanji
-      </a>
-      <a [routerLink]="['/admin/course-kanji-exercise', courseId]" class="btn-secondary w-full text-center sm:w-auto">
-        ✍️ Bài tập Kanji
-      </a>
-      <a [routerLink]="['/admin/course-reading', courseId]" class="btn-secondary w-full text-center sm:w-auto">
-        📄 Đọc hiểu
-      </a>
-      <a [routerLink]="['/admin/course-grammar', courseId]" class="btn-secondary w-full text-center sm:w-auto">
-        📝 Ngữ pháp
-      </a>
-      <a [routerLink]="['/admin/practice-submissions', courseId]" class="btn-secondary w-full text-center sm:w-auto">
-        📥 Bài tập đã nộp
-      </a>
-    </div>
+  <div class="mb-4">
+    <h1 class="page-title">Chỉnh sửa khóa học</h1>
+    <p class="page-subtitle">
+      Mã khóa học: <strong class="text-primary-600">{{ courseId }}</strong>
+      <span class="text-slate-400"> (không thể thay đổi)</span>
+    </p>
   </div>
+
+  <!-- Nội dung khóa học: 1 hàng, mobile cuộn ngang -->
+  <nav class="mb-4 flex items-center gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-sm sm:mb-6" aria-label="Nội dung khóa học">
+    <a [routerLink]="['/admin/course-quizzes', courseId]" title="Quản lý bài kiểm tra" class="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-medium text-slate-600 transition hover:bg-primary-50 hover:text-primary-700">
+      <span aria-hidden="true">📋</span> Kiểm tra
+    </a>
+    <a [routerLink]="['/admin/course-listening', courseId]" class="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-medium text-slate-600 transition hover:bg-primary-50 hover:text-primary-700">
+      <span aria-hidden="true">🎧</span> Luyện nghe
+    </a>
+    <a [routerLink]="['/admin/course-kanji', courseId]" title="Luyện Kanji" class="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-medium text-slate-600 transition hover:bg-primary-50 hover:text-primary-700">
+      <span class="font-jp" aria-hidden="true">漢</span> Kanji
+    </a>
+    <a [routerLink]="['/admin/course-kanji-exercise', courseId]" class="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-medium text-slate-600 transition hover:bg-primary-50 hover:text-primary-700">
+      <span aria-hidden="true">✍️</span> Bài tập Kanji
+    </a>
+    <a [routerLink]="['/admin/course-reading', courseId]" class="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-medium text-slate-600 transition hover:bg-primary-50 hover:text-primary-700">
+      <span aria-hidden="true">📄</span> Đọc hiểu
+    </a>
+    <a [routerLink]="['/admin/course-grammar', courseId]" class="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-medium text-slate-600 transition hover:bg-primary-50 hover:text-primary-700">
+      <span aria-hidden="true">📝</span> Ngữ pháp
+    </a>
+    <span class="mx-1 ml-auto h-6 w-px shrink-0 bg-slate-200" aria-hidden="true"></span>
+    <a [routerLink]="['/admin/practice-submissions', courseId]"
+      class="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-primary-600 px-2.5 py-2 text-sm font-semibold text-white transition hover:bg-primary-700">
+      <span aria-hidden="true">📥</span> Bài tập đã nộp
+    </a>
+  </nav>
 
   @if (pageLoading) {
     <div class="flex justify-center py-20">
