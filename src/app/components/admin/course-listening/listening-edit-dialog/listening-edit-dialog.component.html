@@ -167,13 +167,25 @@ A. 3時   *B. 3時半   C. 4時</pre>
                     <button type="button" class="text-xs font-medium text-primary-600 hover:underline" (click)="addOption(q)">+ Thêm đáp án</button>
                   }
                 </div>
-                <input class="input-field" [(ngModel)]="q.explanation" placeholder="Giải thích (hiện sau khi học viên chọn) — không bắt buộc" [attr.aria-label]="'Giải thích câu ' + (qi + 1)" />
+                <input class="input-field" [(ngModel)]="q.explanation" placeholder="Giải thích (hiện sau khi học viên nộp bài) — không bắt buộc" [attr.aria-label]="'Giải thích câu ' + (qi + 1)" />
               </div>
             </div>
           }
         </div>
         @if (form.questions.length > 0) {
           <button type="button" class="mt-3 text-sm font-medium text-primary-600 hover:underline" (click)="addQuestion()">+ Thêm câu</button>
+        }
+      </div>
+
+      <div>
+        <label for="listening-time" class="mb-1 block text-sm font-medium text-slate-700">Thời gian làm bài tập (phút)</label>
+        <input id="listening-time" class="input-field sm:max-w-[160px]" type="number" min="0" [max]="maxTimeLimit" step="1"
+          [class.field-error]="err('timeLimit')" [class.!border-red-400]="err('timeLimit')"
+          [(ngModel)]="form.timeLimitMinutes" />
+        @if (err('timeLimit'); as e) {
+          <p class="mt-1 text-xs text-red-500">{{ e }}</p>
+        } @else {
+          <p class="mt-1 text-xs text-slate-500">0 = không giới hạn. Học viên chỉ xem đáp án, lời thoại và bản dịch sau khi nộp bài hoặc hết giờ.</p>
         }
       </div>
 

@@ -139,6 +139,17 @@ export const routes: Routes = [
     loadComponent: () => import('./components/admin/course-study-articles/course-study-articles.component').then(m => m.CourseStudyArticlesComponent)
   },
   {
+    path: 'admin/course-kanji-exercise/:courseId',
+    canActivate: [authGuard, roleGuard(['Admin'])],
+    data: { kind: 'kanji-exercise' },
+    loadComponent: () => import('./components/admin/course-study-articles/course-study-articles.component').then(m => m.CourseStudyArticlesComponent)
+  },
+  {
+    path: 'admin/practice-submissions/:courseId',
+    canActivate: [authGuard, roleGuard(['Admin'])],
+    loadComponent: () => import('./components/admin/practice-submissions/practice-submissions.component').then(m => m.PracticeSubmissionsComponent)
+  },
+  {
     path: 'admin/course-quizzes/:courseId',
     canActivate: [authGuard, roleGuard(['Admin'])],
     loadComponent: () => import('./components/admin/course-quizzes/course-quizzes.component').then(m => m.CourseQuizzesComponent)

@@ -9,6 +9,7 @@ import { guessListeningMediaType, LISTENING_MEDIA_ACCEPT, listeningMediaTypeOfFi
 import { QuizImportResult } from '../../../../utils/quiz-import-parser';
 import { ImageListEditorComponent } from '../../../shared/image-list-editor/image-list-editor.component';
 import { FilePickerGuard } from '../../../../utils/file-picker-guard';
+import { MAX_PRACTICE_TIME_LIMIT, validatePracticeTimeLimit } from '../../../../utils/practice-questions';
 
 interface OptionForm {
   optionId: string | null;
@@ -34,6 +35,8 @@ interface ListeningForm {
   imageUrls: string[];
   order: number;
   isPublished: boolean;
+  /** Thời gian làm bài tập (phút), 0 = không giới hạn */
+  timeLimitMinutes: number;
   questions: QuestionForm[];
 }
 
@@ -97,6 +100,7 @@ export class ListeningEditDialogComponent implements OnInit, AfterViewInit, DoCh
   readonly mediaAccept = LISTENING_MEDIA_ACCEPT;
   readonly maxOptions = MAX_OPTIONS;
   readonly maxTitle = MAX_TITLE;
+  readonly maxTimeLimit = MAX_PRACTICE_TIME_LIMIT;
   readonly uploading = signal(false);
 
   // ── Ảnh minh họa ──
@@ -418,6 +422,9 @@ export class ListeningEditDialogComponent implements OnInit, AfterViewInit, DoCh
       else if (!q.options[q.correctIndex]?.text.trim()) errors[`q${i}.correct`] = 'Đáp án đúng đang để trống: chọn lại nút tròn ở một đáp án có nội dung.';
     });
 
+    const timeError = validatePracticeTimeLimit(f.timeLimitMinutes);
+    if (timeError) errors['timeLimit'] = timeError;
+
     return errors;
   }
 
@@ -441,6 +448,7 @@ export class ListeningEditDialogComponent implements OnInit, AfterViewInit, DoCh
       imageUrls: [...f.imageUrls],
       order: Number(f.order) || 0,
       isPublished: f.isPublished,
+      timeLimitMinutes: Number(f.timeLimitMinutes),
       questions: f.questions.map(q => {
         // Bỏ đáp án trống nhưng giữ đúng vị trí đáp án đúng
         const kept = q.options.map((o, i) => ({ o, i })).filter(x => x.o.text.trim());
@@ -528,6 +536,7 @@ function emptyForm(): ListeningForm {
     imageUrls: [],
     order: 1,
     isPublished: true,
+    timeLimitMinutes: 0,
     questions: []
   };
 }
@@ -553,6 +562,7 @@ function fromItem(item: ListeningExercise): ListeningForm {
     imageUrls: [...(item.imageUrls ?? [])],
     order: item.order,
     isPublished: item.isPublished,
+    timeLimitMinutes: item.timeLimitMinutes ?? 0,
     questions: item.questions.map(q => ({
       questionId: q.questionId,
       content: q.content,

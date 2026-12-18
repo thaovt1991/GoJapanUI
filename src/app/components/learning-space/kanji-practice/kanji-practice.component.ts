@@ -5,8 +5,11 @@ import { AuthService } from '../../../services/auth.service';
 import { SpeechService } from '../../../services/speech.service';
 import { KanjiItem } from '../../../models';
 import { loadKnownKanji, saveKnownKanji, shuffle, splitReadings, uniqueGroups } from '../../../utils/practice-progress';
+import { StudyArticlePracticeComponent } from '../study-article-practice/study-article-practice.component';
 
 type KanjiMode = 'list' | 'flashcard' | 'quiz';
+/** Học chữ (tự luyện) hoặc Bài tập Kanji giáo viên soạn (nộp bài, giáo viên đánh giá) */
+type KanjiSection = 'study' | 'exercise';
 type QuizKind = 'meaning' | 'reading' | 'character';
 
 interface QuizQuestion {
@@ -19,11 +22,11 @@ interface QuizQuestion {
 
 const QUIZ_LENGTH = 10;
 
-/** Tab "Luyện Kanji" trong trang học: danh sách, flashcard, tự kiểm tra. */
+/** Tab "Luyện Kanji" trong trang học: học chữ (danh sách, flashcard, tự kiểm tra) và Bài tập Kanji (nộp bài). */
 @Component({
   selector: 'app-kanji-practice',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, StudyArticlePracticeComponent],
   templateUrl: './kanji-practice.component.html'
 })
 export class KanjiPracticeComponent implements OnDestroy {
@@ -37,6 +40,7 @@ export class KanjiPracticeComponent implements OnDestroy {
   readonly error = signal<string | null>(null);
   readonly items = signal<KanjiItem[]>([]);
   readonly mode = signal<KanjiMode>('list');
+  readonly section = signal<KanjiSection>('study');
 
   // ── Lọc ──
   readonly groups = computed(() => uniqueGroups(this.items()));
@@ -109,6 +113,11 @@ export class KanjiPracticeComponent implements OnDestroy {
         this.loading.set(false);
       }
     });
+  }
+
+  setSection(section: KanjiSection): void {
+    this.speech.stop();
+    this.section.set(section);
   }
 
   setMode(mode: KanjiMode): void {

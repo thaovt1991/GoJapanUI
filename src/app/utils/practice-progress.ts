@@ -1,11 +1,11 @@
 /**
- * Tiến độ Luyện nghe / Luyện Kanji / bài tập Đọc hiểu, Ngữ pháp lưu ở localStorage (theo người dùng + khóa học).
- * Đổi máy / xóa dữ liệu trình duyệt thì mất — chấp nhận ở giai đoạn đầu.
+ * Tiến độ "Kanji đã thuộc" lưu ở localStorage (theo người dùng + khóa học) + tiện ích luyện tập.
+ * Kết quả bài tập (luyện nghe, đọc hiểu, ngữ pháp, bài tập Kanji) lưu trên server — xem PracticeService.
  */
 
 const PREFIX = 'gojapan.practice';
 
-type StorageKind = 'kanji-known' | 'listening-result' | 'reading-result' | 'grammar-result';
+type StorageKind = 'kanji-known';
 
 function storageKey(kind: StorageKind, userId: string | null, courseId: string): string {
   return `${PREFIX}.${kind}.${userId ?? 'guest'}.${courseId}`;
@@ -35,33 +35,6 @@ export function loadKnownKanji(userId: string | null, courseId: string): Set<str
 
 export function saveKnownKanji(userId: string | null, courseId: string, ids: Set<string>): void {
   writeJson(storageKey('kanji-known', userId, courseId), [...ids]);
-}
-
-/** Kết quả gần nhất của mỗi bài luyện nghe. */
-export interface ListeningResult {
-  correct: number;
-  total: number;
-  /** ISO time */
-  at: string;
-}
-
-export function loadListeningResults(userId: string | null, courseId: string): Record<string, ListeningResult> {
-  return readJson<Record<string, ListeningResult>>(storageKey('listening-result', userId, courseId), {});
-}
-
-export function saveListeningResults(userId: string | null, courseId: string, results: Record<string, ListeningResult>): void {
-  writeJson(storageKey('listening-result', userId, courseId), results);
-}
-
-/** Kết quả bài tập gần nhất của mỗi bài đọc hiểu / ngữ pháp (cùng cấu trúc với luyện nghe). */
-export function loadArticleResults(kind: 'reading' | 'grammar', userId: string | null, courseId: string): Record<string, ListeningResult> {
-  return readJson<Record<string, ListeningResult>>(storageKey(`${kind}-result`, userId, courseId), {});
-}
-
-export function saveArticleResults(
-  kind: 'reading' | 'grammar', userId: string | null, courseId: string, results: Record<string, ListeningResult>
-): void {
-  writeJson(storageKey(`${kind}-result`, userId, courseId), results);
 }
 
 /** Tách chuỗi cách đọc "ニチ、ジツ" / "ひ, か" thành mảng. */

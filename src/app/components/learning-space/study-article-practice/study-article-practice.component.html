@@ -30,12 +30,17 @@
               <span class="mt-0.5 shrink-0 text-xs text-slate-400">{{ i + 1 }}.</span>
               <span class="min-w-0 flex-1">
                 <span class="block truncate font-jp font-medium">{{ item.title }}</span>
-                @if (resultOf(item.id); as r) {
-                  <span class="text-xs" [class.text-emerald-600]="r.correct === r.total" [class.text-amber-600]="r.correct !== r.total">
-                    Lần gần nhất: {{ r.correct }}/{{ r.total }} câu đúng
+                @let r = latestOf(item.id);
+                @if (isDoing(item.id)) {
+                  <span class="text-xs text-primary-600">Đang làm dở</span>
+                } @else if (r) {
+                  <span class="text-xs" [class.text-emerald-600]="r.correctCount === r.totalQuestions" [class.text-amber-600]="r.correctCount !== r.totalQuestions">
+                    Lần gần nhất: {{ r.finalScore | number:'1.0-1' }}/10{{ r.reviewedAt ? ' · đã nhận xét' : '' }}
                   </span>
                 } @else if (item.questions.length) {
-                  <span class="text-xs text-slate-400">{{ item.questions.length }} câu hỏi</span>
+                  <span class="text-xs text-slate-400">
+                    {{ item.questions.length }} câu hỏi{{ item.timeLimitMinutes ? ' · ' + item.timeLimitMinutes + ' phút' : '' }}
+                  </span>
                 }
               </span>
             </button>
@@ -52,59 +57,21 @@
           <p class="mt-1 whitespace-pre-line text-sm text-slate-600">{{ ex.description }}</p>
         }
 
-        <div class="mt-4 rounded-xl border border-slate-200 p-3 font-jp sm:p-4">
-          <app-lesson-content-view [content]="ex.content" />
-        </div>
-
-        <!-- Câu hỏi / bài tập -->
-        @if (ex.questions.length) {
-          <div class="mt-6 border-t border-slate-100 pt-5">
-            <div class="mb-3 flex items-center justify-between">
-              <h3 class="text-base font-semibold text-slate-900">{{ kind() === 'grammar' ? 'Bài tập' : 'Câu hỏi' }}</h3>
-              <span class="text-sm text-slate-500">Đúng {{ correctCount() }}/{{ ex.questions.length }}</span>
-            </div>
-            <ol class="space-y-5">
-              @for (q of ex.questions; track q.questionId; let qi = $index) {
-                <li>
-                  <p class="mb-2 font-jp text-sm font-medium text-slate-800">{{ qi + 1 }}. {{ q.content }}</p>
-                  <div class="grid gap-2 sm:grid-cols-2">
-                    @for (o of q.options; track o.optionId; let oi = $index) {
-                      <button type="button"
-                        class="flex items-center gap-2 rounded-lg border px-3 py-2 text-left text-sm transition enabled:hover:border-primary-300 enabled:hover:bg-primary-50"
-                        [class.border-slate-200]="!pickedOf(q) || (o.optionId !== q.correctOptionId && o.optionId !== pickedOf(q))"
-                        [class.border-emerald-400]="pickedOf(q) && o.optionId === q.correctOptionId"
-                        [class.bg-emerald-50]="pickedOf(q) && o.optionId === q.correctOptionId"
-                        [class.border-red-300]="pickedOf(q) === o.optionId && o.optionId !== q.correctOptionId"
-                        [class.bg-red-50]="pickedOf(q) === o.optionId && o.optionId !== q.correctOptionId"
-                        [disabled]="!!pickedOf(q)"
-                        (click)="pick(q, o.optionId)">
-                        <span class="text-xs font-semibold text-slate-400">{{ optionLabel(oi) }}</span>
-                        <span class="font-jp">{{ o.text }}</span>
-                      </button>
-                    }
-                  </div>
-                  @if (pickedOf(q); as picked) {
-                    <p class="mt-2 text-sm" [class.text-emerald-700]="picked === q.correctOptionId" [class.text-amber-700]="picked !== q.correctOptionId">
-                      {{ picked === q.correctOptionId ? '✓ Chính xác!' : '✗ Chưa đúng.' }}
-                      @if (q.explanation) { <span class="whitespace-pre-line text-slate-600">{{ q.explanation }}</span> }
-                    </p>
-                  }
-                </li>
-              }
-            </ol>
-
-            @if (allAnswered()) {
-              <div class="mt-5 flex flex-col items-start gap-3 rounded-lg bg-primary-50 p-4 sm:flex-row sm:items-center sm:justify-between">
-                <p class="text-sm text-slate-700">
-                  Bạn trả lời đúng <strong class="text-primary-700">{{ correctCount() }}/{{ ex.questions.length }}</strong> câu.
-                  @if (correctCount() < ex.questions.length) {
-                    {{ kind() === 'grammar' ? 'Xem lại phần ngữ pháp phía trên rồi thử lại nhé.' : 'Đọc lại bài rồi thử lại nhé.' }}
-                  }
-                </p>
-                <button type="button" class="btn-secondary !py-1.5 text-sm" (click)="retry()">Làm lại</button>
-              </div>
-            }
+        @if (ex.content) {
+          <div class="mt-4 rounded-xl border border-slate-200 p-3 font-jp sm:p-4">
+            <app-lesson-content-view [content]="ex.content" />
           </div>
+        }
+
+        <!-- Bài tập: bắt đầu → làm (có giờ) → nộp → xem đáp án -->
+        @if (ex.questions.length) {
+          <app-practice-exercise-runner
+            [courseId]="courseId()"
+            [kind]="kind()"
+            [exercise]="ex"
+            [submissions]="submissionsOf(ex.id)"
+            [heading]="kind() === 'reading' ? 'Câu hỏi' : 'Bài tập'"
+            (changed)="loadSubmissions()" />
         }
 
         <!-- Chuyển bài -->

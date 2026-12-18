@@ -49,12 +49,24 @@
         [questions]="form.questions"
         [errors]="errors"
         namePrefix="article"
-        [title]="kind === 'grammar' ? 'Bài tập trắc nghiệm' : 'Câu hỏi đọc hiểu'"
+        [title]="info.questionsTitle"
         [hint]="info.questionsHint"
-        [importKind]="kind"
+        [importKind]="kind === 'reading' ? 'reading' : 'grammar'"
         (busyChange)="importing = $event"
         (previewOpenChange)="importPreviewOpen = $event" />
       @if (err('questions'); as e) { <p class="field-error text-xs text-red-500">{{ e }}</p> }
+
+      <div>
+        <label for="article-time" class="mb-1 block text-sm font-medium text-slate-700">Thời gian làm bài tập (phút)</label>
+        <input id="article-time" class="input-field sm:max-w-[160px]" type="number" min="0" [max]="maxTimeLimit" step="1"
+          [class.field-error]="err('timeLimit')" [class.!border-red-400]="err('timeLimit')"
+          [(ngModel)]="form.timeLimitMinutes" />
+        @if (err('timeLimit'); as e) {
+          <p class="mt-1 text-xs text-red-500">{{ e }}</p>
+        } @else {
+          <p class="mt-1 text-xs text-slate-500">0 = không giới hạn. Học viên chỉ xem đáp án sau khi nộp bài hoặc hết giờ.</p>
+        }
+      </div>
 
       <label class="flex items-center gap-2 text-sm text-slate-700">
         <input type="checkbox" class="h-4 w-4 rounded border-slate-300" [(ngModel)]="form.isPublished" />

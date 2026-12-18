@@ -1,3 +1,18 @@
+<!-- Học chữ (danh sách / flashcard / tự kiểm tra) hoặc Bài tập Kanji do giáo viên soạn (có giờ làm, nộp bài) -->
+<div class="mb-4 flex gap-1 rounded-lg bg-white p-1 shadow-sm ring-1 ring-slate-200 sm:inline-flex" role="tablist" aria-label="Luyện Kanji">
+  <button type="button" role="tab" class="flex-1 rounded-md px-4 py-2 text-sm font-medium transition sm:flex-none"
+    [attr.aria-selected]="section() === 'study'"
+    [class]="section() === 'study' ? 'bg-primary-600 text-white' : 'text-slate-600 hover:bg-slate-100'"
+    (click)="setSection('study')"><span class="font-jp">漢</span> Học chữ Kanji</button>
+  <button type="button" role="tab" class="flex-1 rounded-md px-4 py-2 text-sm font-medium transition sm:flex-none"
+    [attr.aria-selected]="section() === 'exercise'"
+    [class]="section() === 'exercise' ? 'bg-primary-600 text-white' : 'text-slate-600 hover:bg-slate-100'"
+    (click)="setSection('exercise')">✍️ Bài tập Kanji</button>
+</div>
+
+@if (section() === 'exercise') {
+  <app-study-article-practice kind="kanji-exercise" [courseId]="courseId()" />
+} @else {
 @if (loading()) {
   <div class="card flex justify-center py-16">
     <div class="spinner"></div>
@@ -266,4 +281,5 @@
       </div>
     </div>
   </div>
+}
 }

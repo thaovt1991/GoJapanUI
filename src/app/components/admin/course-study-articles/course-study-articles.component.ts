@@ -7,12 +7,12 @@ import { ToastService } from '../../../services/toast.service';
 import { ConfirmDialogService } from '../../../services/confirm-dialog.service';
 import { FloatingCreateDirective } from '../../../directives/floating-create.directive';
 import { StudyArticle, StudyArticleKind, UpsertStudyArticleRequest } from '../../../models';
-import { STUDY_ARTICLE_KINDS } from '../../../utils/study-article-kinds';
+import { STUDY_ARTICLE_KINDS, toStudyArticleKind } from '../../../utils/study-article-kinds';
 import { StudyArticleEditDialogComponent } from './study-article-edit-dialog/study-article-edit-dialog.component';
 
 /**
- * Admin: quản lý bài đọc hiểu hoặc bài ngữ pháp của một khóa học.
- * Loại bài lấy từ route data `kind` (admin/course-reading/:courseId, admin/course-grammar/:courseId).
+ * Admin: quản lý bài đọc hiểu, bài ngữ pháp hoặc bài tập Kanji của một khóa học.
+ * Loại bài lấy từ route data `kind` (admin/course-reading, admin/course-grammar, admin/course-kanji-exercise /:courseId).
  */
 @Component({
   selector: 'app-course-study-articles',
@@ -28,7 +28,7 @@ export class CourseStudyArticlesComponent implements OnInit {
   private readonly toast = inject(ToastService);
   private readonly confirmDialog = inject(ConfirmDialogService);
 
-  readonly kind: StudyArticleKind = this.route.snapshot.data['kind'] === 'grammar' ? 'grammar' : 'reading';
+  readonly kind: StudyArticleKind = toStudyArticleKind(this.route.snapshot.data['kind']);
   readonly info = STUDY_ARTICLE_KINDS[this.kind];
 
   courseId = '';
@@ -118,7 +118,7 @@ export class CourseStudyArticlesComponent implements OnInit {
   async deleteItem(item: StudyArticle): Promise<void> {
     const ok = await this.confirmDialog.confirm({
       title: `Xóa ${this.info.itemLabel}`,
-      message: `Xóa ${this.info.itemLabel} "${item.title}" cùng nội dung${item.questions.length ? ` và ${item.questions.length} câu hỏi` : ''}? Không thể khôi phục.`
+      message: `Xóa ${this.info.itemLabel} "${item.title}" cùng nội dung${item.questions.length ? `, ${item.questions.length} câu hỏi và các bài học viên đã nộp` : ''}? Không thể khôi phục.`
     });
     if (!ok) return;
 

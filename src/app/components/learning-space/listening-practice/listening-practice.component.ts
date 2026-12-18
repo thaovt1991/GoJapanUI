@@ -1,23 +1,24 @@
 import { Component, computed, effect, ElementRef, inject, input, signal, untracked, viewChild } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { PracticeService } from '../../../services/practice.service';
-import { AuthService } from '../../../services/auth.service';
-import { ListeningExercise, ListeningQuestion } from '../../../models';
-import { ListeningResult, loadListeningResults, saveListeningResults } from '../../../utils/practice-progress';
+import { PracticeSubmission, PracticeSubmissionDetail, StudentListeningExercise } from '../../../models';
 import { ImageGalleryComponent } from '../../shared/image-gallery/image-gallery.component';
+import { PracticeExerciseRunnerComponent } from '../../shared/practice-exercise-runner/practice-exercise-runner.component';
 
 const SPEEDS = [0.75, 1, 1.25] as const;
 
-/** Tab "Luyện nghe" trong trang học: danh sách bài, trình phát audio / video, lời thoại, câu hỏi tự luyện. */
+/**
+ * Tab "Luyện nghe" trong trang học: danh sách bài, trình phát audio / video, bài tập có giờ làm + nộp bài.
+ * Bài có câu hỏi: lời thoại / bản dịch chỉ xem được sau khi nộp (lấy từ kết quả bài nộp).
+ */
 @Component({
   selector: 'app-listening-practice',
   standalone: true,
-  imports: [DatePipe, ImageGalleryComponent],
+  imports: [DatePipe, DecimalPipe, ImageGalleryComponent, PracticeExerciseRunnerComponent],
   templateUrl: './listening-practice.component.html'
 })
 export class ListeningPracticeComponent {
   private readonly practiceService = inject(PracticeService);
-  private readonly auth = inject(AuthService);
 
   readonly courseId = input.required<string>();
 
@@ -27,13 +28,40 @@ export class ListeningPracticeComponent {
   readonly speeds = SPEEDS;
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
-  readonly items = signal<ListeningExercise[]>([]);
+  readonly items = signal<StudentListeningExercise[]>([]);
   readonly selectedId = signal<string | null>(null);
   readonly selected = computed(() => this.items().find(x => x.id === this.selectedId()) ?? null);
   readonly selectedPos = computed(() => this.items().findIndex(x => x.id === this.selectedId()));
 
-  /** Kết quả gần nhất mỗi bài (localStorage) */
-  readonly results = signal<Record<string, ListeningResult>>({});
+  /** Các lượt làm bài tập của học viên (mới nhất trước) */
+  readonly submissions = signal<PracticeSubmission[]>([]);
+  readonly submissionsByExercise = computed(() => {
+    const map = new Map<string, PracticeSubmission[]>();
+    for (const s of this.submissions()) {
+      const list = map.get(s.exerciseId) ?? [];
+      list.push(s);
+      map.set(s.exerciseId, list);
+    }
+    return map;
+  });
+
+  /** Kết quả bài nộp đang xem — có lời thoại / bản dịch của bài có câu hỏi */
+  readonly result = signal<PracticeSubmissionDetail | null>(null);
+  /** Lời thoại / bản dịch xem được lúc này: bài không có câu hỏi thì có sẵn, có câu hỏi thì sau khi nộp */
+  readonly transcript = computed(() => {
+    const ex = this.selected();
+    if (!ex) return '';
+    if (!ex.questions.length) return ex.transcript;
+    const r = this.result();
+    return r?.submission.exerciseId === ex.id ? r.transcript : '';
+  });
+  readonly translation = computed(() => {
+    const ex = this.selected();
+    if (!ex) return '';
+    if (!ex.questions.length) return ex.translation;
+    const r = this.result();
+    return r?.submission.exerciseId === ex.id ? r.translation : '';
+  });
 
   // ── Trình phát ──
   readonly speed = signal(1);
@@ -44,19 +72,6 @@ export class ListeningPracticeComponent {
   readonly showTranscript = signal(false);
   readonly showTranslation = signal(false);
 
-  // ── Câu hỏi: questionId → optionId đã chọn ──
-  readonly answers = signal<Record<string, string>>({});
-  readonly answeredCount = computed(() => Object.keys(this.answers()).length);
-  readonly correctCount = computed(() => {
-    const ex = this.selected();
-    const ans = this.answers();
-    return ex ? ex.questions.filter(q => ans[q.questionId] === q.correctOptionId).length : 0;
-  });
-  readonly allAnswered = computed(() => {
-    const ex = this.selected();
-    return !!ex && ex.questions.length > 0 && this.answeredCount() === ex.questions.length;
-  });
-
   private readonly loadEffect = effect(() => {
     const courseId = this.courseId();
     untracked(() => this.load(courseId));
@@ -66,7 +81,7 @@ export class ListeningPracticeComponent {
   private readonly resetEffect = effect(() => {
     this.selectedId();
     untracked(() => {
-      this.answers.set({});
+      this.result.set(null);
       this.showTranscript.set(false);
       this.showTranslation.set(false);
       this.audioError.set(false);
@@ -84,7 +99,7 @@ export class ListeningPracticeComponent {
   private load(courseId: string): void {
     this.loading.set(true);
     this.error.set(null);
-    this.results.set(loadListeningResults(this.auth.userId(), courseId));
+    this.submissions.set([]);
     this.practiceService.listListening(courseId).subscribe({
       next: (list) => {
         this.items.set(list);
@@ -96,6 +111,37 @@ export class ListeningPracticeComponent {
         this.loading.set(false);
       }
     });
+    this.loadSubmissions();
+  }
+
+  loadSubmissions(): void {
+    const courseId = this.courseId();
+    this.practiceService.myPracticeSubmissions(courseId, 'listening').subscribe({
+      next: (list) => {
+        if (courseId === this.courseId()) this.submissions.set(list);
+      },
+      error: () => undefined
+    });
+  }
+
+  onResultChange(detail: PracticeSubmissionDetail | null): void {
+    this.result.set(detail);
+    if (!detail) {
+      this.showTranscript.set(false);
+      this.showTranslation.set(false);
+    }
+  }
+
+  submissionsOf(id: string): PracticeSubmission[] {
+    return this.submissionsByExercise().get(id) ?? [];
+  }
+
+  latestOf(id: string): PracticeSubmission | null {
+    return this.submissionsOf(id).find(s => s.submittedAt) ?? null;
+  }
+
+  isDoing(id: string): boolean {
+    return this.submissionsOf(id).some(s => !s.submittedAt);
   }
 
   select(id: string): void {
@@ -126,41 +172,5 @@ export class ListeningPracticeComponent {
     const el = this.player()?.nativeElement;
     if (el) el.playbackRate = this.speed();
     this.audioError.set(false);
-  }
-
-  // ── Câu hỏi ──
-
-  pick(q: ListeningQuestion, optionId: string): void {
-    if (this.answers()[q.questionId]) return;
-    this.answers.update(a => ({ ...a, [q.questionId]: optionId }));
-
-    if (this.allAnswered()) this.saveResult();
-  }
-
-  pickedOf(q: ListeningQuestion): string | null {
-    return this.answers()[q.questionId] ?? null;
-  }
-
-  retry(): void {
-    this.answers.set({});
-  }
-
-  optionLabel(index: number): string {
-    return String.fromCharCode(65 + index);
-  }
-
-  resultOf(id: string): ListeningResult | null {
-    return this.results()[id] ?? null;
-  }
-
-  private saveResult(): void {
-    const ex = this.selected();
-    if (!ex) return;
-    const next = {
-      ...this.results(),
-      [ex.id]: { correct: this.correctCount(), total: ex.questions.length, at: new Date().toISOString() }
-    };
-    this.results.set(next);
-    saveListeningResults(this.auth.userId(), this.courseId(), next);
   }
 }

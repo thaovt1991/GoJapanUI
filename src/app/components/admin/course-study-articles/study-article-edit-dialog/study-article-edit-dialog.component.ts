@@ -6,7 +6,8 @@ import { ConfirmDialogService } from '../../../../services/confirm-dialog.servic
 import { StudyArticle, StudyArticleKind, UpsertStudyArticleRequest } from '../../../../models';
 import { FilePickerGuard } from '../../../../utils/file-picker-guard';
 import {
-  MAX_PRACTICE_QUESTIONS, PracticeQuestionForm, practiceQuestionsToForm, practiceQuestionsToRequest, validatePracticeQuestions
+  MAX_PRACTICE_QUESTIONS, MAX_PRACTICE_TIME_LIMIT, PracticeQuestionForm, practiceQuestionsToForm, practiceQuestionsToRequest,
+  validatePracticeQuestions, validatePracticeTimeLimit
 } from '../../../../utils/practice-questions';
 import { STUDY_ARTICLE_KINDS, StudyArticleKindInfo } from '../../../../utils/study-article-kinds';
 import { LessonContentEditorComponent } from '../../../shared/lesson-content-editor/lesson-content-editor.component';
@@ -17,6 +18,8 @@ interface ArticleForm {
   description: string;
   order: number;
   isPublished: boolean;
+  /** Thời gian làm bài tập (phút), 0 = không giới hạn */
+  timeLimitMinutes: number;
   questions: PracticeQuestionForm[];
 }
 
@@ -55,6 +58,7 @@ export class StudyArticleEditDialogComponent implements OnInit, AfterViewInit, D
 
   readonly maxTitle = MAX_TITLE;
   readonly maxDescription = MAX_DESCRIPTION;
+  readonly maxTimeLimit = MAX_PRACTICE_TIME_LIMIT;
 
   form: ArticleForm = emptyForm();
   /** Nội dung HTML — trình soạn thảo dùng FormControl */
@@ -102,6 +106,7 @@ export class StudyArticleEditDialogComponent implements OnInit, AfterViewInit, D
         description: this.item.description,
         order: this.item.order,
         isPublished: this.item.isPublished,
+        timeLimitMinutes: this.item.timeLimitMinutes ?? 0,
         questions: practiceQuestionsToForm(this.item.questions)
       };
       this.content.setValue(this.item.content);
@@ -188,7 +193,12 @@ export class StudyArticleEditDialogComponent implements OnInit, AfterViewInit, D
     if (!title) errors['title'] = 'Chưa nhập tiêu đề.';
     else if (title.length > MAX_TITLE) errors['title'] = `Tiêu đề tối đa ${MAX_TITLE} ký tự.`;
 
-    if (!this.content.value.trim()) errors['content'] = `Chưa nhập nội dung ${this.info.itemLabel}.`;
+    // Bài tập Kanji: nội dung (hướng dẫn) không bắt buộc nhưng phải có câu hỏi
+    if (this.info.contentRequired && !this.content.value.trim()) errors['content'] = `Chưa nhập nội dung ${this.info.itemLabel}.`;
+    if (this.info.questionsRequired && f.questions.length === 0) errors['questions'] = 'Cần ít nhất 1 câu hỏi.';
+
+    const timeError = validatePracticeTimeLimit(f.timeLimitMinutes);
+    if (timeError) errors['timeLimit'] = timeError;
 
     if (f.questions.length > MAX_PRACTICE_QUESTIONS) errors['questions'] = `Tối đa ${MAX_PRACTICE_QUESTIONS} câu hỏi cho một bài.`;
     validatePracticeQuestions(f.questions, errors);
@@ -212,7 +222,8 @@ export class StudyArticleEditDialogComponent implements OnInit, AfterViewInit, D
       content: this.content.value,
       order: Number(f.order) || 0,
       isPublished: f.isPublished,
-      questions: practiceQuestionsToRequest(f.questions)
+      questions: practiceQuestionsToRequest(f.questions),
+      timeLimitMinutes: Number(f.timeLimitMinutes)
     });
   }
 
@@ -234,6 +245,7 @@ function emptyForm(): ArticleForm {
     description: '',
     order: 1,
     isPublished: true,
+    timeLimitMinutes: 0,
     questions: []
   };
 }

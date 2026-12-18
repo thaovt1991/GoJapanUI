@@ -808,8 +808,15 @@ export interface ListeningQuestion {
   content: string;
   options: ListeningOption[];
   correctOptionId: string;
-  /** Giải thích đáp án, hiện sau khi học viên chọn */
+  /** Giải thích đáp án, hiện sau khi học viên nộp bài */
   explanation: string;
+}
+
+/** Câu hỏi khi học viên làm bài tập — API không gửi đáp án đúng / giải thích. */
+export interface PracticeQuestion {
+  questionId: string;
+  content: string;
+  options: ListeningOption[];
 }
 
 export interface ListeningExercise {
@@ -829,7 +836,31 @@ export interface ListeningExercise {
   order: number;
   isPublished: boolean;
   questions: ListeningQuestion[];
+  /** Thời gian làm bài tập (phút), 0 = không giới hạn */
+  timeLimitMinutes: number;
   createdAt: string;
+  updatedAt: string;
+}
+
+/**
+ * Bài luyện nghe phía học viên: câu hỏi không kèm đáp án.
+ * Bài có câu hỏi thì transcript / translation rỗng tới khi nộp bài (hasTranscript / hasTranslation cho biết bài có hay không).
+ */
+export interface StudentListeningExercise {
+  id: string;
+  courseId: string;
+  title: string;
+  description: string;
+  audioUrl: string;
+  mediaType: ListeningMediaType;
+  transcript: string;
+  translation: string;
+  hasTranscript: boolean;
+  hasTranslation: boolean;
+  order: number;
+  timeLimitMinutes: number;
+  questions: PracticeQuestion[];
+  imageUrls: string[];
   updatedAt: string;
 }
 
@@ -854,6 +885,8 @@ export interface UpsertListeningRequest {
   order: number;
   isPublished: boolean;
   questions: UpsertListeningQuestionRequest[];
+  /** Thời gian làm bài tập (phút), 0 = không giới hạn */
+  timeLimitMinutes: number;
 }
 
 // ── Luyện Kanji ──
@@ -889,12 +922,12 @@ export interface KanjiItem {
 
 export type UpsertKanjiRequest = Omit<KanjiItem, 'id' | 'courseId' | 'updatedAt'>;
 
-// ── Đọc hiểu / Ngữ pháp ──
+// ── Đọc hiểu / Ngữ pháp / Bài tập Kanji ──
 
 /** Cũng là đoạn route API: /api/(admin/)courses/{courseId}/{kind} */
-export type StudyArticleKind = 'reading' | 'grammar';
+export type StudyArticleKind = 'reading' | 'grammar' | 'kanji-exercise';
 
-/** Bài đọc hiểu / bài ngữ pháp: nội dung HTML (trình soạn thảo) + câu trắc nghiệm tự luyện (có thể rỗng). */
+/** Bài đọc hiểu / ngữ pháp / bài tập Kanji: nội dung HTML (trình soạn thảo) + câu trắc nghiệm bài tập. */
 export interface StudyArticle {
   id: string;
   courseId: string;
@@ -906,7 +939,22 @@ export interface StudyArticle {
   isPublished: boolean;
   /** Cùng cấu trúc câu hỏi luyện nghe */
   questions: ListeningQuestion[];
+  /** Thời gian làm bài tập (phút), 0 = không giới hạn */
+  timeLimitMinutes: number;
   createdAt: string;
+  updatedAt: string;
+}
+
+/** Bài đọc hiểu / ngữ pháp / bài tập Kanji phía học viên: câu hỏi không kèm đáp án. */
+export interface StudentStudyArticle {
+  id: string;
+  courseId: string;
+  title: string;
+  description: string;
+  content: string;
+  order: number;
+  timeLimitMinutes: number;
+  questions: PracticeQuestion[];
   updatedAt: string;
 }
 
@@ -917,4 +965,94 @@ export interface UpsertStudyArticleRequest {
   order: number;
   isPublished: boolean;
   questions: UpsertListeningQuestionRequest[];
+  /** Thời gian làm bài tập (phút), 0 = không giới hạn */
+  timeLimitMinutes: number;
+}
+
+// ── Làm / nộp bài tập ──
+
+/** Loại bài tập học viên nộp — cũng là đoạn route /api/courses/{courseId}/practice/{kind}/... */
+export type PracticeKind = 'listening' | StudyArticleKind;
+
+export const PRACTICE_KIND_LABELS: Record<PracticeKind, string> = {
+  listening: 'Luyện nghe',
+  reading: 'Đọc hiểu',
+  grammar: 'Ngữ pháp',
+  'kanji-exercise': 'Bài tập Kanji'
+};
+
+export interface PracticeAnswerItem {
+  questionId: string;
+  selectedOptionId: string;
+}
+
+/** Lượt làm bài đang mở. remainingSeconds = -1 khi không giới hạn thời gian. */
+export interface PracticeStart {
+  submissionId: string;
+  kind: PracticeKind;
+  exerciseId: string;
+  startedAt: string;
+  timeLimitMinutes: number;
+  expiresAt: string | null;
+  remainingSeconds: number;
+  /** Bản nháp đã lưu (làm tiếp sau khi tải lại trang) */
+  answers: PracticeAnswerItem[];
+}
+
+export interface PracticeAnswer {
+  questionId: string;
+  /** Rỗng = bỏ trống */
+  selectedOptionId: string;
+  isCorrect: boolean;
+}
+
+export interface PracticeSubmission {
+  id: string;
+  courseId: string;
+  kind: PracticeKind;
+  exerciseId: string;
+  exerciseTitle: string;
+  userId: string;
+  studentName: string;
+  studentEmail: string;
+  startedAt: string;
+  timeLimitMinutes: number;
+  /** null = đang làm */
+  submittedAt: string | null;
+  /** Nộp do hết giờ */
+  autoSubmitted: boolean;
+  correctCount: number;
+  totalQuestions: number;
+  /** Điểm tự chấm thang 10 */
+  autoScore: number;
+  /** Điểm giáo viên chấm lại (null = giữ điểm tự chấm) */
+  teacherScore: number | null;
+  /** Điểm cuối: điểm giáo viên nếu có, không thì điểm tự chấm */
+  finalScore: number;
+  teacherComment: string;
+  reviewedAt: string | null;
+  reviewedByName: string | null;
+  answers: PracticeAnswer[];
+}
+
+/** Chi tiết bài đã nộp: câu hỏi kèm đáp án + giải thích; lời thoại / bản dịch nếu là luyện nghe. */
+export interface PracticeSubmissionDetail {
+  submission: PracticeSubmission;
+  /** Rỗng nếu bài đã bị xóa */
+  questions: ListeningQuestion[];
+  transcript: string;
+  translation: string;
+}
+
+export interface AdminPracticeSubmissionsQuery {
+  kind?: PracticeKind | '';
+  exerciseId?: string;
+  studentSearch?: string;
+  status?: 'all' | 'pending' | 'reviewed';
+}
+
+export interface ReviewPracticeSubmissionRequest {
+  /** null = dùng điểm tự chấm */
+  teacherScore: number | null;
+  teacherComment: string;
 }

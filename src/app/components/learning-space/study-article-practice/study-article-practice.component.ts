@@ -1,22 +1,23 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { PracticeService } from '../../../services/practice.service';
-import { AuthService } from '../../../services/auth.service';
-import { ListeningQuestion, StudyArticle, StudyArticleKind } from '../../../models';
-import { ListeningResult, loadArticleResults, saveArticleResults } from '../../../utils/practice-progress';
+import { PracticeSubmission, StudentStudyArticle, StudyArticleKind } from '../../../models';
 import { STUDY_ARTICLE_KINDS } from '../../../utils/study-article-kinds';
 import { LessonContentViewComponent } from '../../shared/lesson-content-view/lesson-content-view.component';
+import { PracticeExerciseRunnerComponent } from '../../shared/practice-exercise-runner/practice-exercise-runner.component';
 
-/** Tab "Đọc hiểu" / "Ngữ pháp" trong trang học: danh sách bài, nội dung, câu trắc nghiệm tự luyện. */
+/**
+ * Tab "Đọc hiểu" / "Ngữ pháp" (và chế độ "Bài tập" của tab Luyện Kanji) trong trang học:
+ * danh sách bài, nội dung, bài tập có giờ làm + nộp bài (app-practice-exercise-runner).
+ */
 @Component({
   selector: 'app-study-article-practice',
   standalone: true,
-  imports: [DatePipe, LessonContentViewComponent],
+  imports: [DatePipe, DecimalPipe, LessonContentViewComponent, PracticeExerciseRunnerComponent],
   templateUrl: './study-article-practice.component.html'
 })
 export class StudyArticlePracticeComponent {
   private readonly practiceService = inject(PracticeService);
-  private readonly auth = inject(AuthService);
 
   readonly kind = input.required<StudyArticleKind>();
   readonly courseId = input.required<string>();
@@ -25,25 +26,22 @@ export class StudyArticlePracticeComponent {
 
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
-  readonly items = signal<StudyArticle[]>([]);
+  readonly items = signal<StudentStudyArticle[]>([]);
   readonly selectedId = signal<string | null>(null);
   readonly selected = computed(() => this.items().find(x => x.id === this.selectedId()) ?? null);
   readonly selectedPos = computed(() => this.items().findIndex(x => x.id === this.selectedId()));
 
-  /** Kết quả gần nhất mỗi bài (localStorage) */
-  readonly results = signal<Record<string, ListeningResult>>({});
-
-  // ── Câu hỏi: questionId → optionId đã chọn ──
-  readonly answers = signal<Record<string, string>>({});
-  readonly answeredCount = computed(() => Object.keys(this.answers()).length);
-  readonly correctCount = computed(() => {
-    const ex = this.selected();
-    const ans = this.answers();
-    return ex ? ex.questions.filter(q => ans[q.questionId] === q.correctOptionId).length : 0;
-  });
-  readonly allAnswered = computed(() => {
-    const ex = this.selected();
-    return !!ex && ex.questions.length > 0 && this.answeredCount() === ex.questions.length;
+  /** Các lượt làm bài của học viên (mới nhất trước) */
+  readonly submissions = signal<PracticeSubmission[]>([]);
+  /** exerciseId → các lượt làm của bài đó */
+  readonly submissionsByExercise = computed(() => {
+    const map = new Map<string, PracticeSubmission[]>();
+    for (const s of this.submissions()) {
+      const list = map.get(s.exerciseId) ?? [];
+      list.push(s);
+      map.set(s.exerciseId, list);
+    }
+    return map;
   });
 
   private readonly loadEffect = effect(() => {
@@ -52,16 +50,10 @@ export class StudyArticlePracticeComponent {
     untracked(() => this.load(kind, courseId));
   });
 
-  /** Đổi bài → làm lại từ đầu */
-  private readonly resetEffect = effect(() => {
-    this.selectedId();
-    untracked(() => this.answers.set({}));
-  });
-
   private load(kind: StudyArticleKind, courseId: string): void {
     this.loading.set(true);
     this.error.set(null);
-    this.results.set(loadArticleResults(kind, this.auth.userId(), courseId));
+    this.submissions.set([]);
     this.practiceService.listArticles(kind, courseId).subscribe({
       next: (list) => {
         this.items.set(list);
@@ -72,6 +64,17 @@ export class StudyArticlePracticeComponent {
         this.error.set(err.error?.message ?? `Không thể tải ${STUDY_ARTICLE_KINDS[kind].itemLabel}.`);
         this.loading.set(false);
       }
+    });
+    this.loadSubmissions();
+  }
+
+  loadSubmissions(): void {
+    const kind = this.kind();
+    this.practiceService.myPracticeSubmissions(this.courseId(), kind).subscribe({
+      next: (list) => {
+        if (kind === this.kind()) this.submissions.set(list);
+      },
+      error: () => undefined
     });
   }
 
@@ -87,39 +90,16 @@ export class StudyArticlePracticeComponent {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  // ── Câu hỏi ──
-
-  pick(q: ListeningQuestion, optionId: string): void {
-    if (this.answers()[q.questionId]) return;
-    this.answers.update(a => ({ ...a, [q.questionId]: optionId }));
-
-    if (this.allAnswered()) this.saveResult();
+  submissionsOf(id: string): PracticeSubmission[] {
+    return this.submissionsByExercise().get(id) ?? [];
   }
 
-  pickedOf(q: ListeningQuestion): string | null {
-    return this.answers()[q.questionId] ?? null;
+  /** Lượt đã nộp gần nhất của bài (hiển thị ở danh sách bên trái) */
+  latestOf(id: string): PracticeSubmission | null {
+    return this.submissionsOf(id).find(s => s.submittedAt) ?? null;
   }
 
-  retry(): void {
-    this.answers.set({});
-  }
-
-  optionLabel(index: number): string {
-    return String.fromCharCode(65 + index);
-  }
-
-  resultOf(id: string): ListeningResult | null {
-    return this.results()[id] ?? null;
-  }
-
-  private saveResult(): void {
-    const ex = this.selected();
-    if (!ex) return;
-    const next = {
-      ...this.results(),
-      [ex.id]: { correct: this.correctCount(), total: ex.questions.length, at: new Date().toISOString() }
-    };
-    this.results.set(next);
-    saveArticleResults(this.kind(), this.auth.userId(), this.courseId(), next);
+  isDoing(id: string): boolean {
+    return this.submissionsOf(id).some(s => !s.submittedAt);
   }
 }

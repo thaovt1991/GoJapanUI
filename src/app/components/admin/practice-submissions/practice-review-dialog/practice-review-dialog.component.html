@@ -1,0 +1,120 @@
+<!-- Popup form lớn: header + footer cố định, chỉ thân cuộn (skill large-form-dialog). Mobile toàn màn hình. -->
+<div
+  class="fixed inset-0 z-[100] flex bg-slate-900/50 sm:items-center sm:justify-center sm:p-6"
+  (pointerdown)="onBackdropPointerDown($event)"
+  (click)="onBackdropClick($event)">
+  <div
+    class="flex h-[100dvh] w-full flex-col overflow-hidden bg-white shadow-xl sm:h-auto sm:max-h-[calc(100dvh-4rem)] sm:max-w-3xl sm:rounded-xl"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="review-dialog-title">
+    <header class="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 sm:px-6">
+      @let heading = detail() ? 'Đánh giá: ' + detail()!.submission.studentName + ' – ' + detail()!.submission.exerciseTitle : 'Đánh giá bài nộp';
+      <h2 id="review-dialog-title" class="min-w-0 truncate text-base font-semibold text-slate-900" [title]="heading">{{ heading }}</h2>
+      <button
+        type="button"
+        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+        title="Đóng (Esc)"
+        aria-label="Đóng"
+        (click)="requestClose()">✕</button>
+    </header>
+
+    <div #body class="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6">
+      @let d = detail();
+      @if (loading()) {
+        <div class="flex justify-center py-16"><div class="spinner"></div></div>
+      } @else if (loadError()) {
+        <p class="py-12 text-center text-red-600">{{ loadError() }}</p>
+      } @else if (d) {
+        @let s = d.submission;
+        <!-- Tóm tắt -->
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="rounded bg-white px-2 py-0.5 text-xs font-medium text-slate-600 ring-1 ring-slate-200">{{ kindLabels[s.kind] }}</span>
+            <span class="font-jp font-semibold text-slate-900">{{ s.exerciseTitle }}</span>
+            @if (s.autoSubmitted) {
+              <span class="rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">Tự nộp khi hết giờ</span>
+            }
+          </div>
+          <p class="mt-2 text-slate-700">
+            Học viên: <strong>{{ s.studentName }}</strong>
+            @if (s.studentEmail) { <span class="text-slate-500">({{ s.studentEmail }})</span> }
+          </p>
+          <p class="mt-1 text-slate-600">
+            Nộp lúc {{ s.submittedAt | date:'HH:mm dd/MM/yyyy' }} · Làm trong {{ durationText(s) }}
+            @if (s.timeLimitMinutes) { / giới hạn {{ s.timeLimitMinutes }} phút }
+          </p>
+          <p class="mt-1 text-slate-700">
+            Tự chấm: <strong>{{ s.correctCount }}/{{ s.totalQuestions }}</strong> câu đúng → <strong>{{ s.autoScore | number:'1.0-1' }}/10</strong>
+          </p>
+          @if (s.reviewedAt) {
+            <p class="mt-1 text-xs text-slate-500">Đánh giá lần trước: {{ s.reviewedByName || 'Giáo viên' }} lúc {{ s.reviewedAt | date:'HH:mm dd/MM/yyyy' }}</p>
+          }
+        </div>
+
+        <!-- Đánh giá -->
+        <div class="grid gap-4 sm:grid-cols-[160px_1fr]">
+          <div>
+            <label for="review-score" class="mb-1 block text-sm font-medium text-slate-700">Điểm (0–10)</label>
+            <input id="review-score" type="number" min="0" max="10" step="0.5" class="input-field"
+              [class.field-error]="scoreError" [class.!border-red-400]="scoreError"
+              [(ngModel)]="teacherScore" [placeholder]="(s.autoScore | number:'1.0-1') ?? ''" />
+            <p class="mt-1 text-xs text-slate-500">Để trống = dùng điểm tự chấm.</p>
+            @if (scoreError) { <p class="mt-1 text-xs text-red-500">{{ scoreError }}</p> }
+          </div>
+          <div>
+            <label for="review-comment" class="mb-1 block text-sm font-medium text-slate-700">Nhận xét cho học viên</label>
+            <textarea #commentInput id="review-comment" class="input-field" rows="4" [maxlength]="maxComment"
+              [(ngModel)]="teacherComment" placeholder="VD: Em nắm tốt cách dùng 〜ています, cần xem lại câu 3 và 5."></textarea>
+          </div>
+        </div>
+
+        <!-- Bài làm -->
+        <div>
+          <h3 class="mb-2 text-sm font-semibold text-slate-900">Bài làm của học viên</h3>
+          @if (d.questions.length) {
+            <ol class="space-y-4">
+              @for (q of d.questions; track q.questionId; let qi = $index) {
+                @let a = answerOf(q.questionId);
+                <li class="rounded-lg border p-3" [class.border-emerald-200]="a?.isCorrect" [class.border-red-200]="!a?.isCorrect">
+                  <p class="mb-2 font-jp text-sm font-medium text-slate-800">
+                    {{ qi + 1 }}. {{ q.content }}
+                    <span class="ml-1 text-xs font-normal" [class.text-emerald-700]="a?.isCorrect" [class.text-red-600]="!a?.isCorrect">
+                      {{ a?.isCorrect ? '✓ Đúng' : a?.selectedOptionId ? '✗ Sai' : '— Bỏ trống' }}
+                    </span>
+                  </p>
+                  <ul class="grid gap-1.5 sm:grid-cols-2">
+                    @for (o of q.options; track o.optionId; let oi = $index) {
+                      <li class="flex items-center gap-2 rounded border px-2 py-1 text-sm"
+                        [class.border-slate-200]="o.optionId !== q.correctOptionId && o.optionId !== a?.selectedOptionId"
+                        [class.border-emerald-400]="o.optionId === q.correctOptionId"
+                        [class.bg-emerald-50]="o.optionId === q.correctOptionId"
+                        [class.border-red-300]="o.optionId === a?.selectedOptionId && o.optionId !== q.correctOptionId"
+                        [class.bg-red-50]="o.optionId === a?.selectedOptionId && o.optionId !== q.correctOptionId">
+                        <span class="text-xs font-semibold text-slate-400">{{ optionLabel(oi) }}</span>
+                        <span class="font-jp">{{ o.text }}</span>
+                        @if (o.optionId === a?.selectedOptionId) { <span class="ml-auto shrink-0 text-xs text-slate-500">HV chọn</span> }
+                      </li>
+                    }
+                  </ul>
+                </li>
+              }
+            </ol>
+          } @else {
+            <p class="text-sm text-slate-500">Bài tập này đã bị xóa nên không còn chi tiết câu hỏi.</p>
+          }
+        </div>
+      }
+    </div>
+
+    <footer class="flex shrink-0 flex-col-reverse gap-2 border-t border-slate-200 bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_12px_-8px_rgba(15,23,42,0.18)] sm:flex-row sm:items-center sm:justify-end sm:px-6">
+      @if (scoreError) {
+        <p class="text-xs text-red-500 sm:mr-auto">Điểm chưa hợp lệ.</p>
+      }
+      <button type="button" class="btn-secondary w-full sm:w-auto" [disabled]="saving()" (click)="requestClose()">Hủy</button>
+      <button type="button" class="btn-primary w-full sm:w-auto" [disabled]="saving() || !detail()" (click)="submit()">
+        {{ saving() ? 'Đang lưu...' : 'Lưu đánh giá' }}
+      </button>
+    </footer>
+  </div>
+</div>

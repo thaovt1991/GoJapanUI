@@ -17,11 +17,17 @@
       <a [routerLink]="['/admin/course-kanji', courseId]" class="btn-secondary w-full text-center sm:w-auto">
         <span class="font-jp">漢</span> Luyện Kanji
       </a>
+      <a [routerLink]="['/admin/course-kanji-exercise', courseId]" class="btn-secondary w-full text-center sm:w-auto">
+        ✍️ Bài tập Kanji
+      </a>
       <a [routerLink]="['/admin/course-reading', courseId]" class="btn-secondary w-full text-center sm:w-auto">
         📄 Đọc hiểu
       </a>
       <a [routerLink]="['/admin/course-grammar', courseId]" class="btn-secondary w-full text-center sm:w-auto">
         📝 Ngữ pháp
+      </a>
+      <a [routerLink]="['/admin/practice-submissions', courseId]" class="btn-secondary w-full text-center sm:w-auto">
+        📥 Bài tập đã nộp
       </a>
     </div>
   </div>

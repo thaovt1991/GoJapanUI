@@ -1,0 +1,190 @@
+<div class="mt-6 border-t border-slate-100 pt-5">
+  <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+    <h3 class="text-base font-semibold text-slate-900">{{ heading() }}</h3>
+    <span class="text-sm text-slate-500">
+      {{ totalQuestions() }} câu
+      · {{ exercise().timeLimitMinutes ? '⏱ ' + exercise().timeLimitMinutes + ' phút' : 'Không giới hạn thời gian' }}
+    </span>
+  </div>
+
+  @switch (phase()) {
+    <!-- ── Chưa làm / giữa các lượt ── -->
+    @case ('idle') {
+      <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+        @if (inProgress(); as open) {
+          <p class="text-sm text-slate-700">
+            Bạn đang làm dở bài này (bắt đầu lúc {{ open.startedAt | date:'HH:mm dd/MM' }}).
+            @if (open.timeLimitMinutes) { Đồng hồ vẫn tiếp tục chạy khi bạn rời trang. }
+          </p>
+          <button type="button" class="btn-primary mt-3 w-full sm:w-auto" (click)="start()">Làm tiếp</button>
+        } @else {
+          <p class="text-sm text-slate-700">
+            Bấm <strong>Bắt đầu làm bài</strong> để làm {{ totalQuestions() }} câu{{ exercise().timeLimitMinutes ? ' trong ' + exercise().timeLimitMinutes + ' phút' : '' }}.
+            Đáp án và giải thích chỉ hiện sau khi bạn nộp bài{{ exercise().timeLimitMinutes ? ' hoặc hết giờ (bài sẽ tự nộp)' : '' }}.
+            Giáo viên sẽ xem và nhận xét bài đã nộp.
+          </p>
+          <button type="button" class="btn-primary mt-3 w-full sm:w-auto" (click)="start()">
+            {{ submitted().length ? 'Làm lại' : 'Bắt đầu làm bài' }}
+          </button>
+        }
+      </div>
+    }
+
+    @case ('starting') {
+      <div class="flex justify-center py-8"><div class="spinner"></div></div>
+    }
+
+    <!-- ── Đang làm / đang nộp ── -->
+    @case ('doing') { <ng-container *ngTemplateOutlet="doingTpl" /> }
+    @case ('submitting') { <ng-container *ngTemplateOutlet="doingTpl" /> }
+
+    <!-- ── Kết quả ── -->
+    @case ('result') {
+      @if (result(); as r) {
+        <div class="rounded-xl border border-primary-100 bg-primary-50 p-4">
+          <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+            <p class="text-sm text-slate-700">
+              Điểm: <strong class="text-2xl text-primary-700">{{ r.submission.finalScore | number:'1.0-1' }}</strong><span class="text-slate-500">/10</span>
+            </p>
+            <p class="text-sm text-slate-700">Đúng <strong>{{ r.submission.correctCount }}/{{ r.submission.totalQuestions }}</strong> câu</p>
+            @if (r.submission.autoSubmitted) {
+              <span class="rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">Tự nộp khi hết giờ</span>
+            }
+          </div>
+          <p class="mt-1 text-xs text-slate-500">
+            Nộp lúc {{ r.submission.submittedAt | date:'HH:mm dd/MM/yyyy' }} · Làm trong {{ durationText(r.submission) }}
+          </p>
+
+          <div class="mt-3 rounded-lg bg-white p-3 text-sm">
+            @if (r.submission.reviewedAt) {
+              <p class="font-medium text-slate-800">
+                Giáo viên{{ r.submission.reviewedByName ? ' ' + r.submission.reviewedByName : '' }} đã đánh giá
+                <span class="font-normal text-slate-500">({{ r.submission.reviewedAt | date:'HH:mm dd/MM/yyyy' }})</span>
+              </p>
+              @if (r.submission.teacherScore !== null) {
+                <p class="mt-1 text-slate-600">Điểm giáo viên chấm: <strong>{{ r.submission.teacherScore | number:'1.0-1' }}</strong> (tự chấm: {{ r.submission.autoScore | number:'1.0-1' }})</p>
+              }
+              @if (r.submission.teacherComment) {
+                <p class="mt-1 whitespace-pre-line text-slate-700">{{ r.submission.teacherComment }}</p>
+              }
+            } @else {
+              <p class="text-slate-500">⏳ Chờ giáo viên đánh giá.</p>
+            }
+          </div>
+
+          <div class="mt-3 flex flex-col gap-2 sm:flex-row">
+            <button type="button" class="btn-primary !py-1.5 text-sm" (click)="start()">Làm lại</button>
+            <button type="button" class="btn-secondary !py-1.5 text-sm" (click)="closeResult()">Đóng kết quả</button>
+          </div>
+        </div>
+
+        @if (r.questions.length) {
+          <ol class="mt-5 space-y-5">
+            @for (q of r.questions; track q.questionId; let qi = $index) {
+              <li>
+                <p class="mb-2 font-jp text-sm font-medium text-slate-800">{{ qi + 1 }}. {{ q.content }}</p>
+                <div class="grid gap-2 sm:grid-cols-2">
+                  @for (o of q.options; track o.optionId; let oi = $index) {
+                    <div class="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm"
+                      [class.border-slate-200]="optionState(q.questionId, o.optionId) === 'none'"
+                      [class.border-emerald-400]="optionState(q.questionId, o.optionId) === 'correct'"
+                      [class.bg-emerald-50]="optionState(q.questionId, o.optionId) === 'correct'"
+                      [class.border-red-300]="optionState(q.questionId, o.optionId) === 'wrong'"
+                      [class.bg-red-50]="optionState(q.questionId, o.optionId) === 'wrong'">
+                      <span class="text-xs font-semibold text-slate-400">{{ optionLabel(oi) }}</span>
+                      <span class="font-jp">{{ o.text }}</span>
+                      @if (answerOf(q.questionId)?.selectedOptionId === o.optionId) {
+                        <span class="ml-auto shrink-0 text-xs text-slate-500">Bạn chọn</span>
+                      }
+                    </div>
+                  }
+                </div>
+                @let a = answerOf(q.questionId);
+                <p class="mt-2 text-sm"
+                  [class.text-emerald-700]="a?.isCorrect"
+                  [class.text-amber-700]="!a?.isCorrect">
+                  {{ a?.isCorrect ? '✓ Chính xác.' : a?.selectedOptionId ? '✗ Chưa đúng.' : '— Bỏ trống.' }}
+                  @if (q.explanation) { <span class="whitespace-pre-line text-slate-600">{{ q.explanation }}</span> }
+                </p>
+              </li>
+            }
+          </ol>
+        } @else {
+          <p class="mt-3 text-sm text-slate-500">Bài này đã bị xóa nên không còn xem được chi tiết câu hỏi.</p>
+        }
+      }
+    }
+  }
+
+  <!-- ── Các lượt đã nộp ── -->
+  @if (submitted().length && phase() !== 'doing' && phase() !== 'submitting') {
+    <div class="mt-5">
+      <p class="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Các lần đã nộp ({{ submitted().length }})</p>
+      <ul class="divide-y divide-slate-100 rounded-lg border border-slate-200">
+        @for (s of submitted(); track s.id) {
+          <li>
+            <button type="button"
+              class="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-left text-sm hover:bg-slate-50"
+              [class.bg-primary-50]="result()?.submission?.id === s.id"
+              [disabled]="loadingResultId() === s.id"
+              (click)="viewResult(s.id)">
+              <span class="text-slate-500">{{ s.submittedAt | date:'HH:mm dd/MM/yyyy' }}</span>
+              <span class="font-medium text-slate-800">{{ s.finalScore | number:'1.0-1' }}/10</span>
+              <span class="text-slate-500">({{ s.correctCount }}/{{ s.totalQuestions }} câu đúng)</span>
+              @if (s.reviewedAt) {
+                <span class="rounded bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700">Đã đánh giá</span>
+              } @else {
+                <span class="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-500">Chờ đánh giá</span>
+              }
+              <span class="ml-auto text-xs text-primary-600">{{ loadingResultId() === s.id ? 'Đang tải...' : 'Xem kết quả' }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+    </div>
+  }
+</div>
+
+<ng-template #doingTpl>
+  <!-- Thanh trạng thái dính trên cùng khi cuộn -->
+  <div class="sticky top-0 z-10 -mx-1 mb-4 flex items-center justify-between gap-3 rounded-lg border bg-white/95 px-3 py-2 shadow-sm backdrop-blur"
+    [class.border-red-300]="timeWarning()" [class.border-slate-200]="!timeWarning()">
+    <span class="text-sm text-slate-600">Đã làm <strong>{{ answeredCount() }}/{{ totalQuestions() }}</strong> câu</span>
+    @if (remaining() >= 0) {
+      <span class="font-mono text-lg font-semibold tabular-nums" [class.text-red-600]="timeWarning()" [class.text-slate-800]="!timeWarning()"
+        role="timer" aria-live="off">⏱ {{ timeText() }}</span>
+    }
+    <button type="button" class="btn-primary !py-1.5 text-sm" [disabled]="phase() === 'submitting'" (click)="submit()">
+      {{ phase() === 'submitting' ? 'Đang nộp...' : 'Nộp bài' }}
+    </button>
+  </div>
+
+  <ol class="space-y-5">
+    @for (q of exercise().questions; track q.questionId; let qi = $index) {
+      <li>
+        <p class="mb-2 font-jp text-sm font-medium text-slate-800">{{ qi + 1 }}. {{ q.content }}</p>
+        <div class="grid gap-2 sm:grid-cols-2" role="radiogroup" [attr.aria-label]="'Câu ' + (qi + 1)">
+          @for (o of q.options; track o.optionId; let oi = $index) {
+            <button type="button" role="radio"
+              class="flex items-center gap-2 rounded-lg border px-3 py-2 text-left text-sm transition enabled:hover:border-primary-300 enabled:hover:bg-primary-50"
+              [class.border-slate-200]="!isPicked(q.questionId, o.optionId)"
+              [class.border-primary-500]="isPicked(q.questionId, o.optionId)"
+              [class.bg-primary-50]="isPicked(q.questionId, o.optionId)"
+              [attr.aria-checked]="isPicked(q.questionId, o.optionId)"
+              [disabled]="phase() === 'submitting'"
+              (click)="pick(q.questionId, o.optionId)">
+              <span class="text-xs font-semibold" [class.text-primary-600]="isPicked(q.questionId, o.optionId)" [class.text-slate-400]="!isPicked(q.questionId, o.optionId)">{{ optionLabel(oi) }}</span>
+              <span class="font-jp">{{ o.text }}</span>
+            </button>
+          }
+        </div>
+      </li>
+    }
+  </ol>
+
+  <div class="mt-5 flex justify-end">
+    <button type="button" class="btn-primary w-full sm:w-auto" [disabled]="phase() === 'submitting'" (click)="submit()">
+      {{ phase() === 'submitting' ? 'Đang nộp...' : 'Nộp bài' }}
+    </button>
+  </div>
+</ng-template>

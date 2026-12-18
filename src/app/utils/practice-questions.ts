@@ -9,6 +9,17 @@ import { QuizImportResult } from './quiz-import-parser';
 export const MAX_PRACTICE_OPTIONS = 6;
 /** Khớp BE: PracticeService.MaxQuestions */
 export const MAX_PRACTICE_QUESTIONS = 100;
+/** Thời gian làm bài tập tối đa (phút) — khớp BE: PracticeKinds.MaxTimeLimitMinutes */
+export const MAX_PRACTICE_TIME_LIMIT = 300;
+
+/** Kiểm tra ô "Thời gian làm bài (phút)": số nguyên 0..MAX (0 = không giới hạn) */
+export function validatePracticeTimeLimit(value: unknown): string | null {
+  const n = Number(value);
+  if (value === null || value === '' || !Number.isInteger(n) || n < 0 || n > MAX_PRACTICE_TIME_LIMIT) {
+    return `Nhập số phút từ 0 đến ${MAX_PRACTICE_TIME_LIMIT} (0 = không giới hạn).`;
+  }
+  return null;
+}
 
 export interface PracticeOptionForm {
   optionId: string | null;

@@ -10,9 +10,14 @@
         Khóa học: <strong class="text-primary-600">{{ courseTitle() || courseId }}</strong>
       </p>
     </div>
-    <button type="button" [appFloatingCreate]="'Tạo ' + info.itemLabel" class="btn-primary w-full sm:w-auto" (click)="openCreate()">
-      + Tạo {{ info.itemLabel }}
-    </button>
+    <div class="flex flex-col gap-2 sm:flex-row">
+      <a [routerLink]="['/admin/practice-submissions', courseId]" [queryParams]="{ kind }" class="btn-secondary w-full text-center sm:w-auto">
+        📥 Bài tập đã nộp
+      </a>
+      <button type="button" [appFloatingCreate]="'Tạo ' + info.itemLabel" class="btn-primary w-full sm:w-auto" (click)="openCreate()">
+        + Tạo {{ info.itemLabel }}
+      </button>
+    </div>
   </div>
 
   @if (loading()) {
@@ -44,6 +49,7 @@
             }
             <p class="mt-1 text-xs text-slate-400">
               {{ item.questions.length ? item.questions.length + ' câu hỏi' : 'Chưa có câu hỏi' }}
+              @if (item.questions.length) { · {{ item.timeLimitMinutes ? '⏱ ' + item.timeLimitMinutes + ' phút' : 'Không giới hạn thời gian' }} }
               · Cập nhật {{ item.updatedAt | date:'dd/MM/yyyy HH:mm' }}
             </p>
           </div>
